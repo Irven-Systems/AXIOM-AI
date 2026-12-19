@@ -24,6 +24,13 @@ from axiom.evaluation.jsonl import (
     MAX_EVALUATION_SLICE_MIN_SAMPLES,
     evaluate_jsonl_stream,
 )
+from axiom.evaluation.calibration import (
+    DEFAULT_CALIBRATION_BINS,
+    DEFAULT_CALIBRATION_MAX_BYTES,
+    DEFAULT_CALIBRATION_MAX_LINE_BYTES,
+    DEFAULT_CALIBRATION_MAX_ROWS,
+    evaluate_calibration_jsonl_stream,
+)
 from axiom.evaluation.ranking import (
     DEFAULT_RANKING_KS,
     DEFAULT_RANKING_MAX_BYTES,
@@ -172,6 +179,73 @@ def register_evaluation_cli(app: typer.Typer) -> None:
             else:
                 console.print(f"Baseline gate: {comparison['status']} ({comparison['delta']:+.4f})")
         console.print("No model inference was run; only precomputed outputs were scored.")
+
+    @app.command("calibration")
+    def evaluation_calibration(
+        path: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True),
+        example_id_field: str = typer.Option("example_id", "--example-id-field"),
+        label_field: str = typer.Option("label", "--label-field"),
+        probabilities_field: str = typer.Option("probabilities", "--probabilities-field"),
+        bins: int = typer.Option(DEFAULT_CALIBRATION_BINS, "--bins", min=2, max=50),
+        max_bytes: int = typer.Option(DEFAULT_CALIBRATION_MAX_BYTES, "--max-bytes", min=1, max=256 * 1024 * 1024),
+        max_rows: int = typer.Option(DEFAULT_CALIBRATION_MAX_ROWS, "--max-rows", min=1, max=500_000),
+        max_line_bytes: int = typer.Option(DEFAULT_CALIBRATION_MAX_LINE_BYTES, "--max-line-bytes", min=1, max=8 * 1024 * 1024),
+        json_output: bool = typer.Option(False, "--json", help="Emit aggregate calibration metrics as JSON."),
+    ) -> None:
+        """Evaluate multiclass probability calibration from precomputed outputs."""
+        try:
+            source = path.expanduser().resolve(strict=True)
+            if not source.is_file() or source.suffix.casefold() != ".jsonl":
+                _error("Calibration evaluation input must be a regular .jsonl file.")
+            try:
+                data_root = (Path.cwd() / "data").resolve(strict=True)
+                report_path = source.relative_to(data_root).as_posix()
+            except (FileNotFoundError, ValueError):
+                report_path = str(source)
+            with open_regular_file(source) as stream:
+                before = os.fstat(stream.fileno())
+                report = evaluate_calibration_jsonl_stream(
+                    stream,
+                    path=report_path,
+                    file_name=source.name,
+                    file_size_bytes=before.st_size,
+                    example_id_field=example_id_field,
+                    label_field=label_field,
+                    probabilities_field=probabilities_field,
+                    bins=bins,
+                    max_bytes=max_bytes,
+                    max_rows=max_rows,
+                    max_line_bytes=max_line_bytes,
+                )
+                after = os.fstat(stream.fileno())
+                if (before.st_size, before.st_mtime_ns, before.st_ino) != (
+                    after.st_size, after.st_mtime_ns, after.st_ino
+                ):
+                    _error("Calibration dataset changed during evaluation; retry against a stable file.")
+        except (OSError, TimeoutError, ValueError) as exc:
+            _error(str(exc))
+        if json_output:
+            console.print_json(json.dumps({"report": report}, ensure_ascii=False, allow_nan=False))
+            return
+        metrics = report["metrics"]
+        console.print(
+            f"Calibrated {report['counts']['examples_evaluated']:,} examples · "
+            f"{report['counts']['classes']} classes · "
+            f"{'partial scan' if report['truncated'] else 'complete scan'}"
+        )
+        table = Table(title="Probability calibration")
+        table.add_column("Metric")
+        table.add_column("Score", justify="right")
+        table.add_row("Accuracy", f"{metrics['accuracy']:.4f}")
+        table.add_row("Multiclass Brier score", f"{metrics['brier_score']:.4f}")
+        table.add_row("Log loss", f"{metrics['log_loss']:.4f}")
+        table.add_row("Top-label ECE", f"{metrics['expected_calibration_error']:.4f}")
+        console.print(table)
+        console.print(
+            f"Expected calibration error uses {report['configuration']['bin_count']} "
+            "equal-width confidence bins. No classifier was executed."
+        )
+
 
     @app.command("ranking")
     def evaluation_ranking(
