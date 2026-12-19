@@ -181,6 +181,87 @@ test("evaluation form submits selected fields and displays persisted aggregate r
 });
 
 
+test("ranking evaluation submits graded judgments and displays Recall, MRR, MAP and nDCG", async ({ page }) => {
+  await ensureAuthenticated(page);
+  let submitted: Record<string, unknown> | null = null;
+  const rankingReport = {
+    metric_schema_version: 1,
+    evaluation_type: "offline_ranking_metrics",
+    path: "ranking.jsonl",
+    file_name: "ranking.jsonl",
+    dataset_manifest: {
+      sha256: "d".repeat(64),
+      partial_sha256: null,
+      bytes_hashed: 512,
+      file_size_bytes: 512,
+      full_content_hashed: true,
+    },
+    fields: {
+      query_id: "query_id",
+      ranked_document_ids: "ranked_document_ids",
+      relevance: "relevance",
+    },
+    counts: { lines_scanned: 2, queries_evaluated: 2 },
+    cutoffs: [1, 3],
+    metrics_at_k: {
+      "1": { "recall@1": 0.5, "mrr@1": 0.5, "map@1": 0.5, "ndcg@1": 0.5 },
+      "3": { "recall@3": 0.833, "mrr@3": 0.75, "map@3": 0.694, "ndcg@3": 0.623 },
+    },
+    truncated: false,
+    truncation_reasons: [],
+    limits: {
+      max_bytes: 67108864,
+      max_rows: 100000,
+      max_line_bytes: 1048576,
+      max_ranked_documents_per_query: 1000,
+      max_relevance_documents_per_query: 1000,
+      max_relevance_grade: 4,
+    },
+    privacy: {
+      query_ids_returned: false,
+      document_ids_returned: false,
+      relevance_judgments_returned: false,
+      raw_values_persisted: false,
+    },
+    scope_note: "Macro-averaged offline ranking metrics over the evaluated JSONL queries.",
+  };
+  await page.route("**/api/workspace/datasets*", (route) =>
+    route.fulfill({ json: { datasets: [{ path: "ranking.jsonl", size_bytes: 512 }] } }),
+  );
+  await page.route("**/api/workspace/experiments*", (route) =>
+    route.fulfill({ json: { experiments: [], total: 0, limit: 20, offset: 0, has_more: false } }),
+  );
+  await page.route("**/api/evaluation/runs*", (route) =>
+    route.fulfill({ json: { runs: [], total: 0, limit: 20, offset: 0, has_more: false } }),
+  );
+  await page.route("**/api/evaluation/ranking", async (route) => {
+    submitted = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({ json: { report: rankingReport } });
+  });
+
+  await page.goto("/?page=evaluation");
+  await page.getByLabel("Ranking JSONL dataset").selectOption("ranking.jsonl");
+  await page.getByLabel("Ranking query ID field").fill("query_id");
+  await page.getByLabel("Ranked document IDs field").fill("ranked_document_ids");
+  await page.getByLabel("Graded relevance map field").fill("relevance");
+  await page.getByLabel("Ranking cutoffs").fill("1,3");
+  await page.getByRole("button", { name: "Run ranking evaluation" }).click();
+
+  await expect.poll(() => submitted).not.toBeNull();
+  expect(submitted).toMatchObject({
+    path: "ranking.jsonl",
+    query_id_field: "query_id",
+    ranked_ids_field: "ranked_document_ids",
+    relevance_field: "relevance",
+    ks: [1, 3],
+  });
+  await expect(page.getByText("Ranking evaluation · 2 queries")).toBeVisible();
+  await expect(page.locator("table.data-table tbody tr").first()).toContainText("0.500");
+  await expect(page.locator("table.data-table tbody tr").nth(1)).toContainText("0.833");
+  await expect(page.getByText(/Aggregate-only output/)).toBeVisible();
+});
+
+
 test("evaluation compares repeated experiment results and reports sample-size limits", async ({ page }) => {
   await ensureAuthenticated(page);
   const experiments = [
