@@ -181,6 +181,128 @@ test("evaluation form submits selected fields and displays persisted aggregate r
 });
 
 
+test("calibration evaluation validates probability fields and displays aggregate calibration metrics", async ({ page }) => {
+  await ensureAuthenticated(page);
+  let submitted: Record<string, unknown> | null = null;
+  const calibrationReport = {
+    metric_schema_version: 1,
+    evaluation_type: "offline_probability_calibration",
+    path: "calibration.jsonl",
+    file_name: "calibration.jsonl",
+    dataset_manifest: {
+      sha256: "e".repeat(64),
+      partial_sha256: null,
+      bytes_hashed: 512,
+      file_size_bytes: 512,
+      full_content_hashed: true,
+    },
+    fields: {
+      example_id: "example_id",
+      label: "label",
+      probabilities: "probabilities",
+    },
+    counts: {
+      lines_scanned: 3,
+      examples_evaluated: 3,
+      classes: 2,
+      correct_predictions: 3,
+    },
+    metrics: {
+      accuracy: 1,
+      brier_score: 0.14,
+      log_loss: 0.27977655,
+      expected_calibration_error: 0.23333333,
+    },
+    calibration_bins: [
+      {
+        index: 0,
+        lower_bound: 0,
+        upper_bound: 0.5,
+        upper_inclusive: false,
+        count: 0,
+        average_confidence: null,
+        accuracy: null,
+        absolute_gap: null,
+      },
+      {
+        index: 1,
+        lower_bound: 0.5,
+        upper_bound: 1,
+        upper_inclusive: true,
+        count: 3,
+        average_confidence: 0.76666667,
+        accuracy: 1,
+        absolute_gap: 0.23333333,
+      },
+    ],
+    configuration: {
+      bin_count: 2,
+      probability_sum_tolerance: 1e-6,
+      log_loss_probability_floor: 1e-15,
+      brier_definition: "mean of the sum of squared one-hot multiclass probability errors",
+      ece_definition: "top-label expected calibration error using equal-width confidence bins",
+      tie_break: "lexicographically smallest class label",
+    },
+    truncated: false,
+    truncation_reasons: [],
+    limits: {
+      max_bytes: 67108864,
+      max_rows: 100000,
+      max_line_bytes: 1048576,
+      max_classes: 100,
+      max_class_label_characters: 128,
+      max_example_id_characters: 128,
+    },
+    privacy: {
+      example_ids_returned: false,
+      class_labels_returned: false,
+      true_labels_returned: false,
+      probability_vectors_returned: false,
+      raw_values_persisted: false,
+    },
+    scope_note: "Calibration metrics are computed from supplied probability vectors; no classifier is executed.",
+  };
+  await page.route("**/api/workspace/datasets*", (route) =>
+    route.fulfill({ json: { datasets: [{ path: "calibration.jsonl", size_bytes: 512 }] } }),
+  );
+  await page.route("**/api/workspace/experiments*", (route) =>
+    route.fulfill({ json: { experiments: [], total: 0, limit: 20, offset: 0, has_more: false } }),
+  );
+  await page.route("**/api/evaluation/runs*", (route) =>
+    route.fulfill({ json: { runs: [], total: 0, limit: 20, offset: 0, has_more: false } }),
+  );
+  await page.route("**/api/evaluation/calibration", async (route) => {
+    submitted = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({ json: { report: calibrationReport } });
+  });
+
+  await page.goto("/?page=evaluation");
+  await page.getByLabel("Calibration JSONL dataset").selectOption("calibration.jsonl");
+  await page.getByLabel("Calibration example ID field").fill("example_id");
+  await page.getByLabel("Calibration label field").fill("label");
+  await page.getByLabel("Calibration probability field").fill("probabilities");
+  await page.getByLabel("Calibration bin count").fill("2");
+  await page.getByRole("button", { name: "Run calibration evaluation" }).click();
+
+  await expect.poll(() => submitted).not.toBeNull();
+  expect(submitted).toMatchObject({
+    path: "calibration.jsonl",
+    example_id_field: "example_id",
+    label_field: "label",
+    probabilities_field: "probabilities",
+    bins: 2,
+  });
+  await expect(page.getByText("Calibration evaluation · 3 examples · 2 classes")).toBeVisible();
+  await expect(page.getByText("Accuracy", { exact: true })).toBeVisible();
+  await expect(page.getByText("Brier score", { exact: true })).toBeVisible();
+  await expect(page.getByText("Log loss", { exact: true })).toBeVisible();
+  await expect(page.getByText("Top-label ECE", { exact: true })).toBeVisible();
+  await expect(page.locator("table.data-table tbody tr").last()).toContainText("0.767");
+  await expect(page.locator("table.data-table tbody tr").last()).toContainText("1.000");
+  await expect(page.getByText(/No classifier runs/)).toBeVisible();
+});
+
+
 test("ranking evaluation submits graded judgments and displays Recall, MRR, MAP and nDCG", async ({ page }) => {
   await ensureAuthenticated(page);
   let submitted: Record<string, unknown> | null = null;
