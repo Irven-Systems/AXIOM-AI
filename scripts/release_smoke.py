@@ -81,8 +81,12 @@ def roadmap_ui_issues(app_source: str, client_source: str) -> list[str]:
     issues: list[str] = []
     if "expected_items: number;" not in client_source:
         issues.append("Roadmap API client must expose the declared expected_items count.")
+    if "sequence_ok: boolean;" not in client_source:
+        issues.append("Roadmap API client must expose the ordered-sequence integrity result.")
     if "report.integrity.expected_items" not in app_source:
         issues.append("Roadmap GUI must display the API-declared expected_items count.")
+    if "report.integrity.sequence_ok" not in app_source:
+        issues.append("Roadmap GUI must surface an out-of-order deliverable sequence.")
     if re.search(r"report\.total\}\s*/\s*\d+", app_source):
         issues.append("Roadmap GUI must not hard-code a fixed scope denominator.")
     if re.search(r"report\.counts\.implemented\s*===\s*\d+", app_source):
