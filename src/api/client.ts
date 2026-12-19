@@ -1731,6 +1731,43 @@ export type WorkspaceEvaluationRun = {
   };
 };
 
+export type RankingEvaluationReport = {
+  metric_schema_version: 1;
+  evaluation_type: "offline_ranking_metrics";
+  path: string;
+  file_name: string;
+  dataset_manifest: {
+    sha256: string | null;
+    partial_sha256: string | null;
+    bytes_hashed: number;
+    file_size_bytes: number;
+    full_content_hashed: boolean;
+  };
+  fields: {
+    query_id: string;
+    ranked_document_ids: string;
+    relevance: string;
+  };
+  counts: {
+    lines_scanned: number;
+    queries_evaluated: number;
+  };
+  cutoffs: number[];
+  metrics_at_k: Record<string, {
+    [metric: string]: number;
+  }>;
+  truncated: boolean;
+  truncation_reasons: string[];
+  limits: Record<string, number>;
+  privacy: {
+    query_ids_returned: false;
+    document_ids_returned: false;
+    relevance_judgments_returned: false;
+    raw_values_persisted: false;
+  };
+  scope_note: string;
+};
+
 export type EvaluationExperimentSummary = {
   experiment_id: string;
   experiment_name: string;
@@ -3130,6 +3167,17 @@ export const axiomApi = {
     regression_metric?: "exact_match" | "normalized_exact_match" | "token_f1_micro";
     regression_tolerance?: number;
   }) => requestJson<{ run: WorkspaceEvaluationRun }>("/api/evaluation/runs", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }),
+
+  evaluateRanking: (input: {
+    path: string;
+    query_id_field?: string;
+    ranked_ids_field?: string;
+    relevance_field?: string;
+    ks?: number[];
+  }) => requestJson<{ report: RankingEvaluationReport }>("/api/evaluation/ranking", {
     method: "POST",
     body: JSON.stringify(input),
   }),
