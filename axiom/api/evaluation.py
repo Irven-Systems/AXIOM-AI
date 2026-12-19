@@ -115,9 +115,9 @@ class CalibrationEvaluationInput(BaseModel):
     label_field: str = Field(default="label", min_length=1, max_length=160)
     probabilities_field: str = Field(default="probabilities", min_length=1, max_length=160)
     bins: StrictInt = Field(default=DEFAULT_CALIBRATION_BINS, ge=2, le=50)
-    max_bytes: int = Field(default=DEFAULT_CALIBRATION_MAX_BYTES, ge=1, le=256 * 1024 * 1024)
-    max_rows: int = Field(default=DEFAULT_CALIBRATION_MAX_ROWS, ge=1, le=500_000)
-    max_line_bytes: int = Field(default=DEFAULT_CALIBRATION_MAX_LINE_BYTES, ge=1, le=8 * 1024 * 1024)
+    max_bytes: StrictInt = Field(default=DEFAULT_CALIBRATION_MAX_BYTES, ge=1, le=256 * 1024 * 1024)
+    max_rows: StrictInt = Field(default=DEFAULT_CALIBRATION_MAX_ROWS, ge=1, le=500_000)
+    max_line_bytes: StrictInt = Field(default=DEFAULT_CALIBRATION_MAX_LINE_BYTES, ge=1, le=8 * 1024 * 1024)
 
     @model_validator(mode="after")
     def validate_calibration_fields(self) -> "CalibrationEvaluationInput":
