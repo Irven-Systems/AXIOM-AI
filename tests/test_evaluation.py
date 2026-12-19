@@ -44,12 +44,12 @@ def test_bounded_evaluator_computes_documented_metrics_without_values():
 
 def test_bootstrap_intervals_are_deterministic_and_include_aggregate_and_visible_slices():
     payload = b"".join([
-        b'{"prediction":"PRIVATE_OUTPUT_ALPHA","reference":"PRIVATE_OUTPUT_ALPHA","cohort":"PRIVATE_COHORT_A"}\\n',
-        b'{"prediction":"PRIVATE_OUTPUT_BETA","reference":"PRIVATE_OUTPUT_ALPHA","cohort":"PRIVATE_COHORT_A"}\\n',
-        b'{"prediction":"PRIVATE_OUTPUT_ALPHA","reference":"PRIVATE_OUTPUT_ALPHA","cohort":"PRIVATE_COHORT_A"}\\n',
-        b'{"prediction":"PRIVATE_OUTPUT_GAMMA","reference":"PRIVATE_OUTPUT_GAMMA","cohort":"PRIVATE_COHORT_B"}\\n',
-        b'{"prediction":"PRIVATE_OUTPUT_DELTA","reference":"PRIVATE_OUTPUT_GAMMA","cohort":"PRIVATE_COHORT_B"}\\n',
-        b'{"prediction":"PRIVATE_OUTPUT_GAMMA","reference":"PRIVATE_OUTPUT_GAMMA","cohort":"PRIVATE_COHORT_B"}\\n',
+        b'{"prediction":"PRIVATE_OUTPUT_ALPHA","reference":"PRIVATE_OUTPUT_ALPHA","cohort":"PRIVATE_COHORT_A"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_BETA","reference":"PRIVATE_OUTPUT_ALPHA","cohort":"PRIVATE_COHORT_A"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_ALPHA","reference":"PRIVATE_OUTPUT_ALPHA","cohort":"PRIVATE_COHORT_A"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_GAMMA","reference":"PRIVATE_OUTPUT_GAMMA","cohort":"PRIVATE_COHORT_B"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_DELTA","reference":"PRIVATE_OUTPUT_GAMMA","cohort":"PRIVATE_COHORT_B"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_GAMMA","reference":"PRIVATE_OUTPUT_GAMMA","cohort":"PRIVATE_COHORT_B"}\n',
     ])
 
     def evaluate():
@@ -98,7 +98,7 @@ def test_bootstrap_intervals_are_deterministic_and_include_aggregate_and_visible
 
 
 def test_bootstrap_reservoirs_bound_aggregate_and_slice_memory():
-    payload = b'{"prediction":"same","reference":"same","cohort":"common"}\\n' * 2_050
+    payload = b'{"prediction":"same","reference":"same","cohort":"common"}\n' * 2_050
     report = evaluate_jsonl_stream(
         io.BytesIO(payload),
         path="large-eval.jsonl",
@@ -285,7 +285,7 @@ def test_evaluator_suppresses_small_groups_and_reports_disclosure_coverage():
 
 def test_slice_coverage_identifies_a_truncated_scan_scope():
     rows = [
-        b'{"prediction":"yes","reference":"yes","cohort":"small"}\\n'
+        b'{"prediction":"yes","reference":"yes","cohort":"small"}\n'
         for _ in range(6)
     ]
     payload = b"".join(rows)
