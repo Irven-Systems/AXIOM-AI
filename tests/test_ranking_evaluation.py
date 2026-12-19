@@ -32,12 +32,12 @@ def _payload() -> bytes:
 
 
 def _evaluate(payload: bytes, **kwargs):
+    kwargs.setdefault("ks", [1, 3])
     return evaluate_ranking_jsonl_stream(
         io.BytesIO(payload),
         path="ranking.jsonl",
         file_name="ranking.jsonl",
         file_size_bytes=len(payload),
-        ks=[1, 3],
         **kwargs,
     )
 
