@@ -598,7 +598,7 @@ Both packages target API contract v1 and are verified against the live OpenAPI s
 - **Start here:** [My First AI](examples/my-first-ai/README.md) · [Installers](installers/README.md) · [CLI guide](docs/CLI-GUIDE.md) · [Wiki](https://github.com/manit6752025/AXIOM-AI/wiki)
 - **Features:** [Model Registry](docs/Model-Registry.md) · [Model Studio](docs/Model-Studio.md) · [Fine-tuning](docs/Local-Fine-Tuning.md) · [Engine](docs/Local-Engine.md) · [Local Inference](docs/Local-Inference.md) · [Structured Output](docs/wiki/Structured-Output.md) · [Prompt Studio](docs/wiki/Prompt-Studio.md) · [Evaluation](docs/Evaluation.md) · [Unified LLM client](docs/Unified-LLM-Client.md) · [MCP](#mcp-server-for-ai-agents)
 - **Reference:** [API](docs/API.md) · [Data retention](docs/DATA-RETENTION.md) · [Diagnostics](docs/Diagnostics-and-Support.md) · [Security](SECURITY.md) · [Governance](docs/GOVERNANCE.md) · [Accessibility](docs/ACCESSIBILITY.md)
-- **Project:** [Changelog](docs/CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Releases](docs/releases.md)
+- **Project:** [Changelog](docs/CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Releases](docs/releases.md)
 
 ## Contributing
 
