@@ -72,6 +72,17 @@ def test_roadmap_audit_accepts_a_190_item_declared_scope() -> None:
     assert release_smoke.roadmap_issues(markdown) == []
 
 
+def test_roadmap_audit_rejects_out_of_order_ids() -> None:
+    markdown = (
+        "## Product roadmap — 3 scoped deliverables\\n"
+        "- [R001 · Planned] First\\n"
+        "- [R003 · Planned] Third\\n"
+        "- [R002 · Planned] Second\\n"
+    )
+    issues = release_smoke.roadmap_issues(markdown)
+    assert any("declared order" in issue for issue in issues)
+
+
 def test_roadmap_audit_detects_out_of_range_ids() -> None:
     markdown = (
         "## Product roadmap — 1 scoped deliverable\n"
