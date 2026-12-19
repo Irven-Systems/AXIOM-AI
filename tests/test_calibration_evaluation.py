@@ -237,6 +237,10 @@ def test_calibration_api_rejects_boolean_bin_counts_and_duplicate_fields():
             label_field="same",
             probabilities_field="same",
         )
+    with pytest.raises(ValidationError):
+        CalibrationEvaluationInput(path="calibration.jsonl", max_rows=True)
+    with pytest.raises(ValidationError):
+        CalibrationEvaluationInput(path="calibration.jsonl", max_bytes=True)
 
 
 def test_calibration_evaluation_cli_emits_metrics(tmp_path, monkeypatch):
