@@ -166,6 +166,9 @@ def evaluate_ranking_jsonl_stream(
         lines_scanned += 1
         if len(raw_line) > max_line_bytes:
             raise ValueError(f"Ranking JSONL row {lines_scanned} exceeds the {max_line_bytes}-byte line limit.")
+        if bytes_scanned == max_bytes and file_size_bytes > bytes_scanned and not raw_line.endswith(b"\\n"):
+            truncation_reasons.add("max_bytes")
+            break
         if not raw_line.strip():
             raise ValueError(f"Ranking JSONL row {lines_scanned} must not be blank.")
         try:
