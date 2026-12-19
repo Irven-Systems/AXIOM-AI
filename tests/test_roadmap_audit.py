@@ -154,3 +154,34 @@ def test_roadmap_cli_emits_machine_readable_audit(tmp_path: Path, monkeypatch: p
     assert payload["integrity"]["ok"] is True
     assert payload["total"] == 191
     assert payload["counts"]["planned"] == 191
+
+
+def test_default_audit_discovers_docs_roadmap_before_legacy_root_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.chdir(tmp_path)
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    docs_rows = [f"- [R{number:03d} · Planned] Docs deliverable {number}" for number in range(1, 4)]
+    root_rows = ["- [R001 · Planned] Legacy root-only entry"]
+    _write_roadmap(docs / "ROADMAP.md", docs_rows, declared_total=3)
+    _write_roadmap(tmp_path / "ROADMAP.md", root_rows, declared_total=1)
+
+    report = audit_roadmap()
+
+    assert report["integrity"]["ok"] is True
+    assert report["integrity"]["sequence_ok"] is True
+    assert report["integrity"]["expected_items"] == 3
+    assert report["items"][-1]["id"] == "R003"
+
+
+def test_audit_rejects_out_of_order_deliverables(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.chdir(tmp_path)
+    rows = [
+        "- [R001 · Planned] First",
+        "- [R003 · Planned] Third appears early",
+        "- [R002 · Planned] Second appears late",
+    ]
+
+    report = audit_roadmap(_write_roadmap(tmp_path / "ROADMAP.md", rows, declared_total=3))
+
+    assert report["integrity"]["ok"] is False
+    assert report["integrity"]["sequence_ok"] is False
