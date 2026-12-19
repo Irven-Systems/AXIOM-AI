@@ -95,12 +95,13 @@ def test_roadmap_audit_detects_out_of_range_ids() -> None:
 
 def test_roadmap_ui_contract_uses_the_api_declared_scope() -> None:
     client = (
-        "expected_items: number; "
+        "expected_items: number; sequence_ok: boolean; "
         'roadmapAudit: () => requestJson<RoadmapAudit>("/api/diagnostics/roadmap")'
     )
     app = (
         "report.total} / report.integrity.expected_items; "
         "report.counts.implemented === report.integrity.expected_items; "
+        "report.integrity.sequence_ok; "
         'title: "Product roadmap"'
     )
     assert release_smoke.roadmap_ui_issues(app, client) == []
