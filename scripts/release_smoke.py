@@ -1586,7 +1586,7 @@ def inspect(root: Path) -> dict[str, Any]:
         )),
         ("ranking documentation", ranking_docs, (
             "## Retrieval and reranking evaluation", "Recall@k", "MRR@k",
-            "MAP@k", "nDCG@k", "unjudged retrieved documents",
+            "MAP@k", "nDCG@k", "Unjudged retrieved documents",
         )),
     )
     for label, content, tokens in ranking_contracts:
