@@ -132,7 +132,7 @@ Downloads and checksums are on [GitHub Releases](https://github.com/manit6752025
 | **Model Studio** | Search and install GGUF models, convert to GGUF | `axiom model studio wizard` |
 | **Prompt Studio** | Build typed, versioned prompt templates and safely preview literal substitutions | `axiom prompt list` |
 | **Agent Optimizer** | Eight workload profiles that pick quantization and build a runtime bundle | `axiom optimize profiles` |
-| **Evaluation** | Score predictions offline and gate regressions against a baseline | `axiom evaluation run` |
+| **Evaluation** | Score predictions offline, gate regressions, and measure retrieval rankings with Recall@k, MRR, MAP and nDCG | `axiom evaluation run` · `axiom evaluation ranking` |
 | **Unified LLM client** | One client for the native engine, Ollama, and cloud providers | `axiom llm providers` |
 | **Mobile bridge** | Token-protected OpenAI-compatible endpoint for mobile clients | `axiom mobile-bridge` |
 | **MCP server** | Permissioned, default-deny tools for AI agents | `axiom mcp serve` |
@@ -297,7 +297,7 @@ axiom evaluation run ./data/new.jsonl --prediction-field prediction --reference-
 axiom evaluation list
 ```
 
-Scores predictions you already have. No model is run. Metrics: `exact_match`, `normalized_exact_match`, `token_f1_micro`. Mark one run as the baseline, then later runs report pass or fail against it. Guide: [Evaluation](docs/Evaluation.md).
+Scores predictions you already have and evaluates ranked retrieval outputs against graded relevance judgments. No model is run. Text metrics include `exact_match`, `normalized_exact_match`, `token_f1_micro`; ranking metrics include Recall@k, MRR@k, MAP@k and nDCG@k. Mark a text evaluation as the baseline to gate later runs. Guide: [Evaluation](docs/Evaluation.md).
 
 </details>
 
