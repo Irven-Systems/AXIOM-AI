@@ -136,6 +136,45 @@ def test_ranking_evaluator_validates_cutoffs_and_reports_bounded_scan_scope():
     assert report["dataset_manifest"]["partial_sha256"]
 
 
+def test_ranking_evaluator_does_not_score_a_partial_final_jsonl_line():
+    first = json.dumps({
+        "query_id": "q1",
+        "ranked_document_ids": ["d1"],
+        "relevance": {"d1": 1},
+    }, separators=(",", ":")).encode() + b"\\n"
+    second = json.dumps({
+        "query_id": "q2",
+        "ranked_document_ids": ["d2"],
+        "relevance": {"d2": 1},
+    }, separators=(",", ":")).encode() + b"\\n"
+    payload = first + second
+    limit = len(first) + 5
+    report = evaluate_ranking_jsonl_stream(
+        io.BytesIO(payload),
+        path="ranking.jsonl",
+        file_name="ranking.jsonl",
+        file_size_bytes=len(payload),
+        ks=[1],
+        max_bytes=limit,
+    )
+    assert report["counts"]["queries_evaluated"] == 1
+    assert report["truncated"] is True
+    assert report["truncation_reasons"] == ["max_bytes"]
+
+
+def test_ranking_api_rejects_boolean_cutoffs_and_duplicate_field_names():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        RankingEvaluationInput(path="ranking.jsonl", ks=[True])
+    with pytest.raises(ValidationError):
+        RankingEvaluationInput(
+            path="ranking.jsonl",
+            query_id_field="same",
+            ranked_ids_field="same",
+        )
+
+
 def test_ranking_evaluator_rejects_oversized_documents_and_unjudged_query():
     too_many_ids = {
         "query_id": "q",
