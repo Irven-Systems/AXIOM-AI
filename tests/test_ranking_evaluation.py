@@ -141,12 +141,12 @@ def test_ranking_evaluator_does_not_score_a_partial_final_jsonl_line():
         "query_id": "q1",
         "ranked_document_ids": ["d1"],
         "relevance": {"d1": 1},
-    }, separators=(",", ":")).encode() + b"\\n"
+    }, separators=(",", ":")).encode() + b"\n"
     second = json.dumps({
         "query_id": "q2",
         "ranked_document_ids": ["d2"],
         "relevance": {"d2": 1},
-    }, separators=(",", ":")).encode() + b"\\n"
+    }, separators=(",", ":")).encode() + b"\n"
     payload = first + second
     limit = len(first) + 5
     report = evaluate_ranking_jsonl_stream(
