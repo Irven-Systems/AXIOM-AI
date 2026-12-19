@@ -1611,6 +1611,10 @@ def inspect(root: Path) -> dict[str, Any]:
         )),
         ("calibration REST API", calibration_api, (
             "class CalibrationEvaluationInput",
+            "bins: StrictInt",
+            "max_bytes: StrictInt",
+            "max_rows: StrictInt",
+            "max_line_bytes: StrictInt",
             '@router.post("/calibration")',
             "evaluate_calibration_jsonl_stream(",
         )),
@@ -1641,6 +1645,12 @@ def inspect(root: Path) -> dict[str, Any]:
         ("calibration browser acceptance", calibration_e2e, (
             "calibration evaluation validates probability fields",
             "Calibration evaluation · 3 examples · 2 classes",
+        )),
+        ("calibration API authorization", (root / "axiom/api/server.py").read_text(encoding="utf-8"), (
+            '"/api/evaluation/calibration"',
+        )),
+        ("calibration read-scope regression", (root / "tests/test_api_scopes.py").read_text(encoding="utf-8"), (
+            '_required_api_scope("POST", "/api/evaluation/calibration") == "read"',
         )),
         ("calibration documentation", calibration_docs, (
             "## Classification probability calibration",
