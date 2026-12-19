@@ -67,6 +67,7 @@ _READ_ONLY_POST_PATHS = frozenset({
     "/api/engine/adapters/compatibility",
     "/api/engine/quantization/estimate",
     "/api/evaluation/ranking",
+    "/api/evaluation/calibration",
 })
 
 
