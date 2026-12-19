@@ -3507,6 +3507,17 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
   const [regressionMetric, setRegressionMetric] = useState<"exact_match" | "normalized_exact_match" | "token_f1_micro">("token_f1_micro");
   const [regressionTolerance, setRegressionTolerance] = useState("0.05");
   const [evaluationBusy, setEvaluationBusy] = useState(false);
+  const [rankingDatasetPath, setRankingDatasetPath] = useState("");
+  const [rankingQueryIdField, setRankingQueryIdField] = useState("query_id");
+  const [rankingIdsField, setRankingIdsField] = useState("ranked_document_ids");
+  const [rankingRelevanceField, setRankingRelevanceField] = useState("relevance");
+  const [rankingCutoffs, setRankingCutoffs] = useState("1,3,5,10");
+  const [rankingEvaluationBusy, setRankingEvaluationBusy] = useState(false);
+  const [rankingReport, setRankingReport] = useState<RankingEvaluationReport | null>(null);
+  const rankingCutoffValues = rankingCutoffs.split(",").map((value) => Number(value.trim()));
+  const rankingCutoffsValid = rankingCutoffValues.length >= 1 && rankingCutoffValues.length <= 10
+    && rankingCutoffValues.every((value, index) => Number.isInteger(value) && value >= 1 && value <= 100
+      && (index === 0 || value > rankingCutoffValues[index - 1]));
   const [deletingRun, setDeletingRun] = useState<WorkspaceEvaluationRun | null>(null);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -3654,6 +3665,31 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     }
   };
 
+  const runRankingEvaluation = async () => {
+    if (!rankingDatasetPath || !rankingCutoffsValid) return;
+    setRankingEvaluationBusy(true);
+    setError("");
+    setRankingReport(null);
+    try {
+      const result = await axiomApi.evaluateRanking({
+        path: rankingDatasetPath,
+        query_id_field: rankingQueryIdField.trim(),
+        ranked_ids_field: rankingIdsField.trim(),
+        relevance_field: rankingRelevanceField.trim(),
+        ks: rankingCutoffValues,
+      });
+      setRankingReport(result.report);
+      onNotify(
+        `Ranking evaluation scored ${result.report.counts.queries_evaluated.toLocaleString()} queries.`,
+        "success",
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Ranking evaluation could not be completed.");
+    } finally {
+      setRankingEvaluationBusy(false);
+    }
+  };
+
   const compareSavedExperiments = async () => {
     if (!comparisonBaselineExperimentId || !comparisonCandidateExperimentId) return;
     setComparisonBusy(true);
@@ -3724,6 +3760,26 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
           <button type="button" className="button primary-button" onClick={() => void runOfflineEvaluation()} disabled={evaluationBusy || !datasetPath || !predictionField.trim() || !referenceField.trim() || Boolean(splitField.trim()) !== Boolean(splitValue.trim()) || (Boolean(sliceField.trim()) && (sliceField.trim() === predictionField.trim() || sliceField.trim() === referenceField.trim())) || !Number.isInteger(Number(maxSlices)) || Number(maxSlices) < 1 || Number(maxSlices) > 100 || !Number.isInteger(Number(minSliceSamples)) || Number(minSliceSamples) < 1 || Number(minSliceSamples) > 10000}>{evaluationBusy ? "Scoring bounded dataset…" : "Run offline evaluation"}</button>
         </div>
       </div>
+    </Surface>
+    <Surface title="Evaluate retrieval rankings" eyebrow="BOUNDED / LOCAL / GRADED RELEVANCE">
+      <div className="two-column-grid">
+        <div>
+          <label className="field"><span className="field-label-row"><span>Ranking JSONL dataset</span></span><select aria-label="Ranking JSONL dataset" value={rankingDatasetPath} onChange={(event) => { setRankingDatasetPath(event.target.value); setRankingReport(null); }}><option value="">{datasets.length ? "Select a ranking dataset" : "No JSONL files under data/"}</option>{datasets.map((dataset) => <option value={dataset.path} key={dataset.path}>{dataset.path} · {formatBytes(dataset.size_bytes)}</option>)}</select></label>
+          <label className="field"><span className="field-label-row"><span>Query ID field</span></span><input aria-label="Ranking query ID field" value={rankingQueryIdField} onChange={(event) => setRankingQueryIdField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Ranked document IDs field</span></span><input aria-label="Ranked document IDs field" value={rankingIdsField} onChange={(event) => setRankingIdsField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Graded relevance map field</span></span><input aria-label="Graded relevance map field" value={rankingRelevanceField} onChange={(event) => setRankingRelevanceField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Ranking cutoffs (ascending, comma separated)</span></span><input aria-label="Ranking cutoffs" value={rankingCutoffs} onChange={(event) => setRankingCutoffs(event.target.value)} placeholder="1,3,5,10" /><small>Use 1–10 unique cutoffs from 1 to 100, such as 1,3,5,10.</small></label>
+        </div>
+        <div>
+          <p className="quiet-note">Each JSONL row contains a unique query ID, an ordered array of retrieved document IDs, and a relevance object mapping document IDs to integer grades 0–4. Grade 0 is non-relevant; 4 is most relevant. Unjudged retrieved documents count as non-relevant. The report returns aggregate metrics only, never query or document IDs.</p>
+          <button type="button" className="button primary-button" onClick={() => void runRankingEvaluation()} disabled={rankingEvaluationBusy || !rankingDatasetPath || !rankingQueryIdField.trim() || !rankingIdsField.trim() || !rankingRelevanceField.trim() || new Set([rankingQueryIdField.trim(), rankingIdsField.trim(), rankingRelevanceField.trim()]).size !== 3 || !rankingCutoffsValid}>{rankingEvaluationBusy ? "Scoring ranked results…" : "Run ranking evaluation"}</button>
+        </div>
+      </div>
+      {rankingReport && <div className="stacked-panel" aria-live="polite">
+        <div className="module-row"><span className="module-copy"><b>Ranking evaluation · {rankingReport.counts.queries_evaluated.toLocaleString()} queries</b><small>{rankingReport.path} · {rankingReport.truncated ? "bounded partial scan" : "complete file"} · aggregate-only output</small></span><StatusPill tone={rankingReport.truncated ? "warning" : "success"}>{rankingReport.truncated ? "PARTIAL" : "COMPLETE"}</StatusPill></div>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Cutoff</th><th>Recall@k</th><th>MRR@k</th><th>MAP@k</th><th>nDCG@k</th></tr></thead><tbody>{rankingReport.cutoffs.map((cutoff) => { const metrics = rankingReport.metrics_at_k[String(cutoff)]; return <tr key={cutoff}><td>{cutoff}</td><td>{metrics[`recall@${cutoff}`].toFixed(3)}</td><td>{metrics[`mrr@${cutoff}`].toFixed(3)}</td><td>{metrics[`map@${cutoff}`].toFixed(3)}</td><td>{metrics[`ndcg@${cutoff}`].toFixed(3)}</td></tr>; })}</tbody></table></div>
+        <p className="quiet-note">{rankingReport.scope_note}</p>
+      </div>}
     </Surface>
     <Surface title="Evaluation reports" eyebrow="IMMUTABLE / LOCAL HISTORY">
       {evaluationRuns.length ? <div className="module-list">{evaluationRuns.map((run) => <div className="module-row experiment-row" key={run.id}>
