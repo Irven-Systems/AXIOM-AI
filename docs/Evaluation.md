@@ -20,6 +20,61 @@ entire stable file was read. Raw prediction and reference strings are neither
 returned nor persisted. A scan limit may produce partial metrics; reports label
 the scan as partial and carry the truncation causes.
 
+## Retrieval and reranking evaluation
+
+Use `axiom evaluation ranking ./data/ranking.jsonl --k 1 --k 3 --k 5 --k 10`
+to score precomputed retrieval/reranking outputs. The same bounded evaluator is
+available as `POST /api/evaluation/ranking` and in the Evaluation page. No model
+is loaded and no retrieval request is executed during scoring.
+
+Each JSONL row has three fields by default:
+
+~~~json
+{
+  "query_id": "question-001",
+  "ranked_document_ids": ["doc-17", "doc-03", "doc-22"],
+  "relevance": {
+    "doc-03": 3,
+    "doc-17": 0,
+    "doc-22": 1,
+    "doc-91": 4
+  }
+}
+~~~
+
+The query ID must be unique within the scanned file. Ranked document IDs must be
+unique within a query. The relevance mapping supplies integer grades from 0 to 4:
+zero means non-relevant and four is the strongest relevance. Each query must have
+at least one positive judgment. A retrieved document missing from the relevance
+mapping is treated as non-relevant. Field names can be customised through the
+CLI/API; the ordered ranking and relevance judgments must describe the same
+query.
+
+For each requested cutoff (k), AXIOM reports macro-averaged:
+
+- **Recall@k:** relevant documents retrieved in the first (k), divided by all
+  positively judged documents supplied for that query.
+- **MRR@k:** reciprocal rank of the first positively judged result, or zero
+  when none appears in the first (k).
+- **MAP@k:** precision at each relevant retrieved rank, summed and divided by
+  the total number of positively judged documents for that query.
+- **nDCG@k:** discounted cumulative gain divided by ideal DCG, using gain
+  (2^{grade}-1) and logarithmic rank discount.
+
+Cutoffs must be unique, ascending integers from 1 to 100. Each query is limited
+to 1,000 ranked IDs and 1,000 relevance judgments. The stream has byte, row and
+line-size limits; a report labels a bounded scan as partial and applies metrics
+only to the queries observed. Malformed rows, duplicate query IDs, duplicate
+JSON keys, duplicate ranked IDs and invalid grades fail closed rather than
+silently changing the metric population.
+
+Reports contain query counts, cutoffs and aggregate metrics only. Query IDs,
+document IDs and relevance labels are not returned or persisted. Metrics are
+only as trustworthy as the supplied relevance judgments: unjudged documents
+are treated as non-relevant, so incomplete judgments can understate retrieval
+quality. Use representative, independently reviewed judgments before comparing
+rankers or setting release thresholds.
+
 ## Deterministic bootstrap intervals
 
 Each saved evaluation report includes 95% nonparametric percentile-bootstrap intervals
