@@ -130,6 +130,17 @@ def register_evaluation_cli(app: typer.Typer) -> None:
         console.print(f"Samples: {report['counts']['valid_samples']:,}")
         for metric_name, score in report["metrics"].items():
             console.print(f"{metric_name}: {score:.4f}")
+        bootstrap = report["bootstrap_confidence_intervals"]
+        aggregate_intervals = bootstrap["aggregate"]
+        exact_interval = aggregate_intervals["metrics"]["exact_match"]
+        f1_interval = aggregate_intervals["metrics"]["token_f1_micro"]
+        console.print(
+            f"Bootstrap 95% row intervals ({bootstrap['replicates']} resamples): "
+            f"exact match {exact_interval['low']:.4f}–{exact_interval['high']:.4f} · "
+            f"token F1 {f1_interval['low']:.4f}–{f1_interval['high']:.4f} · "
+            f"{aggregate_intervals['sampled_rows']:,}/{aggregate_intervals['source_rows']:,} "
+            f"aggregate rows sampled ({bootstrap['scope'].replace('_', ' ')})"
+        )
         if report.get("slices", {}).get("enabled"):
             slices = report["slices"]
             console.print(
@@ -143,7 +154,10 @@ def register_evaluation_cli(app: typer.Typer) -> None:
                 console.print(
                     f"  {group['id']} · n={group['samples']} · "
                     f"exact={group['metrics']['exact_match']:.4f} · "
-                    f"token-F1={group['metrics']['token_f1_micro']:.4f}"
+                    f"token-F1={group['metrics']['token_f1_micro']:.4f} · "
+                    f"bootstrap-F1-95%="
+                    f"{group['bootstrap_confidence_intervals']['metrics']['token_f1_micro']['low']:.4f}–"
+                    f"{group['bootstrap_confidence_intervals']['metrics']['token_f1_micro']['high']:.4f}"
                 )
         if comparison:
             if comparison["status"] == "unavailable":
