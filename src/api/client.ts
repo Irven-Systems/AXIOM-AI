@@ -2269,6 +2269,7 @@ export type RoadmapAudit = {
   source: string;
   integrity: {
     ok: boolean;
+    sequence_ok: boolean;
     expected_items: number;
     parsed_items: number;
     missing_ids: string[];
