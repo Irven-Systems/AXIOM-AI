@@ -1,7 +1,7 @@
 # AXIOM frontend compiler and lint toolchain
 
 AXIOM runs the native TypeScript 7.0.2 compiler while keeping the compatible
-TypeScript 6.0.3 compiler API for typescript-eslint 8.73.0.
+TypeScript 6.0.3 compiler API for typescript-eslint 8.74.0.
 
 The root npm lock deliberately pins two package aliases:
 
@@ -10,7 +10,7 @@ The root npm lock deliberately pins two package aliases:
   `node node_modules/@typescript/native/bin/tsc -b`.
 - `typescript` aliases `@typescript/typescript6@6.0.2`. That package
   exposes the TypeScript 6 API (6.0.3) through `@typescript/old`, which
-  satisfies the current `typescript-eslint@8.73.0` peer range.
+  satisfies the current `typescript-eslint@8.74.0` peer range.
 
 Do not replace the explicit compiler path with a bare `tsc` invocation:
 both the native and compatibility packages provide compiler executables.
