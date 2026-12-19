@@ -1791,6 +1791,66 @@ export type CalibrationEvaluationReport = {
   scope_note: string;
 };
 
+export type CalibrationEvaluationReport = {
+  metric_schema_version: 1;
+  evaluation_type: "offline_probability_calibration";
+  path: string;
+  file_name: string;
+  dataset_manifest: {
+    sha256: string | null;
+    partial_sha256: string | null;
+    bytes_hashed: number;
+    file_size_bytes: number;
+    full_content_hashed: boolean;
+  };
+  fields: {
+    example_id: string;
+    label: string;
+    probabilities: string;
+  };
+  counts: {
+    lines_scanned: number;
+    examples_evaluated: number;
+    classes: number;
+    correct_predictions: number;
+  };
+  metrics: {
+    accuracy: number;
+    brier_score: number;
+    log_loss: number;
+    expected_calibration_error: number;
+  };
+  calibration_bins: Array<{
+    index: number;
+    lower_bound: number;
+    upper_bound: number;
+    upper_inclusive: boolean;
+    count: number;
+    average_confidence: number | null;
+    accuracy: number | null;
+    absolute_gap: number | null;
+  }>;
+  configuration: {
+    bin_count: number;
+    probability_sum_tolerance: number;
+    log_loss_probability_floor: number;
+    brier_definition: string;
+    ece_definition: string;
+    tie_break: string;
+  };
+  truncated: boolean;
+  truncation_reasons: string[];
+  limits: Record<string, number>;
+  privacy: {
+    example_ids_returned: false;
+    class_labels_returned: false;
+    true_labels_returned: false;
+    probability_vectors_returned: false;
+    raw_values_persisted: false;
+  };
+  scope_note: string;
+};
+
 export type RankingEvaluationReport = {
   metric_schema_version: 1;
   evaluation_type: "offline_ranking_metrics";
@@ -3227,6 +3287,17 @@ export const axiomApi = {
     regression_metric?: "exact_match" | "normalized_exact_match" | "token_f1_micro";
     regression_tolerance?: number;
   }) => requestJson<{ run: WorkspaceEvaluationRun }>("/api/evaluation/runs", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }),
+
+  evaluateCalibration: (input: {
+    path: string;
+    example_id_field?: string;
+    label_field?: string;
+    probabilities_field?: string;
+    bins?: number;
+  }) => requestJson<{ report: CalibrationEvaluationReport }>("/api/evaluation/calibration", {
     method: "POST",
     body: JSON.stringify(input),
   }),
