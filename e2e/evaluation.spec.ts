@@ -42,6 +42,18 @@ const evaluationReport = {
       token_precision_micro: 0.75,
       token_recall_micro: 0.75,
       token_f1_micro: 0.75,
+    }, bootstrap_confidence_intervals: {
+      source_rows: 3,
+      sampled_rows: 3,
+      sample_cap: 256,
+      sample_capped: false,
+      metrics: {
+        exact_match: { low: 0.2, high: 0.8 },
+        normalized_exact_match: { low: 0.2, high: 0.8 },
+        token_precision_micro: { low: 0.3, high: 0.9 },
+        token_recall_micro: { low: 0.3, high: 0.9 },
+        token_f1_micro: { low: 0.3, high: 0.85 },
+      },
     } }],
     identifiers_hashed: true,
     raw_values_returned: false,
@@ -59,6 +71,28 @@ const evaluationReport = {
       exact_match: { low: 0.1, high: 0.9 },
       normalized_exact_match: { low: 0.1, high: 0.9 },
     },
+  bootstrap_confidence_intervals: {
+    method: "nonparametric_percentile_bootstrap",
+    confidence_level: 0.95,
+    replicates: 200,
+    seed: "0".repeat(64),
+    resampling_unit: "evaluated JSONL row",
+    assumptions: "Rows are treated as independent and exchangeable within the reported population.",
+    scope: "complete_file",
+    aggregate: {
+      source_rows: 4,
+      sampled_rows: 4,
+      sample_cap: 2048,
+      sample_capped: false,
+      metrics: {
+        exact_match: { low: 0.25, high: 0.75 },
+        normalized_exact_match: { low: 0.25, high: 0.75 },
+        token_precision_micro: { low: 0.3, high: 0.9 },
+        token_recall_micro: { low: 0.3, high: 0.9 },
+        token_f1_micro: { low: 0.3, high: 0.85 },
+      },
+    },
+  },
   truncated: false,
   truncation_reasons: [],
   limits: { max_bytes: 67108864, max_rows: 100000, max_line_bytes: 1048576 },
@@ -131,6 +165,7 @@ test("evaluation form submits selected fields and displays persisted aggregate r
   await expect(page.getByText("Precomputed outputs only", { exact: true })).toBeVisible();
   await expect(page.getByText(/Slice aggregates · sha256:cccccccccccc n=2 token F1=0.750/)).toBeVisible();
   await expect(page.getByText(/1 small groups suppressed · 75.0% visible-row coverage/)).toBeVisible();
+  await expect(page.getByText(/Bootstrap 95% row intervals · exact 0.250–0.750 · token F1 0.300–0.850/)).toBeVisible();
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
