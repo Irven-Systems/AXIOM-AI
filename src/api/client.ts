@@ -1674,6 +1674,16 @@ export type WorkspaceEvaluationRun = {
           token_recall_micro: number;
           token_f1_micro: number;
         };
+        bootstrap_confidence_intervals?: {
+          source_rows: number;
+          sampled_rows: number;
+          sample_cap: number;
+          sample_capped: boolean;
+          metrics: Record<
+            "exact_match" | "normalized_exact_match" | "token_precision_micro" | "token_recall_micro" | "token_f1_micro",
+            { low: number; high: number }
+          >;
+        };
       }>;
       identifiers_hashed: true;
       raw_values_returned: false;
@@ -1690,6 +1700,25 @@ export type WorkspaceEvaluationRun = {
       method: string;
       exact_match: { low: number; high: number };
       normalized_exact_match: { low: number; high: number };
+    };
+    bootstrap_confidence_intervals?: {
+      method: string;
+      confidence_level: number;
+      replicates: number;
+      seed: string;
+      resampling_unit: string;
+      assumptions: string;
+      scope: "complete_file" | "bounded_scan";
+      aggregate: {
+        source_rows: number;
+        sampled_rows: number;
+        sample_cap: number;
+        sample_capped: boolean;
+        metrics: Record<
+          "exact_match" | "normalized_exact_match" | "token_precision_micro" | "token_recall_micro" | "token_f1_micro",
+          { low: number; high: number }
+        >;
+      };
     };
     truncated: boolean;
     truncation_reasons: string[];
