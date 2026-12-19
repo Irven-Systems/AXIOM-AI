@@ -258,7 +258,7 @@ test("ranking evaluation submits graded judgments and displays Recall, MRR, MAP 
   await expect(page.getByText("Ranking evaluation · 2 queries")).toBeVisible();
   await expect(page.locator("table.data-table tbody tr").first()).toContainText("0.500");
   await expect(page.locator("table.data-table tbody tr").nth(1)).toContainText("0.833");
-  await expect(page.getByText(/Aggregate-only output/)).toBeVisible();
+  await expect(page.getByText(/aggregate-only output/i)).toBeVisible();
 });
 
 
