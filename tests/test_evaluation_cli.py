@@ -70,9 +70,9 @@ def test_cli_displays_reproducible_bootstrap_intervals(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     data = tmp_path / "bootstrap.jsonl"
     data.write_text(
-        '{"prediction":"yes","reference":"yes"}\\n'
-        '{"prediction":"no","reference":"yes"}\\n'
-        '{"prediction":"yes","reference":"yes"}\\n',
+        '{"prediction":"yes","reference":"yes"}\n'
+        '{"prediction":"no","reference":"yes"}\n'
+        '{"prediction":"yes","reference":"yes"}\n',
         encoding="utf-8",
     )
 
