@@ -294,6 +294,8 @@ Your target tokens per second is a target, not a promise. `axiom ai policy-audit
 ```bash
 axiom evaluation run ./data/predictions.jsonl --prediction-field prediction --reference-field reference --name "baseline" --baseline
 axiom evaluation run ./data/new.jsonl --prediction-field prediction --reference-field reference --baseline-run-id RUN_ID --regression-tolerance 0.05
+axiom evaluation ranking ./data/ranking.jsonl --k 1 --k 5 --k 10
+axiom evaluation calibration ./data/classification.jsonl --bins 10
 axiom evaluation list
 ```
 
