@@ -1544,6 +1544,56 @@ def inspect(root: Path) -> dict[str, Any]:
     failures.extend(page_registration_issues(app_source, "agent-profiles"))
     failures.extend(module_catalog_issues(app_source))
     failures.extend(roadmap_ui_issues(app_source, client))
+    ranking_core = (root / "axiom/evaluation/ranking.py").read_text(encoding="utf-8")
+    ranking_api = (root / "axiom/api/evaluation.py").read_text(encoding="utf-8")
+    ranking_cli = (root / "axiom/cli/evaluation.py").read_text(encoding="utf-8")
+    ranking_tests = (root / "tests/test_ranking_evaluation.py").read_text(encoding="utf-8")
+    ranking_e2e = (root / "e2e/evaluation.spec.ts").read_text(encoding="utf-8")
+    ranking_docs = (root / "docs/Evaluation.md").read_text(encoding="utf-8")
+    ranking_contracts = (
+        ("ranking evaluator core", ranking_core, (
+            "def evaluate_ranking_jsonl_stream(", "def _ranking_metrics(",
+            "MAX_RANKED_DOCUMENTS = 1_000", "MAX_RELEVANCE_DOCUMENTS = 1_000",
+            "MAX_RANKING_ID_CHARS = 256", "duplicate query ID",
+            "2**grade - 1", "query_ids_returned",
+        )),
+        ("ranking REST API", ranking_api, (
+            "class RankingEvaluationInput", '@router.post("/ranking")',
+            "evaluate_ranking_jsonl_stream(",
+        )),
+        ("ranking CLI", ranking_cli, (
+            '@app.command("ranking")', "evaluate_ranking_jsonl_stream(",
+            "Offline ranking metrics",
+        )),
+        ("ranking Control Center client", client, (
+            "export type RankingEvaluationReport", "evaluateRanking:",
+            '"/api/evaluation/ranking"',
+        )),
+        ("ranking Control Center UI", app_source, (
+            "rankingReport", "runRankingEvaluation",
+            "Run ranking evaluation", "Ranking cutoffs",
+            "metrics_at_k",
+        )),
+        ("ranking regression tests", ranking_tests, (
+            "test_ranking_metrics_calculate_recall_mrr_map_and_ndcg_at_multiple_cutoffs",
+            "test_ranking_evaluator_rejects_invalid_rankings_and_relevance_grades",
+            "test_ranking_evaluation_cli_emits_aggregate_metrics",
+            "test_ranking_evaluation_api_uses_workspace_safe_dataset_and_returns_metrics",
+        )),
+        ("ranking browser acceptance", ranking_e2e, (
+            "ranking evaluation submits graded judgments",
+            "Ranking evaluation · 2 queries",
+        )),
+        ("ranking documentation", ranking_docs, (
+            "## Retrieval and reranking evaluation", "Recall@k", "MRR@k",
+            "MAP@k", "nDCG@k", "unjudged retrieved documents",
+        )),
+    )
+    for label, content, tokens in ranking_contracts:
+        for token in tokens:
+            if token not in content:
+                failures.append(f"{label} contract is missing: {token}")
+
     update_api = (root / "axiom/api/diagnostics.py").read_text(encoding="utf-8")
     update_core = (root / "axiom/core/updater.py").read_text(encoding="utf-8")
     update_cli = (root / "axiom/cli/main.py").read_text(encoding="utf-8")
