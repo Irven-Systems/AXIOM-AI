@@ -54,7 +54,8 @@ def roadmap_issues(markdown: str) -> list[str]:
         return ["Roadmap declaration must contain a total between 1 and 999."]
     entries = ROADMAP_PATTERN.findall(scope)
     ids = [item[0] for item in entries]
-    expected = {f"R{i:03d}" for i in range(1, expected_total + 1)}
+    expected_sequence = [f"R{i:03d}" for i in range(1, expected_total + 1)]
+    expected = set(expected_sequence)
     issues: list[str] = []
     missing = sorted(expected - set(ids))
     duplicates = sorted({item for item in ids if ids.count(item) > 1})
@@ -62,6 +63,8 @@ def roadmap_issues(markdown: str) -> list[str]:
     unknown_statuses = sorted({status for _, status in entries if status not in VALID_STATUSES})
     if len(entries) != expected_total:
         issues.append(f"Expected {expected_total} roadmap entries; found {len(entries)}.")
+    if ids != expected_sequence:
+        issues.append(f"Roadmap IDs must appear in declared order from R001 through R{expected_total:03d}.")
     if missing:
         issues.append("Missing roadmap IDs: " + ", ".join(missing))
     if duplicates:
@@ -1491,8 +1494,9 @@ def package_verification_issues(
 def inspect(root: Path) -> dict[str, Any]:
     failures: list[str] = []
     warnings: list[str] = []
+    roadmap_relative = next((relative for relative in ("docs/ROADMAP.md", "ROADMAP.md") if (root / relative).is_file()), None)
     required = [
-        "pyproject.toml", "axiom/version.py", "ROADMAP.md", "src/App.tsx",
+        "pyproject.toml", "axiom/version.py", "src/App.tsx",
         "src/api/client.ts", "src/components/ApiPlayground.tsx", "src/components/RuntimeConnectorPanel.tsx", "src/components/AgentProfiles.tsx", "src/components/LocalInferencePanel.tsx", "src/components/RuntimeTracePanel.tsx", "src/components/EngineTelemetryMonitor.tsx", "src/components/LocalAxiomEnginePanel.tsx", "src/components/BenchmarkResourceTrends.tsx", "src/components/ModelStudioPanel.tsx", "src/styles.css",
         "axiom/core/json_schema.py", "tests/test_json_schema.py", "tests/test_inference_structured_api.py", "docs/wiki/Structured-Output.md",
                 "axiom/api/server.py", "axiom/api/workspace.py", "axiom/datasets/snapshots.py", "axiom/api/workflows.py", "axiom/api/engine.py", "axiom/api/inference.py", "axiom/api/model_studio.py", "axiom/core/inference.py", "axiom/core/workflows.py", "axiom/core/ollama_service.py", "axiom/core/native_engine.py", "axiom/core/model_studio.py", "axiom/core/runtime_traces.py", "axiom/core/resource_telemetry.py", "axiom/models/compatibility.py", "axiom/api/diagnostics.py", "axiom/api/runtime_discovery.py", "axiom/api/agent_profiles.py", "axiom/core/runtime_discovery.py", "axiom/core/agent_profiles.py", "axiom/core/engine_fabric_profiles.py", "axiom/cli/agent_profiles.py", "axiom/cli/workflows.py", "axiom/cli/engine.py", "axiom/cli/model_studio.py", "scripts/release_smoke.py", "scripts/verify_package_artifacts.py", "tests/test_package_artifact_verification.py", "tests/test_persisted_schema_inventory.py",
@@ -1502,6 +1506,10 @@ def inspect(root: Path) -> dict[str, Any]:
         "docs/Runtime-Discovery.md", "docs/Agent-Profiles.md", "docs/Api-Playground.md", "docs/Local-Inference.md", "docs/Inference-Benchmarking.md", "docs/Local-Engine.md", "docs/Engine-Fabric.md",
         "docs/wiki/Security-and-Privacy.md", "docs/Dataset-Snapshots.md", "docs/Packaging.md", "docs/Storage-Schemas-and-Migrations.md", "docs/DATA-RETENTION.md", ".github/workflows/quality-gates.yml", ".github/workflows/nightly-build.yml",
     ]
+    if roadmap_relative is None:
+        failures.append("Missing required file: docs/ROADMAP.md (or legacy root ROADMAP.md)")
+    else:
+        required.append(roadmap_relative)
     for relative in required:
         if not (root / relative).is_file():
             failures.append(f"Missing required file: {relative}")
@@ -1521,7 +1529,8 @@ def inspect(root: Path) -> dict[str, Any]:
     if project_version != runtime_version:
         failures.append(f"Python package version ({project_version}) differs from runtime version ({runtime_version}).")
 
-    roadmap = (root / "ROADMAP.md").read_text(encoding="utf-8")
+    assert roadmap_relative is not None
+    roadmap = (root / roadmap_relative).read_text(encoding="utf-8")
     failures.extend(roadmap_issues(roadmap))
 
 
