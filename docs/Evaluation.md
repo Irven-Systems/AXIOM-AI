@@ -20,6 +20,62 @@ entire stable file was read. Raw prediction and reference strings are neither
 returned nor persisted. A scan limit may produce partial metrics; reports label
 the scan as partial and carry the truncation causes.
 
+## Classification probability calibration
+
+Use `axiom evaluation calibration ./data/classification.jsonl --bins 10`
+to evaluate already-produced multiclass probability vectors. The same bounded
+evaluator is available through `POST /api/evaluation/calibration` and the
+Evaluation page. No classifier is loaded or executed.
+
+Each JSONL row contains an example ID, the true class label, and a probability
+object mapping every class to its predicted probability:
+
+~~~json
+{
+  "example_id": "example-001",
+  "label": "cat",
+  "probabilities": {
+    "cat": 0.82,
+    "dog": 0.13,
+    "bird": 0.05
+  }
+}
+~~~
+
+Every row must use the same 2–100 class labels. Probabilities must be finite
+numbers in [0, 1] and sum to 1 within an absolute tolerance of 1e-6. Boolean,
+non-finite, out-of-range, missing, duplicate-key, or inconsistent-class inputs
+are rejected. Example IDs must be unique. The top-label prediction uses the
+largest probability; exact ties resolve to the lexicographically smallest class
+label so the result is deterministic. Configure 2–50 equal-width confidence
+bins (default 10).
+
+The report includes:
+
+- **Multiclass Brier score:** mean over examples of the sum of squared
+  probability errors against the one-hot true-class vector. This summed
+  multiclass convention ranges from 0 to 2; lower is better.
+- **Log loss:** mean negative natural log of the true-class probability. To
+  keep the report finite, probabilities below 1e-15 are floored to 1e-15 for
+  this calculation; the supplied vector is not modified.
+- **Top-label expected calibration error (ECE):** confidence is the maximum
+  class probability and accuracy is whether that class equals the true label.
+  AXIOM computes the absolute confidence/accuracy gap in each equal-width bin,
+  weighted by the fraction of examples in that bin. Empty bins have null
+  summary values and contribute zero.
+- **Accuracy:** fraction of examples whose top-probability class is correct.
+
+ECE depends on the chosen number of bins and can hide class-specific
+miscalibration; it is a compact top-label summary, not a complete calibration
+diagnostic. Brier score and log loss also depend on the supplied class set and
+the quality of the labels. Calibration metrics do not prove that a model is
+reliable on a different population or deployment distribution.
+
+Reports contain aggregate scores and per-bin counts/averages only. Example IDs,
+class labels, true labels, and probability vectors are not returned or saved.
+Input is scanned with bounded byte, row, line, and class limits; a truncated
+scan is explicitly marked partial and describes only the examples observed.
+
 ## Retrieval and reranking evaluation
 
 Use `axiom evaluation ranking ./data/ranking.jsonl --k 1 --k 3 --k 5 --k 10`
