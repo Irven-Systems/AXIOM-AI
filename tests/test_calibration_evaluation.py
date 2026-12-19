@@ -149,7 +149,7 @@ def test_calibration_clips_zero_true_class_probability_for_finite_log_loss():
         ({"cat": 1.1, "dog": 0.0}, "finite numbers"),
         ({"cat": -0.1, "dog": 1.1}, "finite numbers"),
         ({"cat": 0.4, "dog": 0.4}, "must sum to 1"),
-        ({"cat": 1e999, "dog": 0.0}, "finite numbers"),
+        ({"cat": 10**10000, "dog": 0.0}, "finite numbers"),
     ],
 )
 def test_calibration_rejects_invalid_probability_values_and_sums(probabilities, message):
