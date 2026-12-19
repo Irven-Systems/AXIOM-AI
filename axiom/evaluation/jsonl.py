@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import random
 from collections import Counter
 from typing import Any, BinaryIO, Callable
 
@@ -19,6 +20,9 @@ MAX_EVALUATION_SLICES = 100
 MAX_EVALUATION_SLICE_VALUE_CHARS = 256
 DEFAULT_MIN_EVALUATION_SLICE_SAMPLES = 5
 MAX_EVALUATION_SLICE_MIN_SAMPLES = 10_000
+MAX_BOOTSTRAP_REPLICATES = 200
+MAX_BOOTSTRAP_AGGREGATE_ROWS = 2_048
+MAX_BOOTSTRAP_SLICE_ROWS = 256
 
 
 def _slice_category_digest(value: Any) -> str | None:
@@ -84,6 +88,87 @@ def aggregate_text_metrics(
         "token_precision_micro": precision,
         "token_recall_micro": recall,
         "token_f1_micro": token_f1,
+    }
+
+
+
+def _add_reservoir_sample(
+    reservoir: list[tuple[bool, bool, int, int, int]],
+    sample: tuple[bool, bool, int, int, int],
+    *,
+    rows_seen: int,
+    capacity: int,
+    rng: random.Random,
+) -> None:
+    """Keep a deterministic-seed uniform reservoir without storing row text."""
+    if len(reservoir) < capacity:
+        reservoir.append(sample)
+        return
+    replacement = rng.randrange(rows_seen)
+    if replacement < capacity:
+        reservoir[replacement] = sample
+
+
+def _percentile(sorted_values: list[float], fraction: float) -> float:
+    """Interpolate a percentile using the conventional (n - 1) position."""
+    if not sorted_values:
+        raise ValueError("A bootstrap interval requires at least one resample.")
+    position = (len(sorted_values) - 1) * fraction
+    lower = math.floor(position)
+    upper = math.ceil(position)
+    if lower == upper:
+        return sorted_values[lower]
+    weight = position - lower
+    return sorted_values[lower] * (1 - weight) + sorted_values[upper] * weight
+
+
+def _bootstrap_metric_intervals(
+    rows: list[tuple[bool, bool, int, int, int]],
+    *,
+    seed: int,
+    replicates: int = MAX_BOOTSTRAP_REPLICATES,
+) -> dict[str, dict[str, float]]:
+    """Return percentile intervals from a bounded, deterministic row bootstrap."""
+    sample_count = len(rows)
+    if sample_count < 1:
+        raise ValueError("At least one sampled row is required for bootstrap intervals.")
+    rng = random.Random(seed)
+    distributions: dict[str, list[float]] = {
+        "exact_match": [],
+        "normalized_exact_match": [],
+        "token_precision_micro": [],
+        "token_recall_micro": [],
+        "token_f1_micro": [],
+    }
+    for _ in range(replicates):
+        exact_matches = 0
+        normalized_exact_matches = 0
+        prediction_tokens = 0
+        reference_tokens = 0
+        overlapping_tokens = 0
+        for _ in range(sample_count):
+            exact, normalized, predicted, reference, overlap = rows[rng.randrange(sample_count)]
+            exact_matches += int(exact)
+            normalized_exact_matches += int(normalized)
+            prediction_tokens += predicted
+            reference_tokens += reference
+            overlapping_tokens += overlap
+        metrics = aggregate_text_metrics(
+            valid_samples=sample_count,
+            exact_matches=exact_matches,
+            normalized_exact_matches=normalized_exact_matches,
+            prediction_tokens=prediction_tokens,
+            reference_tokens=reference_tokens,
+            overlapping_tokens=overlapping_tokens,
+        )
+        for name, value in metrics.items():
+            distributions[name].append(value)
+    return {
+        name: {
+            "low": _percentile(sorted(values), 0.025),
+            "high": _percentile(sorted(values), 0.975),
+        }
+        for name, values in distributions.items()
     }
 
 
@@ -158,6 +243,16 @@ def evaluate_jsonl_stream(
     reference_tokens = 0
     overlapping_tokens = 0
     slice_accumulators: dict[str, dict[str, int]] = {}
+    slice_reservoirs: dict[str, list[tuple[bool, bool, int, int, int]]] = {}
+    slice_reservoir_rngs: dict[str, random.Random] = {}
+    reservoir_configuration = json.dumps(
+        [prediction_field, reference_field, split_field, split_value, slice_field],
+        ensure_ascii=True,
+        separators=(",", ":"),
+    )
+    reservoir_seed = int(hashlib.sha256(reservoir_configuration.encode("utf-8")).hexdigest()[:16], 16)
+    aggregate_reservoir: list[tuple[bool, bool, int, int, int]] = []
+    aggregate_reservoir_rng = random.Random(reservoir_seed)
     slice_unavailable_rows = 0
     slice_overflow_rows = 0
     truncation_reasons: set[str] = set()
@@ -250,6 +345,13 @@ def evaluate_jsonl_stream(
             continue
 
         row_counts = text_pair_counts(prediction, reference)
+        _add_reservoir_sample(
+            aggregate_reservoir,
+            row_counts,
+            rows_seen=valid_samples + 1,
+            capacity=MAX_BOOTSTRAP_AGGREGATE_ROWS,
+            rng=aggregate_reservoir_rng,
+        )
         if on_valid_pair is not None:
             on_valid_pair(lines_scanned, prediction, reference)
         if slice_field is not None:
@@ -266,6 +368,8 @@ def evaluate_jsonl_stream(
                         largest_digest = max(slice_accumulators)
                         if category_digest < largest_digest:
                             evicted = slice_accumulators.pop(largest_digest)
+                            slice_reservoirs.pop(largest_digest, None)
+                            slice_reservoir_rngs.pop(largest_digest, None)
                             slice_overflow_rows += evicted["valid_samples"]
                         else:
                             slice_overflow_rows += 1
@@ -279,8 +383,23 @@ def evaluate_jsonl_stream(
                             "overlapping_tokens": 0,
                         }
                         slice_accumulators[category_digest] = slice_counts
+                        slice_reservoirs[category_digest] = []
+                        group_seed = int(
+                            hashlib.sha256(
+                                ("axiom-slice-reservoir-v1:" + category_digest).encode("ascii")
+                            ).hexdigest()[:16],
+                            16,
+                        )
+                        slice_reservoir_rngs[category_digest] = random.Random(group_seed)
                 if slice_counts is not None:
                     slice_counts["valid_samples"] += 1
+                    _add_reservoir_sample(
+                        slice_reservoirs[category_digest],
+                        row_counts,
+                        rows_seen=slice_counts["valid_samples"],
+                        capacity=MAX_BOOTSTRAP_SLICE_ROWS,
+                        rng=slice_reservoir_rngs[category_digest],
+                    )
                     slice_counts["exact_matches"] += int(row_counts[0])
                     slice_counts["normalized_exact_matches"] += int(row_counts[1])
                     slice_counts["prediction_tokens"] += row_counts[2]
@@ -315,6 +434,27 @@ def evaluate_jsonl_stream(
     )
     exact_interval = _wilson_interval(exact_matches, valid_samples)
     normalized_interval = _wilson_interval(normalized_exact_matches, valid_samples)
+    bootstrap_seed_material = json.dumps(
+        {
+            "dataset_sha256": digest.hexdigest(),
+            "prediction_field": prediction_field,
+            "reference_field": reference_field,
+            "split_field": split_field,
+            "split_value": split_value,
+            "slice_field": slice_field,
+            "minimum_slice_samples": min_slice_samples if slice_field is not None else None,
+        },
+        ensure_ascii=True,
+        allow_nan=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    bootstrap_seed_digest = hashlib.sha256(bootstrap_seed_material.encode("utf-8")).hexdigest()
+    bootstrap_seed = int(bootstrap_seed_digest[:16], 16)
+    aggregate_bootstrap = _bootstrap_metric_intervals(
+        aggregate_reservoir,
+        seed=bootstrap_seed,
+    )
     visible_slice_groups: list[dict[str, Any]] = []
     suppressed_slice_groups = 0
     suppressed_slice_rows = 0
@@ -340,6 +480,21 @@ def evaluate_jsonl_stream(
                     reference_tokens=values["reference_tokens"],
                     overlapping_tokens=values["overlapping_tokens"],
                 ),
+                "bootstrap_confidence_intervals": {
+                    "source_rows": samples,
+                    "sampled_rows": len(slice_reservoirs[category_digest]),
+                    "sample_cap": MAX_BOOTSTRAP_SLICE_ROWS,
+                    "sample_capped": samples > len(slice_reservoirs[category_digest]),
+                    "metrics": _bootstrap_metric_intervals(
+                        slice_reservoirs[category_digest],
+                        seed=int(
+                            hashlib.sha256(
+                                (bootstrap_seed_digest + ":" + category_digest).encode("ascii")
+                            ).hexdigest()[:16],
+                            16,
+                        ),
+                    ),
+                },
             }
         )
     coverage_scan_complete = complete_hash and not truncation_reasons
@@ -412,6 +567,25 @@ def evaluate_jsonl_stream(
             "method": "Wilson score interval",
             "exact_match": exact_interval,
             "normalized_exact_match": normalized_interval,
+        },
+        "bootstrap_confidence_intervals": {
+            "method": "nonparametric_percentile_bootstrap",
+            "confidence_level": 0.95,
+            "replicates": MAX_BOOTSTRAP_REPLICATES,
+            "seed": bootstrap_seed_digest,
+            "resampling_unit": "evaluated JSONL row",
+            "assumptions": (
+                "Rows are treated as independent and exchangeable within the reported population; "
+                "intervals describe resampling variability, not population representativeness."
+            ),
+            "scope": "complete_file" if coverage_scan_complete else "bounded_scan",
+            "aggregate": {
+                "source_rows": valid_samples,
+                "sampled_rows": len(aggregate_reservoir),
+                "sample_cap": MAX_BOOTSTRAP_AGGREGATE_ROWS,
+                "sample_capped": valid_samples > len(aggregate_reservoir),
+                "metrics": aggregate_bootstrap,
+            },
         },
         "truncated": bool(truncation_reasons),
         "truncation_reasons": sorted(truncation_reasons),
