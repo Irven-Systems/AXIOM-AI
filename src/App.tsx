@@ -3837,10 +3837,10 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
       {calibrationReport && <div className="stacked-panel" aria-live="polite">
         <div className="module-row"><span className="module-copy"><b>Calibration evaluation · {calibrationReport.counts.examples_evaluated.toLocaleString()} examples · {calibrationReport.counts.classes} classes</b><small>{calibrationReport.path} · {calibrationReport.truncated ? "bounded partial scan" : "complete file"} · aggregate-only output</small></span><StatusPill tone={calibrationReport.truncated ? "warning" : "success"}>{calibrationReport.truncated ? "PARTIAL" : "COMPLETE"}</StatusPill></div>
         <div className="info-grid">
-          <InfoCard icon={Gauge} label="Accuracy" value={calibrationReport.metrics.accuracy.toFixed(3)} detail="Top-label accuracy" />
-          <InfoCard icon={BarChart3} label="Brier score" value={calibrationReport.metrics.brier_score.toFixed(4)} detail="Multiclass; lower is better" />
-          <InfoCard icon={Activity} label="Log loss" value={calibrationReport.metrics.log_loss.toFixed(4)} detail="Clipped at 1e-15" />
-          <InfoCard icon={CircleGauge} label="Top-label ECE" value={calibrationReport.metrics.expected_calibration_error.toFixed(4)} detail="Equal-width confidence bins" />
+          <InfoCard icon={Gauge} label="Accuracy" value={calibrationReport.metrics.accuracy.toFixed(3)} detail="Top-label accuracy" tone="neutral" />
+          <InfoCard icon={BarChart3} label="Brier score" value={calibrationReport.metrics.brier_score.toFixed(4)} detail="Multiclass; lower is better" tone="neutral" />
+          <InfoCard icon={Activity} label="Log loss" value={calibrationReport.metrics.log_loss.toFixed(4)} detail="Clipped at 1e-15" tone="neutral" />
+          <InfoCard icon={CircleGauge} label="Top-label ECE" value={calibrationReport.metrics.expected_calibration_error.toFixed(4)} detail="Equal-width confidence bins" tone="neutral" />
         </div>
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Confidence bin</th><th>Examples</th><th>Mean confidence</th><th>Accuracy</th><th>Absolute gap</th></tr></thead><tbody>{calibrationReport.calibration_bins.map((bin) => <tr key={bin.index}><td>{bin.lower_bound.toFixed(2)}–{bin.upper_bound.toFixed(2)}{bin.upper_inclusive ? " (inclusive)" : ""}</td><td>{bin.count.toLocaleString()}</td><td>{bin.average_confidence === null ? "—" : bin.average_confidence.toFixed(3)}</td><td>{bin.accuracy === null ? "—" : bin.accuracy.toFixed(3)}</td><td>{bin.absolute_gap === null ? "—" : bin.absolute_gap.toFixed(3)}</td></tr>)}</tbody></table></div>
         <p className="quiet-note">{calibrationReport.scope_note}</p>
