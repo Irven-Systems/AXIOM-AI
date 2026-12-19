@@ -210,6 +210,30 @@ accepts a user-selected filesystem path; it is not exposed as a network API or
 a GUI action. Review and apply any suggested edits yourself, then validate
 again.
 
+## Offline evaluation
+
+Score predictions, ranked retrieval results, and classification probabilities
+from existing local JSONL files. These commands do not load or run a model.
+
+~~~bash
+axiom evaluation run ./data/predictions.jsonl --prediction-field prediction --reference-field reference
+axiom evaluation ranking ./data/ranking.jsonl --k 1 --k 5 --k 10
+axiom evaluation calibration ./data/classification.jsonl --bins 10
+~~~
+
+Ranking rows contain a unique `query_id`, ordered `ranked_document_ids`,
+and a `relevance` object mapping document IDs to integer grades 0–4. Reports
+include Recall@k, MRR@k, MAP@k and nDCG@k without returning query or document IDs.
+
+Calibration rows contain a unique `example_id`, a true `label`, and a
+`probabilities` object mapping class labels to numeric probabilities. Each
+vector must use the same 2–100 classes, contain finite values in [0, 1], and
+sum to one within 1e-6. Reports include multiclass Brier score, log loss,
+accuracy, and top-label expected calibration error with equal-width confidence
+bins. IDs, labels, and probability vectors are not returned. See
+[Offline Evaluation](Evaluation.md) for the schemas, metric definitions,
+probability floor, and bounded-scan behavior.
+
 ## Machine-readable output
 
 Commands that support `--json` emit a versioned payload on standard output.
