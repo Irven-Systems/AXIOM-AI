@@ -163,16 +163,21 @@ def evaluate_calibration_jsonl_stream(
                 or len(class_name) > MAX_CALIBRATION_CLASS_LABEL_CHARS
             ):
                 raise ValueError(f"Calibration class labels on row {lines_scanned} are invalid.")
-            if (
-                isinstance(probability, bool)
-                or not isinstance(probability, (int, float))
-                or not math.isfinite(float(probability))
-                or not 0 <= probability <= 1
-            ):
+            if isinstance(probability, bool) or not isinstance(probability, (int, float)):
                 raise ValueError(
                     f"Probabilities on row {lines_scanned} must be finite numbers from 0 through 1."
                 )
-            normalized[class_name] = float(probability)
+            try:
+                numeric_probability = float(probability)
+            except (OverflowError, ValueError):
+                raise ValueError(
+                    f"Probabilities on row {lines_scanned} must be finite numbers from 0 through 1."
+                ) from None
+            if not math.isfinite(numeric_probability) or not 0 <= numeric_probability <= 1:
+                raise ValueError(
+                    f"Probabilities on row {lines_scanned} must be finite numbers from 0 through 1."
+                )
+            normalized[class_name] = numeric_probability
 
         if not math.isclose(
             math.fsum(normalized.values()),
