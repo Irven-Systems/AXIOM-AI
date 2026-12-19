@@ -20,6 +20,35 @@ entire stable file was read. Raw prediction and reference strings are neither
 returned nor persisted. A scan limit may produce partial metrics; reports label
 the scan as partial and carry the truncation causes.
 
+## Deterministic bootstrap intervals
+
+Each saved evaluation report includes 95% nonparametric percentile-bootstrap intervals
+for exact match, normalized exact match, micro token precision, recall, and F1.
+The evaluator draws 200 row-resamples with replacement and recomputes each metric
+from the sampled row counts. Existing Wilson intervals for the two exact-match
+rates remain available for continuity.
+
+Memory use is bounded by deterministic reservoir samples: at most 2,048 rows for
+the aggregate and 256 rows for each retained slice (at most 100 slices). Reports
+include source-row and sampled-row counts, sample caps, a deterministic seed,
+replicate count, method, and whether the scan covered the complete file or only
+a bounded prefix. The seed is derived from the source content digest and selected
+evaluation configuration. Re-running against the same stable file and options
+reproduces the intervals. Reordering rows can change the bounded reservoir and
+therefore the interval, even when aggregate point metrics remain unchanged.
+
+Slice intervals are calculated only for groups that pass the configured minimum
+disclosure threshold; suppressed groups expose neither identifiers nor intervals.
+The reservoir stores metric counts only, never prediction/reference strings or
+category labels. The sample cap means reported intervals may describe a
+deterministic subset rather than every row in a large report or slice.
+
+The bootstrap treats rows as independent and exchangeable within the reported
+evaluation scope. Its intervals quantify resampling variability under that
+assumption; they do not establish semantic quality, causal improvement, or
+population representativeness. A bounded scan's intervals apply only to the
+observed prefix and must not be presented as estimates for the whole file.
+
 ## Aggregate-only evaluation slices
 
 An evaluation can optionally group aggregate metrics by one categorical JSONL
