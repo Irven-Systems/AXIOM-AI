@@ -54,6 +54,7 @@ import {
   type ReproduciblePlanSnapshot,
   type SavedPlanDiff,
   type WorkspaceEvaluationRun,
+  type RankingEvaluationReport,
   type EvaluationExperimentComparison,
   type WorkspaceEvent,
   type WorkspaceDiagnostics,
