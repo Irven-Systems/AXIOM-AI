@@ -1500,7 +1500,7 @@ def inspect(root: Path) -> dict[str, Any]:
     warnings: list[str] = []
     roadmap_relative = next((relative for relative in ("docs/ROADMAP.md", "ROADMAP.md") if (root / relative).is_file()), None)
     required = [
-        "pyproject.toml", "axiom/version.py", "axiom/evaluation/ranking.py", "tests/test_ranking_evaluation.py", "docs/Evaluation.md", "src/App.tsx",
+        "pyproject.toml", "axiom/version.py", "axiom/evaluation/ranking.py", "axiom/evaluation/calibration.py", "tests/test_ranking_evaluation.py", "tests/test_calibration_evaluation.py", "docs/Evaluation.md", "src/App.tsx",
         "src/api/client.ts", "src/components/ApiPlayground.tsx", "src/components/RuntimeConnectorPanel.tsx", "src/components/AgentProfiles.tsx", "src/components/LocalInferencePanel.tsx", "src/components/RuntimeTracePanel.tsx", "src/components/EngineTelemetryMonitor.tsx", "src/components/LocalAxiomEnginePanel.tsx", "src/components/BenchmarkResourceTrends.tsx", "src/components/ModelStudioPanel.tsx", "src/styles.css",
         "axiom/core/json_schema.py", "tests/test_json_schema.py", "tests/test_inference_structured_api.py", "docs/wiki/Structured-Output.md",
                 "axiom/api/server.py", "axiom/api/workspace.py", "axiom/datasets/snapshots.py", "axiom/api/workflows.py", "axiom/api/engine.py", "axiom/api/inference.py", "axiom/api/model_studio.py", "axiom/core/inference.py", "axiom/core/workflows.py", "axiom/core/ollama_service.py", "axiom/core/native_engine.py", "axiom/core/model_studio.py", "axiom/core/runtime_traces.py", "axiom/core/resource_telemetry.py", "axiom/models/compatibility.py", "axiom/api/diagnostics.py", "axiom/api/runtime_discovery.py", "axiom/api/agent_profiles.py", "axiom/core/runtime_discovery.py", "axiom/core/agent_profiles.py", "axiom/core/engine_fabric_profiles.py", "axiom/cli/agent_profiles.py", "axiom/cli/workflows.py", "axiom/cli/engine.py", "axiom/cli/model_studio.py", "scripts/release_smoke.py", "scripts/verify_package_artifacts.py", "tests/test_package_artifact_verification.py", "tests/test_persisted_schema_inventory.py",
@@ -1590,6 +1590,67 @@ def inspect(root: Path) -> dict[str, Any]:
         )),
     )
     for label, content, tokens in ranking_contracts:
+        for token in tokens:
+            if token not in content:
+                failures.append(f"{label} contract is missing: {token}")
+
+    calibration_core = (root / "axiom/evaluation/calibration.py").read_text(encoding="utf-8")
+    calibration_api = (root / "axiom/api/evaluation.py").read_text(encoding="utf-8")
+    calibration_cli = (root / "axiom/cli/evaluation.py").read_text(encoding="utf-8")
+    calibration_tests = (root / "tests/test_calibration_evaluation.py").read_text(encoding="utf-8")
+    calibration_e2e = ranking_e2e
+    calibration_docs = ranking_docs
+    calibration_contracts = (
+        ("calibration evaluator core", calibration_core, (
+            "def evaluate_calibration_jsonl_stream(",
+            "PROBABILITY_SUM_TOLERANCE = 1e-6",
+            "LOG_LOSS_PROBABILITY_FLOOR = 1e-15",
+            "MAX_CALIBRATION_CLASSES = 100",
+            "expected_calibration_error",
+            "probability_vectors_returned",
+        )),
+        ("calibration REST API", calibration_api, (
+            "class CalibrationEvaluationInput",
+            '@router.post("/calibration")',
+            "evaluate_calibration_jsonl_stream(",
+        )),
+        ("calibration CLI", calibration_cli, (
+            '@app.command("calibration")',
+            "evaluate_calibration_jsonl_stream(",
+            "Probability calibration",
+        )),
+        ("calibration Control Center client", client, (
+            "export type CalibrationEvaluationReport",
+            "evaluateCalibration:",
+            '"/api/evaluation/calibration"',
+        )),
+        ("calibration Control Center UI", app_source, (
+            "calibrationReport",
+            "runCalibrationEvaluation",
+            "Run calibration evaluation",
+            "Top-label ECE",
+            "Calibration bin count",
+        )),
+        ("calibration regression tests", calibration_tests, (
+            "test_calibration_metrics_compute_multiclass_brier_log_loss_accuracy_and_ece",
+            "test_calibration_rejects_invalid_probability_values_and_sums",
+            "test_calibration_does_not_score_an_incomplete_final_jsonl_row",
+            "test_calibration_evaluation_cli_emits_metrics",
+            "test_calibration_evaluation_api_uses_workspace_safe_dataset_and_returns_metrics",
+        )),
+        ("calibration browser acceptance", calibration_e2e, (
+            "calibration evaluation validates probability fields",
+            "Calibration evaluation · 3 examples · 2 classes",
+        )),
+        ("calibration documentation", calibration_docs, (
+            "## Classification probability calibration",
+            "Multiclass Brier score",
+            "Top-label expected calibration error (ECE)",
+            "1e-15",
+            "1e-6",
+        )),
+    )
+    for label, content, tokens in calibration_contracts:
         for token in tokens:
             if token not in content:
                 failures.append(f"{label} contract is missing: {token}")
