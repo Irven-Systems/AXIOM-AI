@@ -45,8 +45,8 @@ Each JSONL row has three fields by default:
 The query ID must be unique within the scanned file. Ranked document IDs must be
 unique within a query. The relevance mapping supplies integer grades from 0 to 4:
 zero means non-relevant and four is the strongest relevance. Each query must have
-at least one positive judgment. A retrieved document missing from the relevance
-mapping is treated as non-relevant. Field names can be customised through the
+at least one positive judgment. Unjudged retrieved documents—IDs missing from the relevance mapping—are
+treated as non-relevant. Field names can be customised through the
 CLI/API; the ordered ranking and relevance judgments must describe the same
 query.
 
