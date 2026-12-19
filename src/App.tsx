@@ -55,6 +55,7 @@ import {
   type SavedPlanDiff,
   type WorkspaceEvaluationRun,
   type RankingEvaluationReport,
+  type CalibrationEvaluationReport,
   type EvaluationExperimentComparison,
   type WorkspaceEvent,
   type WorkspaceDiagnostics,
@@ -3515,6 +3516,18 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
   const [rankingCutoffs, setRankingCutoffs] = useState("1,3,5,10");
   const [rankingEvaluationBusy, setRankingEvaluationBusy] = useState(false);
   const [rankingReport, setRankingReport] = useState<RankingEvaluationReport | null>(null);
+  const [calibrationDatasetPath, setCalibrationDatasetPath] = useState("");
+  const [calibrationExampleIdField, setCalibrationExampleIdField] = useState("example_id");
+  const [calibrationLabelField, setCalibrationLabelField] = useState("label");
+  const [calibrationProbabilitiesField, setCalibrationProbabilitiesField] = useState("probabilities");
+  const [calibrationBinCount, setCalibrationBinCount] = useState("10");
+  const [calibrationEvaluationBusy, setCalibrationEvaluationBusy] = useState(false);
+  const [calibrationReport, setCalibrationReport] = useState<CalibrationEvaluationReport | null>(null);
+  const calibrationFieldsValid = [calibrationExampleIdField, calibrationLabelField, calibrationProbabilitiesField]
+    .every((value) => Boolean(value.trim()))
+    && new Set([calibrationExampleIdField.trim(), calibrationLabelField.trim(), calibrationProbabilitiesField.trim()]).size === 3;
+  const calibrationBinsValid = Number.isInteger(Number(calibrationBinCount))
+    && Number(calibrationBinCount) >= 2 && Number(calibrationBinCount) <= 50;
   const rankingCutoffValues = rankingCutoffs.split(",").map((value) => Number(value.trim()));
   const rankingCutoffsValid = rankingCutoffValues.length >= 1 && rankingCutoffValues.length <= 10
     && rankingCutoffValues.every((value, index) => Number.isInteger(value) && value >= 1 && value <= 100
@@ -3691,6 +3704,31 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     }
   };
 
+  const runCalibrationEvaluation = async () => {
+    if (!calibrationDatasetPath || !calibrationFieldsValid || !calibrationBinsValid) return;
+    setCalibrationEvaluationBusy(true);
+    setError("");
+    setCalibrationReport(null);
+    try {
+      const result = await axiomApi.evaluateCalibration({
+        path: calibrationDatasetPath,
+        example_id_field: calibrationExampleIdField.trim(),
+        label_field: calibrationLabelField.trim(),
+        probabilities_field: calibrationProbabilitiesField.trim(),
+        bins: Number(calibrationBinCount),
+      });
+      setCalibrationReport(result.report);
+      onNotify(
+        `Calibration evaluation scored ${result.report.counts.examples_evaluated.toLocaleString()} examples.`,
+        "success",
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Calibration evaluation could not be completed.");
+    } finally {
+      setCalibrationEvaluationBusy(false);
+    }
+  };
+
   const compareSavedExperiments = async () => {
     if (!comparisonBaselineExperimentId || !comparisonCandidateExperimentId) return;
     setComparisonBusy(true);
@@ -3780,6 +3818,32 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
         <div className="module-row"><span className="module-copy"><b>Ranking evaluation · {rankingReport.counts.queries_evaluated.toLocaleString()} queries</b><small>{rankingReport.path} · {rankingReport.truncated ? "bounded partial scan" : "complete file"} · aggregate-only output</small></span><StatusPill tone={rankingReport.truncated ? "warning" : "success"}>{rankingReport.truncated ? "PARTIAL" : "COMPLETE"}</StatusPill></div>
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Cutoff</th><th>Recall@k</th><th>MRR@k</th><th>MAP@k</th><th>nDCG@k</th></tr></thead><tbody>{rankingReport.cutoffs.map((cutoff) => { const metrics = rankingReport.metrics_at_k[String(cutoff)]; return <tr key={cutoff}><td>{cutoff}</td><td>{metrics[`recall@${cutoff}`]?.toFixed(3) ?? "—"}</td><td>{metrics[`mrr@${cutoff}`]?.toFixed(3) ?? "—"}</td><td>{metrics[`map@${cutoff}`]?.toFixed(3) ?? "—"}</td><td>{metrics[`ndcg@${cutoff}`]?.toFixed(3) ?? "—"}</td></tr>; })}</tbody></table></div>
         <p className="quiet-note">{rankingReport.scope_note}</p>
+      </div>}
+    </Surface>
+    <Surface title="Evaluate classification calibration" eyebrow="BOUNDED / LOCAL / PROBABILITIES ONLY">
+      <div className="two-column-grid">
+        <div>
+          <label className="field"><span className="field-label-row"><span>Calibration JSONL dataset</span></span><select aria-label="Calibration JSONL dataset" value={calibrationDatasetPath} onChange={(event) => { setCalibrationDatasetPath(event.target.value); setCalibrationReport(null); }}><option value="">{datasets.length ? "Select a probability dataset" : "No JSONL files under data/"}</option>{datasets.map((dataset) => <option value={dataset.path} key={dataset.path}>{dataset.path} · {formatBytes(dataset.size_bytes)}</option>)}</select></label>
+          <label className="field"><span className="field-label-row"><span>Example ID field</span></span><input aria-label="Calibration example ID field" value={calibrationExampleIdField} onChange={(event) => setCalibrationExampleIdField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>True class label field</span></span><input aria-label="Calibration label field" value={calibrationLabelField} onChange={(event) => setCalibrationLabelField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Probability vector field</span></span><input aria-label="Calibration probability field" value={calibrationProbabilitiesField} onChange={(event) => setCalibrationProbabilitiesField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Equal-width confidence bins</span></span><input aria-label="Calibration bin count" type="number" min="2" max="50" step="1" value={calibrationBinCount} onChange={(event) => setCalibrationBinCount(event.target.value)} /><small>Choose 2–50 bins. Default 10.</small></label>
+        </div>
+        <div>
+          <p className="quiet-note">Each JSONL row contains an example ID, its true class label, and a class-to-probability object. Every probability must be finite and between 0 and 1; each vector must sum to 1 within 1e-6 and use the same class set. AXIOM reports multiclass Brier score, log loss, accuracy and top-label expected calibration error. No classifier runs, and IDs, labels and vectors are never returned.</p>
+          <button type="button" className="button primary-button" onClick={() => void runCalibrationEvaluation()} disabled={calibrationEvaluationBusy || !calibrationDatasetPath || !calibrationFieldsValid || !calibrationBinsValid}>{calibrationEvaluationBusy ? "Scoring probability vectors…" : "Run calibration evaluation"}</button>
+        </div>
+      </div>
+      {calibrationReport && <div className="stacked-panel" aria-live="polite">
+        <div className="module-row"><span className="module-copy"><b>Calibration evaluation · {calibrationReport.counts.examples_evaluated.toLocaleString()} examples · {calibrationReport.counts.classes} classes</b><small>{calibrationReport.path} · {calibrationReport.truncated ? "bounded partial scan" : "complete file"} · aggregate-only output</small></span><StatusPill tone={calibrationReport.truncated ? "warning" : "success"}>{calibrationReport.truncated ? "PARTIAL" : "COMPLETE"}</StatusPill></div>
+        <div className="info-grid">
+          <InfoCard icon={Gauge} label="Accuracy" value={calibrationReport.metrics.accuracy.toFixed(3)} detail="Top-label accuracy" />
+          <InfoCard icon={BarChart3} label="Brier score" value={calibrationReport.metrics.brier_score.toFixed(4)} detail="Multiclass; lower is better" />
+          <InfoCard icon={Activity} label="Log loss" value={calibrationReport.metrics.log_loss.toFixed(4)} detail="Clipped at 1e-15" />
+          <InfoCard icon={CircleGauge} label="Top-label ECE" value={calibrationReport.metrics.expected_calibration_error.toFixed(4)} detail="Equal-width confidence bins" />
+        </div>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Confidence bin</th><th>Examples</th><th>Mean confidence</th><th>Accuracy</th><th>Absolute gap</th></tr></thead><tbody>{calibrationReport.calibration_bins.map((bin) => <tr key={bin.index}><td>{bin.lower_bound.toFixed(2)}–{bin.upper_bound.toFixed(2)}{bin.upper_inclusive ? " (inclusive)" : ""}</td><td>{bin.count.toLocaleString()}</td><td>{bin.average_confidence === null ? "—" : bin.average_confidence.toFixed(3)}</td><td>{bin.accuracy === null ? "—" : bin.accuracy.toFixed(3)}</td><td>{bin.absolute_gap === null ? "—" : bin.absolute_gap.toFixed(3)}</td></tr>)}</tbody></table></div>
+        <p className="quiet-note">{calibrationReport.scope_note}</p>
       </div>}
     </Surface>
     <Surface title="Evaluation reports" eyebrow="IMMUTABLE / LOCAL HISTORY">
