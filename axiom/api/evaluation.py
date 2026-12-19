@@ -8,7 +8,7 @@ import stat
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 from axiom.api.workspace import _resolve_workspace_dataset, _workspace_dataset_root
 from axiom.evaluation.jsonl import (
@@ -84,7 +84,7 @@ class RankingEvaluationInput(BaseModel):
     query_id_field: str = Field(default="query_id", min_length=1, max_length=160)
     ranked_ids_field: str = Field(default="ranked_document_ids", min_length=1, max_length=160)
     relevance_field: str = Field(default="relevance", min_length=1, max_length=160)
-    ks: list[int] = Field(default_factory=lambda: list(DEFAULT_RANKING_KS), min_length=1, max_length=10)
+    ks: list[StrictInt] = Field(default_factory=lambda: list(DEFAULT_RANKING_KS), min_length=1, max_length=10)
     max_bytes: int = Field(default=DEFAULT_RANKING_MAX_BYTES, ge=1, le=256 * 1024 * 1024)
     max_rows: int = Field(default=DEFAULT_RANKING_MAX_ROWS, ge=1, le=500_000)
     max_line_bytes: int = Field(default=DEFAULT_RANKING_MAX_LINE_BYTES, ge=1, le=8 * 1024 * 1024)
