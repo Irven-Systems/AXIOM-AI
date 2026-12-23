@@ -54,6 +54,8 @@ import {
   type ReproduciblePlanSnapshot,
   type SavedPlanDiff,
   type WorkspaceEvaluationRun,
+  type RankingEvaluationReport,
+  type CalibrationEvaluationReport,
   type EvaluationExperimentComparison,
   type WorkspaceEvent,
   type WorkspaceDiagnostics,
@@ -3507,6 +3509,29 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
   const [regressionMetric, setRegressionMetric] = useState<"exact_match" | "normalized_exact_match" | "token_f1_micro">("token_f1_micro");
   const [regressionTolerance, setRegressionTolerance] = useState("0.05");
   const [evaluationBusy, setEvaluationBusy] = useState(false);
+  const [rankingDatasetPath, setRankingDatasetPath] = useState("");
+  const [rankingQueryIdField, setRankingQueryIdField] = useState("query_id");
+  const [rankingIdsField, setRankingIdsField] = useState("ranked_document_ids");
+  const [rankingRelevanceField, setRankingRelevanceField] = useState("relevance");
+  const [rankingCutoffs, setRankingCutoffs] = useState("1,3,5,10");
+  const [rankingEvaluationBusy, setRankingEvaluationBusy] = useState(false);
+  const [rankingReport, setRankingReport] = useState<RankingEvaluationReport | null>(null);
+  const [calibrationDatasetPath, setCalibrationDatasetPath] = useState("");
+  const [calibrationExampleIdField, setCalibrationExampleIdField] = useState("example_id");
+  const [calibrationLabelField, setCalibrationLabelField] = useState("label");
+  const [calibrationProbabilitiesField, setCalibrationProbabilitiesField] = useState("probabilities");
+  const [calibrationBinCount, setCalibrationBinCount] = useState("10");
+  const [calibrationEvaluationBusy, setCalibrationEvaluationBusy] = useState(false);
+  const [calibrationReport, setCalibrationReport] = useState<CalibrationEvaluationReport | null>(null);
+  const calibrationFieldsValid = [calibrationExampleIdField, calibrationLabelField, calibrationProbabilitiesField]
+    .every((value) => Boolean(value.trim()))
+    && new Set([calibrationExampleIdField.trim(), calibrationLabelField.trim(), calibrationProbabilitiesField.trim()]).size === 3;
+  const calibrationBinsValid = Number.isInteger(Number(calibrationBinCount))
+    && Number(calibrationBinCount) >= 2 && Number(calibrationBinCount) <= 50;
+  const rankingCutoffValues = rankingCutoffs.split(",").map((value) => Number(value.trim()));
+  const rankingCutoffsValid = rankingCutoffValues.length >= 1 && rankingCutoffValues.length <= 10
+    && rankingCutoffValues.every((value, index) => Number.isInteger(value) && value >= 1 && value <= 100
+      && (index === 0 || value > rankingCutoffValues[index - 1]));
   const [deletingRun, setDeletingRun] = useState<WorkspaceEvaluationRun | null>(null);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -3654,6 +3679,56 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     }
   };
 
+  const runRankingEvaluation = async () => {
+    if (!rankingDatasetPath || !rankingCutoffsValid) return;
+    setRankingEvaluationBusy(true);
+    setError("");
+    setRankingReport(null);
+    try {
+      const result = await axiomApi.evaluateRanking({
+        path: rankingDatasetPath,
+        query_id_field: rankingQueryIdField.trim(),
+        ranked_ids_field: rankingIdsField.trim(),
+        relevance_field: rankingRelevanceField.trim(),
+        ks: rankingCutoffValues,
+      });
+      setRankingReport(result.report);
+      onNotify(
+        `Ranking evaluation scored ${result.report.counts.queries_evaluated.toLocaleString()} queries.`,
+        "success",
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Ranking evaluation could not be completed.");
+    } finally {
+      setRankingEvaluationBusy(false);
+    }
+  };
+
+  const runCalibrationEvaluation = async () => {
+    if (!calibrationDatasetPath || !calibrationFieldsValid || !calibrationBinsValid) return;
+    setCalibrationEvaluationBusy(true);
+    setError("");
+    setCalibrationReport(null);
+    try {
+      const result = await axiomApi.evaluateCalibration({
+        path: calibrationDatasetPath,
+        example_id_field: calibrationExampleIdField.trim(),
+        label_field: calibrationLabelField.trim(),
+        probabilities_field: calibrationProbabilitiesField.trim(),
+        bins: Number(calibrationBinCount),
+      });
+      setCalibrationReport(result.report);
+      onNotify(
+        `Calibration evaluation scored ${result.report.counts.examples_evaluated.toLocaleString()} examples.`,
+        "success",
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Calibration evaluation could not be completed.");
+    } finally {
+      setCalibrationEvaluationBusy(false);
+    }
+  };
+
   const compareSavedExperiments = async () => {
     if (!comparisonBaselineExperimentId || !comparisonCandidateExperimentId) return;
     setComparisonBusy(true);
@@ -3725,10 +3800,56 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
         </div>
       </div>
     </Surface>
+    <Surface title="Evaluate retrieval rankings" eyebrow="BOUNDED / LOCAL / GRADED RELEVANCE">
+      <div className="two-column-grid">
+        <div>
+          <label className="field"><span className="field-label-row"><span>Ranking JSONL dataset</span></span><select aria-label="Ranking JSONL dataset" value={rankingDatasetPath} onChange={(event) => { setRankingDatasetPath(event.target.value); setRankingReport(null); }}><option value="">{datasets.length ? "Select a ranking dataset" : "No JSONL files under data/"}</option>{datasets.map((dataset) => <option value={dataset.path} key={dataset.path}>{dataset.path} · {formatBytes(dataset.size_bytes)}</option>)}</select></label>
+          <label className="field"><span className="field-label-row"><span>Query ID field</span></span><input aria-label="Ranking query ID field" value={rankingQueryIdField} onChange={(event) => setRankingQueryIdField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Ranked document IDs field</span></span><input aria-label="Ranked document IDs field" value={rankingIdsField} onChange={(event) => setRankingIdsField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Graded relevance map field</span></span><input aria-label="Graded relevance map field" value={rankingRelevanceField} onChange={(event) => setRankingRelevanceField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Ranking cutoffs (ascending, comma separated)</span></span><input aria-label="Ranking cutoffs" value={rankingCutoffs} onChange={(event) => setRankingCutoffs(event.target.value)} placeholder="1,3,5,10" /><small>Use 1–10 unique cutoffs from 1 to 100, such as 1,3,5,10.</small></label>
+        </div>
+        <div>
+          <p className="quiet-note">Each JSONL row contains a unique query ID, an ordered array of retrieved document IDs, and a relevance object mapping document IDs to integer grades 0–4. Grade 0 is non-relevant; 4 is most relevant. Unjudged retrieved documents count as non-relevant. The report returns aggregate metrics only, never query or document IDs.</p>
+          <button type="button" className="button primary-button" onClick={() => void runRankingEvaluation()} disabled={rankingEvaluationBusy || !rankingDatasetPath || !rankingQueryIdField.trim() || !rankingIdsField.trim() || !rankingRelevanceField.trim() || new Set([rankingQueryIdField.trim(), rankingIdsField.trim(), rankingRelevanceField.trim()]).size !== 3 || !rankingCutoffsValid}>{rankingEvaluationBusy ? "Scoring ranked results…" : "Run ranking evaluation"}</button>
+        </div>
+      </div>
+      {rankingReport && <div className="stacked-panel" aria-live="polite">
+        <div className="module-row"><span className="module-copy"><b>Ranking evaluation · {rankingReport.counts.queries_evaluated.toLocaleString()} queries</b><small>{rankingReport.path} · {rankingReport.truncated ? "bounded partial scan" : "complete file"} · aggregate-only output</small></span><StatusPill tone={rankingReport.truncated ? "warning" : "success"}>{rankingReport.truncated ? "PARTIAL" : "COMPLETE"}</StatusPill></div>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Cutoff</th><th>Recall@k</th><th>MRR@k</th><th>MAP@k</th><th>nDCG@k</th></tr></thead><tbody>{rankingReport.cutoffs.map((cutoff) => { const metrics = rankingReport.metrics_at_k[String(cutoff)]; return <tr key={cutoff}><td>{cutoff}</td><td>{metrics[`recall@${cutoff}`]?.toFixed(3) ?? "—"}</td><td>{metrics[`mrr@${cutoff}`]?.toFixed(3) ?? "—"}</td><td>{metrics[`map@${cutoff}`]?.toFixed(3) ?? "—"}</td><td>{metrics[`ndcg@${cutoff}`]?.toFixed(3) ?? "—"}</td></tr>; })}</tbody></table></div>
+        <p className="quiet-note">{rankingReport.scope_note}</p>
+      </div>}
+    </Surface>
+    <Surface title="Evaluate classification calibration" eyebrow="BOUNDED / LOCAL / PROBABILITIES ONLY">
+      <div className="two-column-grid">
+        <div>
+          <label className="field"><span className="field-label-row"><span>Calibration JSONL dataset</span></span><select aria-label="Calibration JSONL dataset" value={calibrationDatasetPath} onChange={(event) => { setCalibrationDatasetPath(event.target.value); setCalibrationReport(null); }}><option value="">{datasets.length ? "Select a probability dataset" : "No JSONL files under data/"}</option>{datasets.map((dataset) => <option value={dataset.path} key={dataset.path}>{dataset.path} · {formatBytes(dataset.size_bytes)}</option>)}</select></label>
+          <label className="field"><span className="field-label-row"><span>Example ID field</span></span><input aria-label="Calibration example ID field" value={calibrationExampleIdField} onChange={(event) => setCalibrationExampleIdField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>True class label field</span></span><input aria-label="Calibration label field" value={calibrationLabelField} onChange={(event) => setCalibrationLabelField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Probability vector field</span></span><input aria-label="Calibration probability field" value={calibrationProbabilitiesField} onChange={(event) => setCalibrationProbabilitiesField(event.target.value)} maxLength={160} /></label>
+          <label className="field"><span className="field-label-row"><span>Equal-width confidence bins</span></span><input aria-label="Calibration bin count" type="number" min="2" max="50" step="1" value={calibrationBinCount} onChange={(event) => setCalibrationBinCount(event.target.value)} /><small>Choose 2–50 bins. Default 10.</small></label>
+        </div>
+        <div>
+          <p className="quiet-note">Each JSONL row contains an example ID, its true class label, and a class-to-probability object. Every probability must be finite and between 0 and 1; each vector must sum to 1 within 1e-6 and use the same class set. AXIOM reports multiclass Brier score, log loss, accuracy and top-label expected calibration error. No classifier runs, and IDs, labels and vectors are never returned.</p>
+          <button type="button" className="button primary-button" onClick={() => void runCalibrationEvaluation()} disabled={calibrationEvaluationBusy || !calibrationDatasetPath || !calibrationFieldsValid || !calibrationBinsValid}>{calibrationEvaluationBusy ? "Scoring probability vectors…" : "Run calibration evaluation"}</button>
+        </div>
+      </div>
+      {calibrationReport && <div className="stacked-panel" aria-live="polite">
+        <div className="module-row"><span className="module-copy"><b>Calibration evaluation · {calibrationReport.counts.examples_evaluated.toLocaleString()} examples · {calibrationReport.counts.classes} classes</b><small>{calibrationReport.path} · {calibrationReport.truncated ? "bounded partial scan" : "complete file"} · aggregate-only output</small></span><StatusPill tone={calibrationReport.truncated ? "warning" : "success"}>{calibrationReport.truncated ? "PARTIAL" : "COMPLETE"}</StatusPill></div>
+        <div className="info-grid">
+          <InfoCard icon={Gauge} label="Accuracy" value={calibrationReport.metrics.accuracy.toFixed(3)} detail="Top-label accuracy" tone="neutral" />
+          <InfoCard icon={BarChart3} label="Brier score" value={calibrationReport.metrics.brier_score.toFixed(4)} detail="Multiclass; lower is better" tone="neutral" />
+          <InfoCard icon={Activity} label="Log loss" value={calibrationReport.metrics.log_loss.toFixed(4)} detail="Clipped at 1e-15" tone="neutral" />
+          <InfoCard icon={CircleGauge} label="Top-label ECE" value={calibrationReport.metrics.expected_calibration_error.toFixed(4)} detail="Equal-width confidence bins" tone="neutral" />
+        </div>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Confidence bin</th><th>Examples</th><th>Mean confidence</th><th>Accuracy</th><th>Absolute gap</th></tr></thead><tbody>{calibrationReport.calibration_bins.map((bin) => <tr key={bin.index}><td>{bin.lower_bound.toFixed(2)}–{bin.upper_bound.toFixed(2)}{bin.upper_inclusive ? " (inclusive)" : ""}</td><td>{bin.count.toLocaleString()}</td><td>{bin.average_confidence === null ? "—" : bin.average_confidence.toFixed(3)}</td><td>{bin.accuracy === null ? "—" : bin.accuracy.toFixed(3)}</td><td>{bin.absolute_gap === null ? "—" : bin.absolute_gap.toFixed(3)}</td></tr>)}</tbody></table></div>
+        <p className="quiet-note">{calibrationReport.scope_note}</p>
+      </div>}
+    </Surface>
     <Surface title="Evaluation reports" eyebrow="IMMUTABLE / LOCAL HISTORY">
       {evaluationRuns.length ? <div className="module-list">{evaluationRuns.map((run) => <div className="module-row experiment-row" key={run.id}>
         <span className="module-icon"><BarChart3 size={17} /></span>
-        <span className="module-copy"><b>{run.name}{run.baseline ? " · baseline" : ""}</b><small>{run.report.path} · {run.report.counts.valid_samples.toLocaleString()} samples · exact {run.report.metrics.exact_match.toFixed(3)} (95% {run.report.confidence_intervals.exact_match.low.toFixed(3)}–{run.report.confidence_intervals.exact_match.high.toFixed(3)}) · normalized {run.report.metrics.normalized_exact_match.toFixed(3)} · token F1 {run.report.metrics.token_f1_micro.toFixed(3)} · {run.status}{run.comparison ? run.comparison.status === "unavailable" ? ` · baseline comparison unavailable (${run.comparison.reason.replaceAll("_", " ")})` : ` · ${run.comparison.status} vs baseline (${run.comparison.delta >= 0 ? "+" : ""}${run.comparison.delta.toFixed(3)})` : ""}</small>{run.report.slices?.enabled && <small>Slice aggregates · {run.report.slices.groups.slice(0, 5).map((group) => `${group.id.slice(0, 19)} n=${group.samples} token F1=${group.metrics.token_f1_micro.toFixed(3)}`).join(" · ")}{run.report.slices.groups.length > 5 ? ` · +${run.report.slices.groups.length - 5} more` : ""} · {run.report.slices.suppressed_groups ?? 0} small groups suppressed · {run.report.slices.coverage ? `${(run.report.slices.coverage.reported_row_coverage * 100).toFixed(1)}% visible-row coverage` : "coverage unavailable"} · {run.report.counts.slice_overflow_rows ?? 0} rows beyond the configured group cap · category values withheld</small>}{run.provenance && <><small>Prediction provenance · job {run.provenance.prediction_job_id} · {run.provenance.dataset_path} → {run.provenance.output_path} · model {run.provenance.model_path}{run.provenance.adapter_path ? ` · adapter ${run.provenance.adapter_path}` : ""}</small><small>Fields · {run.provenance.prompt_field} → {run.provenance.prediction_field} · reference {run.provenance.reference_field}</small><small>{run.provenance.generation.device_preference}/{run.provenance.generation.precision_preference} preferred · {run.provenance.generation.max_new_tokens} tokens · temperature {run.provenance.generation.temperature.toFixed(2)} · seed {run.provenance.generation.seed ?? "unset"} · {run.provenance.prompts_truncated} clipped prompts · config only, not a reproducibility guarantee</small></>}</span>
+        <span className="module-copy"><b>{run.name}{run.baseline ? " · baseline" : ""}</b><small>{run.report.path} · {run.report.counts.valid_samples.toLocaleString()} samples · exact {run.report.metrics.exact_match.toFixed(3)} (95% {run.report.confidence_intervals.exact_match.low.toFixed(3)}–{run.report.confidence_intervals.exact_match.high.toFixed(3)}) · normalized {run.report.metrics.normalized_exact_match.toFixed(3)} · token F1 {run.report.metrics.token_f1_micro.toFixed(3)} · {run.status}{run.comparison ? run.comparison.status === "unavailable" ? ` · baseline comparison unavailable (${run.comparison.reason.replaceAll("_", " ")})` : ` · ${run.comparison.status} vs baseline (${run.comparison.delta >= 0 ? "+" : ""}${run.comparison.delta.toFixed(3)})` : ""}</small>{run.report.slices?.enabled && <small>Slice aggregates · {run.report.slices.groups.slice(0, 5).map((group) => `${group.id.slice(0, 19)} n=${group.samples} token F1=${group.metrics.token_f1_micro.toFixed(3)}${group.bootstrap_confidence_intervals ? ` · bootstrap 95% ${group.bootstrap_confidence_intervals.metrics.token_f1_micro.low.toFixed(3)}–${group.bootstrap_confidence_intervals.metrics.token_f1_micro.high.toFixed(3)}` : ""}`).join(" · ")}{run.report.slices.groups.length > 5 ? ` · +${run.report.slices.groups.length - 5} more` : ""} · {run.report.slices.suppressed_groups ?? 0} small groups suppressed · {run.report.slices.coverage ? `${(run.report.slices.coverage.reported_row_coverage * 100).toFixed(1)}% visible-row coverage` : "coverage unavailable"} · {run.report.counts.slice_overflow_rows ?? 0} rows beyond the configured group cap · category values withheld</small>}{run.report.bootstrap_confidence_intervals && <small>Bootstrap 95% row intervals · exact {run.report.bootstrap_confidence_intervals.aggregate.metrics.exact_match.low.toFixed(3)}–{run.report.bootstrap_confidence_intervals.aggregate.metrics.exact_match.high.toFixed(3)} · token F1 {run.report.bootstrap_confidence_intervals.aggregate.metrics.token_f1_micro.low.toFixed(3)}–{run.report.bootstrap_confidence_intervals.aggregate.metrics.token_f1_micro.high.toFixed(3)} · {run.report.bootstrap_confidence_intervals.aggregate.sampled_rows.toLocaleString()} of {run.report.bootstrap_confidence_intervals.aggregate.source_rows.toLocaleString()} rows sampled · {run.report.bootstrap_confidence_intervals.scope.replaceAll("_", " ")}</small>}{run.provenance && <><small>Prediction provenance · job {run.provenance.prediction_job_id} · {run.provenance.dataset_path} → {run.provenance.output_path} · model {run.provenance.model_path}{run.provenance.adapter_path ? ` · adapter ${run.provenance.adapter_path}` : ""}</small><small>Fields · {run.provenance.prompt_field} → {run.provenance.prediction_field} · reference {run.provenance.reference_field}</small><small>{run.provenance.generation.device_preference}/{run.provenance.generation.precision_preference} preferred · {run.provenance.generation.max_new_tokens} tokens · temperature {run.provenance.generation.temperature.toFixed(2)} · seed {run.provenance.generation.seed ?? "unset"} · {run.provenance.prompts_truncated} clipped prompts · config only, not a reproducibility guarantee</small></>}</span>
         <StatusPill tone={run.comparison?.status === "regression" || run.comparison?.status === "unavailable" ? "warning" : run.baseline ? "success" : "neutral"}>{run.comparison?.status === "regression" ? "REGRESSION" : run.comparison?.status === "unavailable" ? "GATE UNAVAILABLE" : run.baseline ? "BASELINE" : run.status.toUpperCase()}</StatusPill>
         <button type="button" className="icon-button" aria-label={"Export " + run.name + " report as JSON"} onClick={() => exportEvaluationRun(run)}><ArrowDownToLine size={15} /></button>
         <button type="button" className="icon-button danger-icon-button" aria-label={"Delete " + run.name + " evaluation report"} onClick={() => setDeletingRun(run)}><Trash2 size={15} /></button>
@@ -6035,11 +6156,11 @@ function RoadmapPage() {
       <SummaryCard icon={Check} label="Implemented" value={String(report.counts.implemented)} detail="Source roadmap marks these as tested" tone={report.counts.implemented === report.integrity.expected_items ? "success" : "neutral"} />
       <SummaryCard icon={Clock3} label="In progress" value={String(report.counts.in_progress)} detail="Validation or implementation remains" tone={report.counts.in_progress ? "warning" : "success"} />
       <SummaryCard icon={CircleAlert} label="Planned" value={String(report.counts.planned)} detail="Not marked as delivered" tone={report.counts.planned ? "warning" : "success"} />
-      <SummaryCard icon={FileCode2} label="Scope integrity" value={report.integrity.ok ? `${report.total}/${report.integrity.expected_items}` : "REVIEW"} detail={report.integrity.ok ? "IDs are complete and unique" : "Missing, duplicate, or unknown roadmap entries"} tone={report.integrity.ok ? "success" : "danger"} />
+      <SummaryCard icon={FileCode2} label="Scope integrity" value={report.integrity.ok ? `${report.total}/${report.integrity.expected_items}` : "REVIEW"} detail={report.integrity.ok ? "IDs are complete, unique, and sequential" : "Missing, duplicate, unknown, or out-of-order roadmap entries"} tone={report.integrity.ok ? "success" : "danger"} />
     </div>}
     {report && <Surface title="Scoped product roadmap" eyebrow="SOURCE-OF-TRUTH STATUS">
       <p className="quiet-note">Statuses are read from ROADMAP.md and are not inferred from file presence. {report.counts.implemented} of {report.total} entries are currently marked “Implemented; tests passing”.</p>
-      {!report.integrity.ok && <Callout tone="warning" title="Roadmap integrity needs review">Missing IDs: {report.integrity.missing_ids.join(", ") || "none"}. Duplicates: {report.integrity.duplicate_ids.join(", ") || "none"}. Unknown statuses: {report.integrity.unknown_status_ids.join(", ") || "none"}.</Callout>}
+      {!report.integrity.ok && <Callout tone="warning" title="Roadmap integrity needs review">Missing IDs: {report.integrity.missing_ids.join(", ") || "none"}. Duplicates: {report.integrity.duplicate_ids.join(", ") || "none"}. Unknown statuses: {report.integrity.unknown_status_ids.join(", ") || "none"}. {!report.integrity.sequence_ok && "Deliverable IDs are not in the declared sequential order."}</Callout>}
       <label className="event-filter"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter by ID, title, group, or status" aria-label="Search roadmap items" /></label>
       <div className="segmented-control" role="group" aria-label="Roadmap status filter">
         <button type="button" className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>All</button>

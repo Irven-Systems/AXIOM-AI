@@ -31,7 +31,13 @@ _ALLOWED = {
 def default_roadmap_path() -> Path:
     """Find the repository roadmap in the current directory or source checkout."""
     package_root = Path(__file__).resolve().parents[2]
-    candidates = (Path.cwd() / "ROADMAP.md", package_root / "ROADMAP.md")
+    workspace_root = Path.cwd()
+    candidates = (
+        workspace_root / "docs" / "ROADMAP.md",
+        workspace_root / "ROADMAP.md",
+        package_root / "docs" / "ROADMAP.md",
+        package_root / "ROADMAP.md",
+    )
     for candidate in candidates:
         if candidate.is_file() and not candidate.is_symlink():
             return candidate.resolve()
@@ -118,7 +124,16 @@ def audit_roadmap(path: str | Path | None = None) -> dict[str, Any]:
     complete = counts["implemented"]
     in_progress = counts["in_progress"]
     planned = counts["planned"]
-    integrity_ok = total == expected_total and not duplicates and not missing and not unexpected and not unknown_statuses
+    expected_sequence = [f"R{number:03d}" for number in range(1, expected_total + 1)]
+    sequence_ok = found_ids == expected_sequence
+    integrity_ok = (
+        total == expected_total
+        and not duplicates
+        and not missing
+        and not unexpected
+        and not unknown_statuses
+        and sequence_ok
+    )
 
     return {
         "schema_version": _SCHEMA_VERSION,
@@ -126,6 +141,7 @@ def audit_roadmap(path: str | Path | None = None) -> dict[str, Any]:
         "source": source.name,
         "integrity": {
             "ok": integrity_ok,
+            "sequence_ok": sequence_ok,
             "expected_items": expected_total,
             "parsed_items": total,
             "missing_ids": missing,

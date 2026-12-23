@@ -42,6 +42,18 @@ const evaluationReport = {
       token_precision_micro: 0.75,
       token_recall_micro: 0.75,
       token_f1_micro: 0.75,
+    }, bootstrap_confidence_intervals: {
+      source_rows: 3,
+      sampled_rows: 3,
+      sample_cap: 256,
+      sample_capped: false,
+      metrics: {
+        exact_match: { low: 0.2, high: 0.8 },
+        normalized_exact_match: { low: 0.2, high: 0.8 },
+        token_precision_micro: { low: 0.3, high: 0.9 },
+        token_recall_micro: { low: 0.3, high: 0.9 },
+        token_f1_micro: { low: 0.3, high: 0.85 },
+      },
     } }],
     identifiers_hashed: true,
     raw_values_returned: false,
@@ -59,6 +71,28 @@ const evaluationReport = {
       exact_match: { low: 0.1, high: 0.9 },
       normalized_exact_match: { low: 0.1, high: 0.9 },
     },
+  bootstrap_confidence_intervals: {
+    method: "nonparametric_percentile_bootstrap",
+    confidence_level: 0.95,
+    replicates: 200,
+    seed: "0".repeat(64),
+    resampling_unit: "evaluated JSONL row",
+    assumptions: "Rows are treated as independent and exchangeable within the reported population.",
+    scope: "complete_file",
+    aggregate: {
+      source_rows: 4,
+      sampled_rows: 4,
+      sample_cap: 2048,
+      sample_capped: false,
+      metrics: {
+        exact_match: { low: 0.25, high: 0.75 },
+        normalized_exact_match: { low: 0.25, high: 0.75 },
+        token_precision_micro: { low: 0.3, high: 0.9 },
+        token_recall_micro: { low: 0.3, high: 0.9 },
+        token_f1_micro: { low: 0.3, high: 0.85 },
+      },
+    },
+  },
   truncated: false,
   truncation_reasons: [],
   limits: { max_bytes: 67108864, max_rows: 100000, max_line_bytes: 1048576 },
@@ -131,6 +165,7 @@ test("evaluation form submits selected fields and displays persisted aggregate r
   await expect(page.getByText("Precomputed outputs only", { exact: true })).toBeVisible();
   await expect(page.getByText(/Slice aggregates · sha256:cccccccccccc n=2 token F1=0.750/)).toBeVisible();
   await expect(page.getByText(/1 small groups suppressed · 75.0% visible-row coverage/)).toBeVisible();
+  await expect(page.getByText(/Bootstrap 95% row intervals · exact 0.250–0.750 · token F1 0.300–0.850/)).toBeVisible();
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -143,6 +178,209 @@ test("evaluation form submits selected fields and displays persisted aggregate r
     report: { privacy: { raw_values_returned: false, raw_values_persisted: false } },
   });
   expect(JSON.stringify(exported)).not.toContain("PRIVATE_PREDICTION_TEXT");
+});
+
+
+test("calibration evaluation validates probability fields and displays aggregate calibration metrics", async ({ page }) => {
+  await ensureAuthenticated(page);
+  let submitted: Record<string, unknown> | null = null;
+  const calibrationReport = {
+    metric_schema_version: 1,
+    evaluation_type: "offline_probability_calibration",
+    path: "calibration.jsonl",
+    file_name: "calibration.jsonl",
+    dataset_manifest: {
+      sha256: "e".repeat(64),
+      partial_sha256: null,
+      bytes_hashed: 512,
+      file_size_bytes: 512,
+      full_content_hashed: true,
+    },
+    fields: {
+      example_id: "example_id",
+      label: "label",
+      probabilities: "probabilities",
+    },
+    counts: {
+      lines_scanned: 3,
+      examples_evaluated: 3,
+      classes: 2,
+      correct_predictions: 3,
+    },
+    metrics: {
+      accuracy: 1,
+      brier_score: 0.14,
+      log_loss: 0.27977655,
+      expected_calibration_error: 0.23333333,
+    },
+    calibration_bins: [
+      {
+        index: 0,
+        lower_bound: 0,
+        upper_bound: 0.5,
+        upper_inclusive: false,
+        count: 0,
+        average_confidence: null,
+        accuracy: null,
+        absolute_gap: null,
+      },
+      {
+        index: 1,
+        lower_bound: 0.5,
+        upper_bound: 1,
+        upper_inclusive: true,
+        count: 3,
+        average_confidence: 0.76666667,
+        accuracy: 1,
+        absolute_gap: 0.23333333,
+      },
+    ],
+    configuration: {
+      bin_count: 2,
+      probability_sum_tolerance: 1e-6,
+      log_loss_probability_floor: 1e-15,
+      brier_definition: "mean of the sum of squared one-hot multiclass probability errors",
+      ece_definition: "top-label expected calibration error using equal-width confidence bins",
+      tie_break: "lexicographically smallest class label",
+    },
+    truncated: false,
+    truncation_reasons: [],
+    limits: {
+      max_bytes: 67108864,
+      max_rows: 100000,
+      max_line_bytes: 1048576,
+      max_classes: 100,
+      max_class_label_characters: 128,
+      max_example_id_characters: 128,
+    },
+    privacy: {
+      example_ids_returned: false,
+      class_labels_returned: false,
+      true_labels_returned: false,
+      probability_vectors_returned: false,
+      raw_values_persisted: false,
+    },
+    scope_note: "Calibration metrics are computed from supplied probability vectors; no classifier is executed.",
+  };
+  await page.route("**/api/workspace/datasets*", (route) =>
+    route.fulfill({ json: { datasets: [{ path: "calibration.jsonl", size_bytes: 512 }] } }),
+  );
+  await page.route("**/api/workspace/experiments*", (route) =>
+    route.fulfill({ json: { experiments: [], total: 0, limit: 20, offset: 0, has_more: false } }),
+  );
+  await page.route("**/api/evaluation/runs*", (route) =>
+    route.fulfill({ json: { runs: [], total: 0, limit: 20, offset: 0, has_more: false } }),
+  );
+  await page.route("**/api/evaluation/calibration", async (route) => {
+    submitted = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({ json: { report: calibrationReport } });
+  });
+
+  await page.goto("/?page=evaluation");
+  await page.getByLabel("Calibration JSONL dataset").selectOption("calibration.jsonl");
+  await page.getByLabel("Calibration example ID field").fill("example_id");
+  await page.getByLabel("Calibration label field").fill("label");
+  await page.getByLabel("Calibration probability field").fill("probabilities");
+  await page.getByLabel("Calibration bin count").fill("2");
+  await page.getByRole("button", { name: "Run calibration evaluation" }).click();
+
+  await expect.poll(() => submitted).not.toBeNull();
+  expect(submitted).toMatchObject({
+    path: "calibration.jsonl",
+    example_id_field: "example_id",
+    label_field: "label",
+    probabilities_field: "probabilities",
+    bins: 2,
+  });
+  await expect(page.getByText("Calibration evaluation · 3 examples · 2 classes")).toBeVisible();
+  await expect(page.getByText("Accuracy", { exact: true })).toBeVisible();
+  await expect(page.getByText("Brier score", { exact: true })).toBeVisible();
+  await expect(page.getByText("Log loss", { exact: true })).toBeVisible();
+  await expect(page.getByText("Top-label ECE", { exact: true })).toBeVisible();
+  await expect(page.locator("table.data-table tbody tr").last()).toContainText("0.767");
+  await expect(page.locator("table.data-table tbody tr").last()).toContainText("1.000");
+  await expect(page.getByText(/No classifier runs/)).toBeVisible();
+});
+
+
+test("ranking evaluation submits graded judgments and displays Recall, MRR, MAP and nDCG", async ({ page }) => {
+  await ensureAuthenticated(page);
+  let submitted: Record<string, unknown> | null = null;
+  const rankingReport = {
+    metric_schema_version: 1,
+    evaluation_type: "offline_ranking_metrics",
+    path: "ranking.jsonl",
+    file_name: "ranking.jsonl",
+    dataset_manifest: {
+      sha256: "d".repeat(64),
+      partial_sha256: null,
+      bytes_hashed: 512,
+      file_size_bytes: 512,
+      full_content_hashed: true,
+    },
+    fields: {
+      query_id: "query_id",
+      ranked_document_ids: "ranked_document_ids",
+      relevance: "relevance",
+    },
+    counts: { lines_scanned: 2, queries_evaluated: 2 },
+    cutoffs: [1, 3],
+    metrics_at_k: {
+      "1": { "recall@1": 0.5, "mrr@1": 0.5, "map@1": 0.5, "ndcg@1": 0.5 },
+      "3": { "recall@3": 0.833, "mrr@3": 0.75, "map@3": 0.694, "ndcg@3": 0.623 },
+    },
+    truncated: false,
+    truncation_reasons: [],
+    limits: {
+      max_bytes: 67108864,
+      max_rows: 100000,
+      max_line_bytes: 1048576,
+      max_ranked_documents_per_query: 1000,
+      max_relevance_documents_per_query: 1000,
+      max_relevance_grade: 4,
+    },
+    privacy: {
+      query_ids_returned: false,
+      document_ids_returned: false,
+      relevance_judgments_returned: false,
+      raw_values_persisted: false,
+    },
+    scope_note: "Macro-averaged offline ranking metrics over the evaluated JSONL queries.",
+  };
+  await page.route("**/api/workspace/datasets*", (route) =>
+    route.fulfill({ json: { datasets: [{ path: "ranking.jsonl", size_bytes: 512 }] } }),
+  );
+  await page.route("**/api/workspace/experiments*", (route) =>
+    route.fulfill({ json: { experiments: [], total: 0, limit: 20, offset: 0, has_more: false } }),
+  );
+  await page.route("**/api/evaluation/runs*", (route) =>
+    route.fulfill({ json: { runs: [], total: 0, limit: 20, offset: 0, has_more: false } }),
+  );
+  await page.route("**/api/evaluation/ranking", async (route) => {
+    submitted = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({ json: { report: rankingReport } });
+  });
+
+  await page.goto("/?page=evaluation");
+  await page.getByLabel("Ranking JSONL dataset").selectOption("ranking.jsonl");
+  await page.getByLabel("Ranking query ID field").fill("query_id");
+  await page.getByLabel("Ranked document IDs field").fill("ranked_document_ids");
+  await page.getByLabel("Graded relevance map field").fill("relevance");
+  await page.getByLabel("Ranking cutoffs").fill("1,3");
+  await page.getByRole("button", { name: "Run ranking evaluation" }).click();
+
+  await expect.poll(() => submitted).not.toBeNull();
+  expect(submitted).toMatchObject({
+    path: "ranking.jsonl",
+    query_id_field: "query_id",
+    ranked_ids_field: "ranked_document_ids",
+    relevance_field: "relevance",
+    ks: [1, 3],
+  });
+  await expect(page.getByText("Ranking evaluation · 2 queries")).toBeVisible();
+  await expect(page.locator("table.data-table tbody tr").first()).toContainText("0.500");
+  await expect(page.locator("table.data-table tbody tr").nth(1)).toContainText("0.833");
+  await expect(page.getByText(/aggregate-only output/i)).toBeVisible();
 });
 
 

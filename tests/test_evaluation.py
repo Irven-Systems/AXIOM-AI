@@ -41,6 +41,88 @@ def test_bounded_evaluator_computes_documented_metrics_without_values():
     assert report["slices"]["coverage"] is None
 
 
+
+def test_bootstrap_intervals_are_deterministic_and_include_aggregate_and_visible_slices():
+    payload = b"".join([
+        b'{"prediction":"PRIVATE_OUTPUT_ALPHA","reference":"PRIVATE_OUTPUT_ALPHA","cohort":"PRIVATE_COHORT_A"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_BETA","reference":"PRIVATE_OUTPUT_ALPHA","cohort":"PRIVATE_COHORT_A"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_ALPHA","reference":"PRIVATE_OUTPUT_ALPHA","cohort":"PRIVATE_COHORT_A"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_GAMMA","reference":"PRIVATE_OUTPUT_GAMMA","cohort":"PRIVATE_COHORT_B"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_DELTA","reference":"PRIVATE_OUTPUT_GAMMA","cohort":"PRIVATE_COHORT_B"}\n',
+        b'{"prediction":"PRIVATE_OUTPUT_GAMMA","reference":"PRIVATE_OUTPUT_GAMMA","cohort":"PRIVATE_COHORT_B"}\n',
+    ])
+
+    def evaluate():
+        return evaluate_jsonl_stream(
+            io.BytesIO(payload),
+            path="eval.jsonl",
+            file_name="eval.jsonl",
+            file_size_bytes=len(payload),
+            prediction_field="prediction",
+            reference_field="reference",
+            slice_field="cohort",
+            min_slice_samples=2,
+        )
+
+    first = evaluate()
+    second = evaluate()
+    bootstrap = first["bootstrap_confidence_intervals"]
+
+    assert bootstrap == second["bootstrap_confidence_intervals"]
+    assert bootstrap["method"] == "nonparametric_percentile_bootstrap"
+    assert bootstrap["confidence_level"] == 0.95
+    assert bootstrap["replicates"] == 200
+    assert bootstrap["resampling_unit"] == "evaluated JSONL row"
+    assert bootstrap["scope"] == "complete_file"
+    assert len(bootstrap["seed"]) == 64
+    assert bootstrap["aggregate"]["source_rows"] == 6
+    assert bootstrap["aggregate"]["sampled_rows"] == 6
+    assert bootstrap["aggregate"]["sample_capped"] is False
+    assert set(bootstrap["aggregate"]["metrics"]) == set(first["metrics"])
+    for interval in bootstrap["aggregate"]["metrics"].values():
+        assert 0 <= interval["low"] <= interval["high"] <= 1
+
+    groups = first["slices"]["groups"]
+    assert len(groups) == 2
+    for group in groups:
+        assert group["bootstrap_confidence_intervals"]["source_rows"] == group["samples"]
+        assert group["bootstrap_confidence_intervals"]["sampled_rows"] == group["samples"]
+        assert set(group["bootstrap_confidence_intervals"]["metrics"]) == set(group["metrics"])
+        for interval in group["bootstrap_confidence_intervals"]["metrics"].values():
+            assert 0 <= interval["low"] <= interval["high"] <= 1
+
+    serialized = json.dumps(first)
+    assert "PRIVATE_OUTPUT_ALPHA" not in serialized
+    assert "PRIVATE_COHORT_A" not in serialized
+    assert "PRIVATE_COHORT_B" not in serialized
+
+
+def test_bootstrap_reservoirs_bound_aggregate_and_slice_memory():
+    payload = b'{"prediction":"same","reference":"same","cohort":"common"}\n' * 2_050
+    report = evaluate_jsonl_stream(
+        io.BytesIO(payload),
+        path="large-eval.jsonl",
+        file_name="large-eval.jsonl",
+        file_size_bytes=len(payload),
+        prediction_field="prediction",
+        reference_field="reference",
+        slice_field="cohort",
+        min_slice_samples=5,
+    )
+
+    aggregate = report["bootstrap_confidence_intervals"]["aggregate"]
+    assert aggregate["source_rows"] == 2_050
+    assert aggregate["sampled_rows"] == 2_048
+    assert aggregate["sample_cap"] == 2_048
+    assert aggregate["sample_capped"] is True
+
+    group = report["slices"]["groups"][0]["bootstrap_confidence_intervals"]
+    assert group["source_rows"] == 2_050
+    assert group["sampled_rows"] == 256
+    assert group["sample_cap"] == 256
+    assert group["sample_capped"] is True
+
+
 def test_evaluator_reports_scan_limits_and_fully_hashes_discarded_long_rows():
     payload = b'{"prediction":"' + b"x" * 100 + b'","reference":"x"}\n'
     payload += b'{"prediction":"yes","reference":"yes"}\n'
@@ -183,6 +265,7 @@ def test_evaluator_suppresses_small_groups_and_reports_disclosure_coverage():
     assert slices["minimum_group_samples"] == 5
     assert len(slices["groups"]) == 1
     assert slices["groups"][0]["samples"] == 5
+    assert "bootstrap_confidence_intervals" in slices["groups"][0]
     assert slices["suppressed_groups"] == 1
     assert slices["suppressed_group_rows"] == 1
     assert slices["coverage"] == {
@@ -202,7 +285,7 @@ def test_evaluator_suppresses_small_groups_and_reports_disclosure_coverage():
 
 def test_slice_coverage_identifies_a_truncated_scan_scope():
     rows = [
-        b'{"prediction":"yes","reference":"yes","cohort":"small"}\\n'
+        b'{"prediction":"yes","reference":"yes","cohort":"small"}\n'
         for _ in range(6)
     ]
     payload = b"".join(rows)

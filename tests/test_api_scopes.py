@@ -4,7 +4,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 import axiom.api.server as server_module
-import axiom.api.server as server_module
 from axiom.api.server import _required_api_scope, create_app
 
 
@@ -17,6 +16,8 @@ def test_scope_classifier_defaults_mutations_to_write() -> None:
     assert _required_api_scope("POST", "/api/workflows/validate") == "read"
     assert _required_api_scope("POST", "/api/workflows/workflow_123/dry-run") == "read"
     assert _required_api_scope("POST", "/api/optimizer/plan") == "read"
+    assert _required_api_scope("POST", "/api/evaluation/ranking") == "read"
+    assert _required_api_scope("POST", "/api/evaluation/calibration") == "read"
     assert _required_api_scope("POST", "/api/prompt-templates/" + "a" * 32 + "/render") == "read"
     assert _required_api_scope("POST", "/api/prompt-templates") == "write"
     assert _required_api_scope("POST", "/api/workflows") == "write"

@@ -8,7 +8,7 @@ import stat
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 from axiom.api.workspace import _resolve_workspace_dataset, _workspace_dataset_root
 from axiom.evaluation.jsonl import (
@@ -18,6 +18,20 @@ from axiom.evaluation.jsonl import (
     DEFAULT_MIN_EVALUATION_SLICE_SAMPLES,
     MAX_EVALUATION_SLICE_MIN_SAMPLES,
     evaluate_jsonl_stream,
+)
+from axiom.evaluation.calibration import (
+    DEFAULT_CALIBRATION_BINS,
+    DEFAULT_CALIBRATION_MAX_BYTES,
+    DEFAULT_CALIBRATION_MAX_LINE_BYTES,
+    DEFAULT_CALIBRATION_MAX_ROWS,
+    evaluate_calibration_jsonl_stream,
+)
+from axiom.evaluation.ranking import (
+    DEFAULT_RANKING_KS,
+    DEFAULT_RANKING_MAX_BYTES,
+    DEFAULT_RANKING_MAX_LINE_BYTES,
+    DEFAULT_RANKING_MAX_ROWS,
+    evaluate_ranking_jsonl_stream,
 )
 from axiom.evaluation.service import (
     EvaluationBaselineNotFoundError,
@@ -68,6 +82,124 @@ class EvaluationRunInput(BaseModel):
         if self.slice_field is not None and self.slice_field in {self.prediction_field, self.reference_field}:
             raise ValueError("Slice field must be distinct from prediction and reference fields.")
         return self
+
+
+class RankingEvaluationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    path: str = Field(min_length=1, max_length=512)
+    query_id_field: str = Field(default="query_id", min_length=1, max_length=160)
+    ranked_ids_field: str = Field(default="ranked_document_ids", min_length=1, max_length=160)
+    relevance_field: str = Field(default="relevance", min_length=1, max_length=160)
+    ks: list[StrictInt] = Field(default_factory=lambda: list(DEFAULT_RANKING_KS), min_length=1, max_length=10)
+    max_bytes: int = Field(default=DEFAULT_RANKING_MAX_BYTES, ge=1, le=256 * 1024 * 1024)
+    max_rows: int = Field(default=DEFAULT_RANKING_MAX_ROWS, ge=1, le=500_000)
+    max_line_bytes: int = Field(default=DEFAULT_RANKING_MAX_LINE_BYTES, ge=1, le=8 * 1024 * 1024)
+
+    @model_validator(mode="after")
+    def validate_ranking_fields(self) -> "RankingEvaluationInput":
+        if len({self.query_id_field, self.ranked_ids_field, self.relevance_field}) != 3:
+            raise ValueError("Ranking field names must be distinct.")
+        if any(type(k) is not int or not 1 <= k <= 100 for k in self.ks) or len(set(self.ks)) != len(self.ks):
+            raise ValueError("Ranking cutoffs must be unique integers from 1 through 100.")
+        if self.ks != sorted(self.ks):
+            raise ValueError("Ranking cutoffs must be supplied in ascending order.")
+        return self
+
+
+class CalibrationEvaluationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    path: str = Field(min_length=1, max_length=512)
+    example_id_field: str = Field(default="example_id", min_length=1, max_length=160)
+    label_field: str = Field(default="label", min_length=1, max_length=160)
+    probabilities_field: str = Field(default="probabilities", min_length=1, max_length=160)
+    bins: StrictInt = Field(default=DEFAULT_CALIBRATION_BINS, ge=2, le=50)
+    max_bytes: StrictInt = Field(default=DEFAULT_CALIBRATION_MAX_BYTES, ge=1, le=256 * 1024 * 1024)
+    max_rows: StrictInt = Field(default=DEFAULT_CALIBRATION_MAX_ROWS, ge=1, le=500_000)
+    max_line_bytes: StrictInt = Field(default=DEFAULT_CALIBRATION_MAX_LINE_BYTES, ge=1, le=8 * 1024 * 1024)
+
+    @model_validator(mode="after")
+    def validate_calibration_fields(self) -> "CalibrationEvaluationInput":
+        if len({self.example_id_field, self.label_field, self.probabilities_field}) != 3:
+            raise ValueError("Calibration field names must be distinct.")
+        return self
+
+
+@router.post("/calibration")
+def evaluate_calibration(request: CalibrationEvaluationInput) -> dict[str, Any]:
+    """Evaluate supplied multiclass probabilities without running a classifier."""
+    root = _workspace_dataset_root()
+    candidate = _resolve_workspace_dataset(root, request.path)
+    try:
+        with open_regular_file(candidate) as stream:
+            initial = os.fstat(stream.fileno())
+            report = evaluate_calibration_jsonl_stream(
+                stream,
+                path=candidate.relative_to(root).as_posix(),
+                file_name=candidate.name,
+                file_size_bytes=initial.st_size,
+                example_id_field=request.example_id_field,
+                label_field=request.label_field,
+                probabilities_field=request.probabilities_field,
+                bins=request.bins,
+                max_bytes=request.max_bytes,
+                max_rows=request.max_rows,
+                max_line_bytes=request.max_line_bytes,
+            )
+            final = os.fstat(stream.fileno())
+            current_path = candidate.lstat()
+            if (initial.st_size, initial.st_mtime_ns, initial.st_ino) != (
+                final.st_size, final.st_mtime_ns, final.st_ino
+            ) or stat.S_ISLNK(current_path.st_mode) or (
+                initial.st_dev, initial.st_ino, initial.st_size, initial.st_mtime_ns
+            ) != (
+                current_path.st_dev, current_path.st_ino, current_path.st_size, current_path.st_mtime_ns
+            ):
+                raise HTTPException(status_code=409, detail="Calibration dataset changed during evaluation; retry against a stable file.")
+    except HTTPException:
+        raise
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return {"report": report}
+
+
+@router.post("/ranking")
+def evaluate_ranking(request: RankingEvaluationInput) -> dict[str, Any]:
+    """Evaluate ranked retrieval outputs against supplied graded relevance labels."""
+    root = _workspace_dataset_root()
+    candidate = _resolve_workspace_dataset(root, request.path)
+    try:
+        with open_regular_file(candidate) as stream:
+            initial = os.fstat(stream.fileno())
+            report = evaluate_ranking_jsonl_stream(
+                stream,
+                path=candidate.relative_to(root).as_posix(),
+                file_name=candidate.name,
+                file_size_bytes=initial.st_size,
+                query_id_field=request.query_id_field,
+                ranked_ids_field=request.ranked_ids_field,
+                relevance_field=request.relevance_field,
+                ks=request.ks,
+                max_bytes=request.max_bytes,
+                max_rows=request.max_rows,
+                max_line_bytes=request.max_line_bytes,
+            )
+            final = os.fstat(stream.fileno())
+            current_path = candidate.lstat()
+            if (initial.st_size, initial.st_mtime_ns, initial.st_ino) != (
+                final.st_size, final.st_mtime_ns, final.st_ino
+            ) or stat.S_ISLNK(current_path.st_mode) or (
+                initial.st_dev, initial.st_ino, initial.st_size, initial.st_mtime_ns
+            ) != (
+                current_path.st_dev, current_path.st_ino, current_path.st_size, current_path.st_mtime_ns
+            ):
+                raise HTTPException(status_code=409, detail="Ranking dataset changed during evaluation; retry against a stable file.")
+    except HTTPException:
+        raise
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return {"report": report}
 
 
 @router.post("/runs", status_code=201)

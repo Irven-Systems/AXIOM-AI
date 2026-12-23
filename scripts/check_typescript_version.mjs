@@ -31,8 +31,8 @@ if (apiVersion !== "6.0.3" || nativeVersion !== "7.0.2") {
 }
 
 const typescriptEslint = devDependencies["typescript-eslint"];
-if (typescriptEslint !== "8.73.0") {
-  console.error("AXIOM frontend requires the tested typescript-eslint 8.73.0 toolchain pin.");
+if (typescriptEslint !== "8.74.0") {
+  console.error("AXIOM frontend requires the tested typescript-eslint 8.74.0 toolchain pin.");
   process.exit(1);
 }
 console.log(

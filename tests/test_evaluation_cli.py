@@ -65,3 +65,27 @@ def test_cli_exposes_minimum_slice_samples_and_coverage(tmp_path, monkeypatch):
     assert report["slices"]["suppressed_group_rows"] == 1
     assert report["slices"]["coverage"]["reported_row_coverage"] == 2 / 3
     assert "private-rare" not in json.dumps(report)
+
+def test_cli_displays_reproducible_bootstrap_intervals(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    data = tmp_path / "bootstrap.jsonl"
+    data.write_text(
+        '{"prediction":"yes","reference":"yes","cohort":"common"}\n'
+        '{"prediction":"no","reference":"yes","cohort":"common"}\n'
+        '{"prediction":"yes","reference":"yes","cohort":"common"}\n',
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(app, [
+        "evaluation", "run", str(data),
+        "--prediction-field", "prediction",
+        "--reference-field", "reference",
+        "--slice-field", "cohort",
+        "--min-slice-samples", "1",
+    ])
+
+    assert result.exit_code == 0, result.stdout
+    assert "Bootstrap 95% row intervals (200 resamples)" in result.stdout
+    assert "3/3 aggregate rows sampled" in result.stdout
+    assert "bootstrap-F1-95%" in result.stdout
+

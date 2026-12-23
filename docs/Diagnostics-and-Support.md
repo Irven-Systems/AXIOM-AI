@@ -48,13 +48,15 @@ always produce a non-zero code; warnings do so only in strict mode.
 
 ## Roadmap audit
 
-`axiom roadmap audit` and the Control Center Roadmap page parse the scoped
-120-item section from `ROADMAP.md`. The audit reports the source labels without
-inferring completion from file existence, validates R001–R120 coverage, and
-surfaces duplicate IDs, missing IDs, unexpected IDs, and unknown statuses.
-It is read-only and does not change roadmap labels. A roadmap entry should only
-be marked implemented after its applicable backend, GUI, CLI, regression tests,
-and documentation gates have been verified in a real checkout.
+`axiom roadmap audit` and the Control Center Roadmap page read the scoped
+roadmap from `docs/ROADMAP.md` (with support for a legacy root-level
+`ROADMAP.md`). The declared deliverable count is authoritative: the audit
+validates every ID from R001 through the declared final ID, including uniqueness
+and exact sequence order, and reports missing, duplicate, unexpected, unknown,
+or out-of-order entries. It reports source status labels without inferring
+completion from file presence and never changes roadmap labels. A roadmap entry
+should only be marked implemented after its applicable backend, GUI, CLI,
+regression tests, and documentation gates have been verified in a real checkout.
 
 ## Runtime trace history
 

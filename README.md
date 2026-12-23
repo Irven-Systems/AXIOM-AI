@@ -132,7 +132,7 @@ Downloads and checksums are on [GitHub Releases](https://github.com/manit6752025
 | **Model Studio** | Search and install GGUF models, convert to GGUF | `axiom model studio wizard` |
 | **Prompt Studio** | Build typed, versioned prompt templates and safely preview literal substitutions | `axiom prompt list` |
 | **Agent Optimizer** | Eight workload profiles that pick quantization and build a runtime bundle | `axiom optimize profiles` |
-| **Evaluation** | Score predictions offline and gate regressions against a baseline | `axiom evaluation run` |
+| **Evaluation** | Score predictions, gate regressions, evaluate retrieval rankings and calibrate classification probabilities | `axiom evaluation run` · `axiom evaluation ranking` · `axiom evaluation calibration` |
 | **Unified LLM client** | One client for the native engine, Ollama, and cloud providers | `axiom llm providers` |
 | **Mobile bridge** | Token-protected OpenAI-compatible endpoint for mobile clients | `axiom mobile-bridge` |
 | **MCP server** | Permissioned, default-deny tools for AI agents | `axiom mcp serve` |
@@ -294,10 +294,12 @@ Your target tokens per second is a target, not a promise. `axiom ai policy-audit
 ```bash
 axiom evaluation run ./data/predictions.jsonl --prediction-field prediction --reference-field reference --name "baseline" --baseline
 axiom evaluation run ./data/new.jsonl --prediction-field prediction --reference-field reference --baseline-run-id RUN_ID --regression-tolerance 0.05
+axiom evaluation ranking ./data/ranking.jsonl --k 1 --k 5 --k 10
+axiom evaluation calibration ./data/classification.jsonl --bins 10
 axiom evaluation list
 ```
 
-Scores predictions you already have. No model is run. Metrics: `exact_match`, `normalized_exact_match`, `token_f1_micro`. Mark one run as the baseline, then later runs report pass or fail against it. Guide: [Evaluation](docs/Evaluation.md).
+Scores precomputed predictions, ranked retrieval results and classification probabilities; no model is run. Text metrics include exact/normalized match and token F1; ranking metrics include Recall@k, MRR@k, MAP@k and nDCG@k; calibration metrics include multiclass Brier score, log loss and top-label ECE. Text runs can be compared with saved baselines. Guide: [Evaluation](docs/Evaluation.md).
 
 </details>
 
@@ -598,7 +600,7 @@ Both packages target API contract v1 and are verified against the live OpenAPI s
 - **Start here:** [My First AI](examples/my-first-ai/README.md) · [Installers](installers/README.md) · [CLI guide](docs/CLI-GUIDE.md) · [Wiki](https://github.com/manit6752025/AXIOM-AI/wiki)
 - **Features:** [Model Registry](docs/Model-Registry.md) · [Model Studio](docs/Model-Studio.md) · [Fine-tuning](docs/Local-Fine-Tuning.md) · [Engine](docs/Local-Engine.md) · [Local Inference](docs/Local-Inference.md) · [Structured Output](docs/wiki/Structured-Output.md) · [Prompt Studio](docs/wiki/Prompt-Studio.md) · [Evaluation](docs/Evaluation.md) · [Unified LLM client](docs/Unified-LLM-Client.md) · [MCP](#mcp-server-for-ai-agents)
 - **Reference:** [API](docs/API.md) · [Data retention](docs/DATA-RETENTION.md) · [Diagnostics](docs/Diagnostics-and-Support.md) · [Security](SECURITY.md) · [Governance](docs/GOVERNANCE.md) · [Accessibility](docs/ACCESSIBILITY.md)
-- **Project:** [Changelog](docs/CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Releases](docs/releases.md)
+- **Project:** [Changelog](docs/CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Releases](docs/releases.md)
 
 ## Contributing
 
