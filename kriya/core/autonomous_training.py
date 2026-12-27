@@ -1071,6 +1071,8 @@ def run_autonomous_experiment(
         output_relative = f"outputs/kriya-auto/{experiment_id}"
     else:
         output_relative = _relative_path(request.output_dir, root, "Output directory")
+    if output_relative.split("/", 1)[0] == ".kriya":
+        raise ValueError("Adapter output cannot be written inside KRIYA's private metadata directory.")
     output_dir = _safe_create_directory(root, output_relative)
     if output_dir == metadata_root or metadata_root in output_dir.parents:
         raise ValueError("Adapter output cannot be written inside Kriya's private metadata directory.")

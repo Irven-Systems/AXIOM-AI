@@ -13,6 +13,7 @@ from kriya.core import autonomous_training as autonomous_core
 from kriya.core.autonomous_training import AutonomousTrainingRequest
 from kriya.core.training_preflight import resolve_workspace_input
 from kriya.core.workspace_context import active_workspace_root
+from kriya.path_safety import validate_workspace_output_directory
 
 router = APIRouter(prefix="/api/autonomous-experiments", tags=["autonomous-training"])
 
@@ -129,24 +130,11 @@ def validate_request_paths(request: AutonomousExperimentCreateRequest, root: Pat
     if not dataset.is_file() or dataset.suffix.lower() != ".jsonl":
         raise HTTPException(status_code=422, detail="Dataset path must name a local JSONL file.")
 
-    if request.output_dir is None:
-        return
-    parts = request.output_dir.split("/")
-    if parts[0] == ".kriya":
-        raise HTTPException(status_code=422, detail="Output directory must be outside KRIYA's private metadata directory.")
-    current = root
-    for index, part in enumerate(parts):
-        current = current / part
-        is_junction = getattr(current, "is_junction", lambda: False)
-        if current.is_symlink() or is_junction():
-            raise HTTPException(status_code=422, detail="Output directory cannot contain symbolic links or junctions.")
-        if current.exists() and index < len(parts) - 1 and not current.is_dir():
-            raise HTTPException(status_code=422, detail="Output directory parents must be directories.")
-    try:
-        if not current.resolve(strict=False).is_relative_to(root):
-            raise HTTPException(status_code=422, detail="Output directory must stay inside the selected workspace.")
-    except (OSError, RuntimeError):
-        raise HTTPException(status_code=422, detail="Output directory could not be inspected safely.") from None
+    if request.output_dir is not None:
+        try:
+            validate_workspace_output_directory(request.output_dir, root)
+        except (OSError, RuntimeError, ValueError):
+            raise HTTPException(status_code=422, detail="Output directory must be safe inside the selected workspace.") from None
 
 
 def _safe_relative_path(value: Any, root: Path) -> str | None:
