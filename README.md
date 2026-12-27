@@ -180,9 +180,10 @@ kriya train plan 13 --method lora --save --name "13B LoRA" --tag baseline
 kriya experiment list
 python -m pip install -e '.[training]'
 kriya train run --model-path ./models/my-model --dataset ./data/train.jsonl --output-dir ./runs/my-adapter --max-steps 20
+kriya train auto --model ./models/my-model --dataset ./data/train.jsonl --vram-budget 14GB --time-budget 2h --objective accuracy
 ```
 
-A plan gives you precision, LoRA rank, batch size, sequence length, learning rate, and an estimated VRAM fit. Planning never starts a job. See the [fine-tuning guide](docs/Local-Fine-Tuning.md).
+A plan gives you precision, LoRA rank, batch size, sequence length, learning rate, and an estimated VRAM fit. Planning never starts a job. `train auto` runs local measured candidate trials, validation selection, export, and adapter reload under a durable resource lease. See the [fine-tuning guide](docs/Local-Fine-Tuning.md).
 
 </details>
 

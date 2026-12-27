@@ -1,6 +1,8 @@
 import { KriyaAPIError, KriyaConfigurationError, KriyaNetworkError, type KriyaErrorEnvelope } from "./errors.js";
 import type {
   KriyaAPIContractMetadata,
+  KriyaAutonomousExperimentResult,
+  KriyaAutonomousExperimentStartRequest,
   KriyaAdapterAllocationRequest,
   KriyaAdapterAllocationResult,
   KriyaClientOptions,
@@ -684,6 +686,89 @@ export class KriyaClient {
       throw new KriyaConfigurationError("Resume policy requires a non-zero checkpoint interval.");
     }
     return this.request("POST", "/api/fine-tuning/jobs", { jsonBody: request });
+  }
+
+  private validateAutonomousExperimentId(experimentId: string): void {
+    if (typeof experimentId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(experimentId)) {
+      throw new KriyaConfigurationError("Autonomous experiment ID must contain 1 to 64 safe identifier characters.");
+    }
+  }
+
+  startAutonomousExperiment(request: KriyaAutonomousExperimentStartRequest): Promise<KriyaAutonomousExperimentResult> {
+    if (!request || typeof request !== "object" || Array.isArray(request)) {
+      throw new KriyaConfigurationError("Autonomous experiment request must be an object.");
+    }
+    const allowedFields = new Set([
+      "model_path", "dataset_path", "output_dir", "objective", "time_budget_seconds",
+      "memory_budget_bytes", "max_steps", "max_trials", "sequence_length", "text_field",
+      "seed", "experiment_id",
+    ]);
+    if (Object.keys(request).some((key) => !allowedFields.has(key))) {
+      throw new KriyaConfigurationError("Autonomous experiment request contains unsupported fields.");
+    }
+    for (const [field, value] of [["model_path", request.model_path], ["dataset_path", request.dataset_path], ["output_dir", request.output_dir]] as const) {
+      if (value === undefined || value === null) {
+        if (field === "output_dir") continue;
+        throw new KriyaConfigurationError(`${field} must be a workspace-relative path.`);
+      }
+      if (
+        typeof value !== "string" || !value || value.length > 4096
+        || value.trim() !== value
+        || value.startsWith("/") || value.startsWith("\\") || value.includes("\\")
+        || value.startsWith("~") || /^[A-Za-z]:/.test(value)
+        || Array.from(value).some((character) => {
+          const code = character.codePointAt(0) ?? 0;
+          return code < 32 || code === 127;
+        })
+        || value.split("/").some((part) => part === "" || part === "." || part === "..")
+      ) {
+        throw new KriyaConfigurationError(`${field} must be a safe workspace-relative path.`);
+      }
+    }
+    const objective = request.objective ?? "accuracy";
+    if (!["accuracy", "quality", "speed", "balanced"].includes(objective)) {
+      throw new KriyaConfigurationError("objective must be accuracy, quality, speed or balanced.");
+    }
+    const integerBounds = [
+      ["time_budget_seconds", request.time_budget_seconds ?? 3600, 15, 604800],
+      ["max_steps", request.max_steps ?? 12, 1, 1000],
+      ["max_trials", request.max_trials ?? 6, 2, 12],
+      ["sequence_length", request.sequence_length ?? 128, 32, 2048],
+      ["seed", request.seed ?? 1729, 0, 2 ** 31 - 1],
+    ] as const;
+    for (const [field, value, minimum, maximum] of integerBounds) {
+      if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+        throw new KriyaConfigurationError(`${field} must be an integer between ${minimum} and ${maximum}.`);
+      }
+    }
+    if (request.memory_budget_bytes !== undefined && request.memory_budget_bytes !== null && (
+      !Number.isSafeInteger(request.memory_budget_bytes)
+      || request.memory_budget_bytes < 256 * 1024 * 1024
+      || request.memory_budget_bytes > Number.MAX_SAFE_INTEGER
+    )) {
+      throw new KriyaConfigurationError("memory_budget_bytes must be a safe integer of at least 256 MiB.");
+    }
+    const textField = request.text_field ?? "text";
+    if (!/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(textField)) {
+      throw new KriyaConfigurationError("text_field must be a valid JSON field name of at most 64 characters.");
+    }
+    if (request.experiment_id !== undefined) this.validateAutonomousExperimentId(request.experiment_id);
+    return this.request("POST", "/api/autonomous-experiments", { jsonBody: request });
+  }
+
+  autonomousExperiment(experimentId: string): Promise<KriyaAutonomousExperimentResult> {
+    this.validateAutonomousExperimentId(experimentId);
+    return this.request("GET", `/api/autonomous-experiments/${encodeURIComponent(experimentId)}`);
+  }
+
+  cancelAutonomousExperiment(experimentId: string): Promise<KriyaAutonomousExperimentResult> {
+    this.validateAutonomousExperimentId(experimentId);
+    return this.request("POST", `/api/autonomous-experiments/${encodeURIComponent(experimentId)}/cancel`, { jsonBody: {} });
+  }
+
+  resumeAutonomousExperiment(experimentId: string): Promise<KriyaAutonomousExperimentResult> {
+    this.validateAutonomousExperimentId(experimentId);
+    return this.request("POST", `/api/autonomous-experiments/${encodeURIComponent(experimentId)}/resume`, { jsonBody: {} });
   }
 
 

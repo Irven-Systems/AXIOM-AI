@@ -100,6 +100,10 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
     tool_names = {tool.name for tool in tools}
     assert tool_names == {
         "kriya_adapter_allocation_plan",
+        "kriya_autonomous_experiment_cancel",
+        "kriya_autonomous_experiment_resume",
+        "kriya_autonomous_experiment_start",
+        "kriya_autonomous_experiment_status",
         "kriya_dataset_clean",
         "kriya_dataset_clean_preview",
         "kriya_dataset_inspect",

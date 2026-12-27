@@ -175,6 +175,109 @@ class FineTuningJob(TypedDict, total=False):
     logs: list[str]
 
 
+AutonomousTrainingObjective = Literal["accuracy", "quality", "speed", "balanced"]
+AutonomousExperimentStatus = Literal["created", "queued", "running", "paused", "completed", "failed", "cancelled"]
+
+
+class _AutonomousExperimentStartRequired(TypedDict):
+    model_path: str
+    dataset_path: str
+
+
+class AutonomousExperimentStartRequest(_AutonomousExperimentStartRequired, total=False):
+    output_dir: str | None
+    objective: AutonomousTrainingObjective
+    time_budget_seconds: int
+    memory_budget_bytes: int | None
+    max_steps: int
+    max_trials: int
+    sequence_length: int
+    text_field: str
+    seed: int
+    experiment_id: str
+
+
+class AutonomousMemoryMeasurement(TypedDict, total=False):
+    device: str
+    source: str
+    peak_allocated_bytes: int
+    peak_reserved_bytes: int
+    device_used_bytes: int
+    device_total_bytes: int
+    process_peak_rss_bytes: int
+    allocated_bytes_at_end: int
+    driver_allocated_bytes_at_end: int
+    device_source: str
+
+
+class AutonomousExperimentCheckpointSummary(TypedDict, total=False):
+    completed_steps: int
+    device: str
+    continued_from_existing: bool
+    state_sha256: str
+
+
+class AutonomousExperimentStageSummary(TypedDict, total=False):
+    fidelity_steps: int
+    resumed: bool
+    validation_metrics: dict[str, float]
+    training_measurements: dict[str, float]
+    memory_measurement: AutonomousMemoryMeasurement
+    checkpoint: AutonomousExperimentCheckpointSummary
+
+
+class AutonomousSearchDecisionSummary(TypedDict, total=False):
+    trial_id: str
+    method: Literal["grid_seed", "max_distance", "objective_ucb"]
+    objective: Literal["accuracy", "quality", "speed", "balanced"]
+    observation_count: int
+    predicted_utility: float
+    predicted_uncertainty: float
+
+
+class AutonomousExperimentTrialSummary(TypedDict, total=False):
+    id: str
+    status: str
+    decision: str
+    decision_reason: str
+    is_pareto: bool
+    selection_status: Literal["selected", "not_selected"]
+    search_selection: AutonomousSearchDecisionSummary
+    config: dict[str, JSONValue]
+    metrics: dict[str, float]
+    fidelity_steps: int
+    completed_steps: int
+    artifact_path: str
+    memory_measurement: AutonomousMemoryMeasurement
+    stages: list[AutonomousExperimentStageSummary]
+
+
+class AutonomousExperimentSummary(TypedDict, total=False):
+    id: str
+    status: AutonomousExperimentStatus
+    created_at: str
+    updated_at: str
+    started_at: str | None
+    finished_at: str | None
+    version: int
+    request: dict[str, JSONValue]
+    selected_trial_id: str | None
+    selected_config: dict[str, JSONValue]
+    selected_validation_metrics: dict[str, float]
+    held_out_test_metrics: dict[str, float]
+    candidate_count: int
+    pareto_trial_ids: list[str]
+    search_decisions: list[AutonomousSearchDecisionSummary]
+    resource_budget: dict[str, JSONValue]
+    artifact_path: str | None
+    artifact_sha256: dict[str, str]
+    trials: list[AutonomousExperimentTrialSummary]
+
+
+class AutonomousExperimentResult(TypedDict):
+    experiment: AutonomousExperimentSummary
+
+
 class DatasetSplitRatios(TypedDict):
     train: float
     validation: float

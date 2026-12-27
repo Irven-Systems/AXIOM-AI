@@ -545,3 +545,72 @@ test("rejects unsafe memory budgets, trial integers and invalid adaptive rates",
   }), KriyaConfigurationError);
   client.close();
 });
+
+test("exposes typed autonomous experiment start, status, pause and resume", async () => {
+  const requests = [];
+  const experimentId = "e".repeat(32);
+  const client = new KriyaClient({
+    fetchImpl: async (input, init = {}) => {
+      const url = new URL(input.toString());
+      requests.push({ url, init });
+      if (url.pathname === "/api/autonomous-experiments") {
+        return jsonResponse({ experiment: { id: experimentId, status: "running", version: 1, candidate_count: 0, trials: [] } }, 202);
+      }
+      if (url.pathname.endsWith("/cancel")) {
+        return jsonResponse({ experiment: { id: experimentId, status: "paused", version: 2, candidate_count: 2, trials: [] } }, 202);
+      }
+      if (url.pathname.endsWith("/resume")) {
+        return jsonResponse({ experiment: { id: experimentId, status: "running", version: 3, candidate_count: 2, trials: [] } }, 202);
+      }
+      return jsonResponse({ experiment: { id: experimentId, status: "running", version: 1, candidate_count: 0, trials: [] } });
+    },
+  });
+  const request = {
+    model_path: "models/tiny-gpt2",
+    dataset_path: "data/train.jsonl",
+    output_dir: "outputs/auto-run",
+    objective: "quality",
+    time_budget_seconds: 1800,
+    memory_budget_bytes: 2 * 1024 ** 3,
+    max_steps: 8,
+    max_trials: 4,
+    sequence_length: 128,
+    text_field: "content",
+    seed: 123,
+    experiment_id: experimentId,
+  };
+
+  const started = await client.startAutonomousExperiment(request);
+  const status = await client.autonomousExperiment(experimentId);
+  const paused = await client.cancelAutonomousExperiment(experimentId);
+  const resumed = await client.resumeAutonomousExperiment(experimentId);
+
+  assert.equal(started.experiment.id, experimentId);
+  assert.equal(status.experiment.version, 1);
+  assert.equal(paused.experiment.status, "paused");
+  assert.equal(resumed.experiment.version, 3);
+  assert.deepEqual(requests.map((item) => item.url.pathname), [
+    "/api/autonomous-experiments",
+    `/api/autonomous-experiments/${experimentId}`,
+    `/api/autonomous-experiments/${experimentId}/cancel`,
+    `/api/autonomous-experiments/${experimentId}/resume`,
+  ]);
+  assert.deepEqual(JSON.parse(requests[0].init.body), request);
+  client.close();
+});
+
+test("rejects unsafe autonomous paths, budgets and experiment identifiers", () => {
+  const client = new KriyaClient();
+  const base = { model_path: "models/base", dataset_path: "data/train.jsonl" };
+  assert.throws(() => client.startAutonomousExperiment({ ...base, model_path: "/tmp/model" }), KriyaConfigurationError);
+  assert.throws(() => client.startAutonomousExperiment({ ...base, model_path: "~/model" }), KriyaConfigurationError);
+  assert.throws(() => client.startAutonomousExperiment({ ...base, model_path: "C:/model" }), KriyaConfigurationError);
+  assert.throws(() => client.startAutonomousExperiment({ ...base, model_path: " models/base" }), KriyaConfigurationError);
+  assert.throws(() => client.startAutonomousExperiment({ ...base, dataset_path: "data/../secret.jsonl" }), KriyaConfigurationError);
+  assert.throws(() => client.startAutonomousExperiment({ ...base, max_trials: 1 }), KriyaConfigurationError);
+  assert.throws(() => client.startAutonomousExperiment({ ...base, time_budget_seconds: Number.MAX_SAFE_INTEGER + 1 }), KriyaConfigurationError);
+  assert.throws(() => client.autonomousExperiment("bad/id"), KriyaConfigurationError);
+  assert.throws(() => client.autonomousExperiment("a".repeat(65)), KriyaConfigurationError);
+  assert.throws(() => client.autonomousExperiment("bad:id"), KriyaConfigurationError);
+  client.close();
+});

@@ -1550,6 +1550,66 @@ export type FineTuningJobPage = {
   has_more: boolean; truncated: boolean; scan_limit: number;
 };
 
+export type AutonomousTrainingObjective = "accuracy" | "quality" | "speed" | "balanced";
+export type AutonomousExperimentStatus = "created" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
+export type AutonomousExperimentStartRequest = {
+  model_path: string; dataset_path: string; output_dir?: string | null;
+  objective?: AutonomousTrainingObjective; time_budget_seconds?: number; memory_budget_bytes?: number | null;
+  max_steps?: number; max_trials?: number; sequence_length?: number; text_field?: string; seed?: number; experiment_id?: string;
+};
+export type AutonomousMemoryMeasurement = {
+  device?: string; source?: string; peak_allocated_bytes?: number; peak_reserved_bytes?: number;
+  device_used_bytes?: number; device_total_bytes?: number; process_peak_rss_bytes?: number;
+  allocated_bytes_at_end?: number; driver_allocated_bytes_at_end?: number; device_source?: string;
+};
+export type AutonomousExperimentCheckpointSummary = {
+  completed_steps?: number; device?: string; continued_from_existing?: boolean; state_sha256?: string;
+};
+export type AutonomousExperimentStageSummary = {
+  fidelity_steps?: number; resumed?: boolean; validation_metrics?: Record<string, number>;
+  training_measurements?: Record<string, number>; memory_measurement?: AutonomousMemoryMeasurement;
+  checkpoint?: AutonomousExperimentCheckpointSummary;
+};
+export type AutonomousExperimentTrialSummary = {
+  id?: string; status?: string; fidelity_steps?: number; completed_steps?: number; artifact_path?: string;
+  decision?: string; decision_reason?: string; is_pareto?: boolean; selection_status?: "selected" | "not_selected"; memory_measurement?: AutonomousMemoryMeasurement;
+  search_selection?: AutonomousSearchDecisionSummary;
+  stages?: AutonomousExperimentStageSummary[];
+  config?: Record<string, string | number | boolean | null>; metrics?: Record<string, number>;
+};
+export type AutonomousSearchDecisionSummary = {
+  trial_id?: string;
+  method?: "grid_seed" | "max_distance" | "objective_ucb";
+  objective?: "accuracy" | "quality" | "speed" | "balanced";
+  observation_count?: number;
+  predicted_utility?: number;
+  predicted_uncertainty?: number;
+};
+export type AutonomousComputeAdmission = {
+  mode?: string; admitted?: boolean; trainer_backend?: string; device_id?: string;
+  measurement_scope?: string; measurement_source?: string; capacity_bytes?: number;
+  free_bytes_at_preflight?: number; reservation_bytes?: number; lease_ttl_seconds?: number;
+  reconciled_stale_leases?: number; shared_unified_memory?: boolean;
+  stages?: Record<string, { admitted?: boolean; device_id?: string; reservation_bytes?: number; free_bytes_at_admission?: number; queue_position?: number; waited_ms?: number }>;
+};
+export type AutonomousExperimentSummary = {
+  id: string; status: AutonomousExperimentStatus; version: number;
+  created_at?: string; updated_at?: string; started_at?: string | null; finished_at?: string | null;
+  request?: Record<string, unknown>; selected_trial_id?: string | null;
+  selected_config?: Record<string, string | number | boolean | null>;
+  selected_validation_metrics?: Record<string, number>; held_out_test_metrics?: Record<string, number>;
+  candidate_count?: number; pareto_trial_ids?: string[]; search_decisions?: AutonomousSearchDecisionSummary[]; artifact_path?: string | null;
+  compute_admission?: AutonomousComputeAdmission;
+  resource_budget?: {
+    time_budget_seconds?: number; elapsed_seconds?: number; measured_training_seconds?: number;
+    search_and_evaluation_overhead_seconds?: number; memory_budget_bytes?: number;
+    memory_estimate?: Record<string, string | number>;
+  };
+  artifact_sha256?: Record<string, string>;
+  trials?: AutonomousExperimentTrialSummary[];
+};
+export type AutonomousExperimentResult = { experiment: AutonomousExperimentSummary };
+
 export type WorkspaceEvent = {
   action: string;
   detail: string | null;
@@ -2967,6 +3027,12 @@ export const kriyaApi = {
   startFineTuningJob: (config: FineTuningConfig) => requestJson<FineTuningJob>("/api/fine-tuning/jobs", {
     method: "POST", body: JSON.stringify(config),
   }),
+  startAutonomousExperiment: (config: AutonomousExperimentStartRequest) => requestJson<AutonomousExperimentResult>("/api/autonomous-experiments", {
+    method: "POST", body: JSON.stringify(config),
+  }),
+  autonomousExperiment: (id: string) => requestJson<AutonomousExperimentResult>(`/api/autonomous-experiments/${encodeURIComponent(id)}`),
+  cancelAutonomousExperiment: (id: string) => requestJson<AutonomousExperimentResult>(`/api/autonomous-experiments/${encodeURIComponent(id)}/cancel`, { method: "POST", body: JSON.stringify({}) }),
+  resumeAutonomousExperiment: (id: string) => requestJson<AutonomousExperimentResult>(`/api/autonomous-experiments/${encodeURIComponent(id)}/resume`, { method: "POST", body: JSON.stringify({}) }),
 
   trainingPlan: async (parameterBillions: number, method: string) => {
     const query = new URLSearchParams({

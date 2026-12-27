@@ -2,6 +2,12 @@
 from .client import API_CONTRACT_VERSION, DEFAULT_BASE_URL, KriyaClient
 from .errors import KriyaAPIError, KriyaConfigurationError, KriyaError, KriyaNetworkError
 from .types import (
+    AutonomousExperimentResult,
+    AutonomousExperimentStartRequest,
+    AutonomousExperimentStatus,
+    AutonomousExperimentSummary,
+    AutonomousExperimentTrialSummary,
+    AutonomousTrainingObjective,
     AdapterAllocationPlan,
     AdapterAllocationRequest,
     AdapterAllocationResult,
@@ -46,6 +52,12 @@ from .types import (
 )
 
 __all__ = [
+    "AutonomousExperimentResult",
+    "AutonomousExperimentStartRequest",
+    "AutonomousExperimentStatus",
+    "AutonomousExperimentSummary",
+    "AutonomousExperimentTrialSummary",
+    "AutonomousTrainingObjective",
     "AdapterAllocationPlan",
     "AdapterAllocationRequest",
     "AdapterAllocationResult",

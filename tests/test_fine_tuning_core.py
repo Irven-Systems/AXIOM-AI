@@ -26,6 +26,48 @@ def test_validate_config_accepts_local_model_and_jsonl(tmp_path):
     assert result["output_dir"].endswith("/adapter")
 
 
+def test_deferred_adapter_export_requires_checkpointing(tmp_path):
+    config = make_inputs(tmp_path)
+    config["defer_adapter_export"] = True
+    with pytest.raises(ValueError, match="requires verified checkpointing"):
+        fine_tuning.validate_config(config)
+    config["checkpoint_interval"] = 1
+    assert fine_tuning.validate_config(config)["defer_adapter_export"] is True
+
+
+def test_adaptive_recovery_is_an_explicit_boolean_config(tmp_path):
+    config = make_inputs(tmp_path)
+    config["adaptive_recovery"] = True
+    assert fine_tuning.validate_config(config)["adaptive_recovery"] is True
+    config["adaptive_recovery"] = "true"
+    with pytest.raises(ValueError, match="must be a boolean"):
+        fine_tuning.validate_config(config)
+
+
+def test_rank_pattern_accepts_bounded_exact_module_ranks(tmp_path):
+    config = make_inputs(tmp_path)
+    config["rank_pattern"] = {
+        "model.layers.0.self_attn.q_proj": 4,
+        "model.layers.1.self_attn.q_proj": 8,
+    }
+    assert fine_tuning.validate_config(config)["rank_pattern"] == config["rank_pattern"]
+    config["rank_pattern"] = {"model.*.q_proj": 4}
+    with pytest.raises(ValueError, match="safe exact module names"):
+        fine_tuning.validate_config(config)
+
+
+def test_finite_loss_with_nonfinite_gradient_is_rejected_before_optimizer_step():
+    torch = pytest.importorskip("torch")
+    parameter = torch.nn.Parameter(torch.tensor(1.0))
+    loss = parameter.square()
+    assert torch.isfinite(loss).item()
+    loss.backward()
+    parameter.grad.fill_(float("nan"))
+
+    with pytest.raises(fine_tuning.FineTuningError, match="non-finite gradient norm"):
+        fine_tuning._clip_and_validate_gradients(torch, [parameter])
+
+
 def test_dataset_reader_supports_text_prompt_completion_and_messages(tmp_path):
     path = tmp_path / "multi.jsonl"
     path.write_text('\n'.join([
@@ -233,6 +275,7 @@ def test_completed_training_step_is_recorded_before_pending_cancellation(monkeyp
 
     monkeypatch.setattr(fine_tuning, "_read_job", read_job)
     monkeypatch.setattr(fine_tuning, "_update_job", update_job)
+    monkeypatch.setattr(fine_tuning, "_begin_finalizing", lambda _job_id: update_job(_job_id, status="finalizing"))
     monkeypatch.setattr(fine_tuning, "_run_transformers", run_transformers)
     monkeypatch.setattr(fine_tuning, "_release_lock", lambda _job_id: None)
 
@@ -243,6 +286,45 @@ def test_completed_training_step_is_recorded_before_pending_cancellation(monkeyp
     assert job["completed_steps"] == 1
     assert job["loss"] == 0.25
     assert any("Step 1/3" in entry for entry in job["logs"])
+
+
+def test_deferred_adapter_export_completes_through_finalizing_without_claiming_adapter_written(monkeypatch):
+    job = {
+        "id": "d" * 32,
+        "status": "queued",
+        "cancel_requested": False,
+        "config": {"max_steps": 1},
+        "completed_steps": 0,
+        "loss": None,
+        "logs": ["Job queued."],
+    }
+
+    def read_job(_job_id):
+        return dict(job)
+
+    def update_job(_job_id, **changes):
+        target = changes.get("status")
+        if isinstance(target, str):
+            fine_tuning._validate_job_transition(job["status"], target)
+        job.update(changes)
+        return dict(job)
+
+    def run_transformers(_config, _progress, **kwargs):
+        kwargs["begin_finalizing"]()
+        return {"adapter_finalized": False, "checkpoint": {"latest_step": 1}}
+
+    monkeypatch.setattr(fine_tuning, "_read_job", read_job)
+    monkeypatch.setattr(fine_tuning, "_update_job", update_job)
+    monkeypatch.setattr(fine_tuning, "_begin_finalizing", lambda _job_id: update_job(_job_id, status="finalizing"))
+    monkeypatch.setattr(fine_tuning, "_run_transformers", run_transformers)
+    monkeypatch.setattr(fine_tuning, "_release_lock", lambda _job_id: None)
+
+    fine_tuning.execute_finetuning_job(job["id"])
+
+    assert job["status"] == "completed"
+    assert job["result"]["adapter_finalized"] is False
+    assert any("verified checkpoints were retained" in entry for entry in job["logs"])
+    assert not any("adapter files were written" in entry for entry in job["logs"])
 
 
 def _create_resume_fixture(config, *, completed_steps=2):

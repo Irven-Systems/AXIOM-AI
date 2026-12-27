@@ -37,6 +37,40 @@ kriya --no-banner train status JOB_ID
 
 `train run` is an actual training operation and runs until completion or failure. Progress, loss when available, and the final adapter directory are recorded. The history is stored under `${KRIYA_FINETUNE_HOME:-~/.local/share/kriya/fine-tuning}/jobs`.
 
+## Autonomous local training
+
+`train auto` runs real local candidate trials from one model, JSONL dataset,
+objective, and resource budget. It writes leakage-aware train, validation, and
+test splits under `.kriya/autonomous/`, executes Transformers + PEFT LoRA
+workers, promotes measured candidates, selects with validation data, evaluates
+the held-out test once after selection, exports the selected adapter, and
+checks that it reloads. The SQLite experiment store preserves trial state,
+checkpoint lineage, hashes, and remaining budget. The command does not accept
+caller-supplied trial measurements.
+
+```bash
+kriya train auto \
+  --model ./models/qwen \
+  --dataset ./data/train.jsonl \
+  --vram-budget 14GB \
+  --time-budget 2h \
+  --objective accuracy
+
+kriya train auto-status EXPERIMENT_ID
+kriya train auto-cancel EXPERIMENT_ID
+kriya train auto-resume EXPERIMENT_ID
+```
+
+The time budget includes search and evaluation overhead. A run requires enough
+independent dataset groups to create non-empty train, validation, and test
+splits. A durable local scheduler reserves the conservative memory estimate
+around each training or evaluation operation. CUDA uses device-wide memory
+counters, CPU uses system memory, and Apple Silicon MPS uses shared system
+memory. Unknown capacity fails before a worker starts. Scheduler leases are
+local to a workspace and cannot control unrelated host processes. The report
+distinguishes estimates from worker measurements and records a reason for any
+unavailable measurement.
+
 ## Loss-plateau learning-rate recovery
 
 `train run` accepts an optional `loss_plateau` learning-rate policy. The
@@ -59,9 +93,11 @@ After the configured number of consecutive optimizer steps without a relative
 loss improvement, the controller multiplies the current rate by the factor,
 down to the configured minimum. It never raises the rate. Checkpoints preserve
 the controller state and reject resume settings that change the policy. This
-policy adjusts only learning rate; it does not recover from out-of-memory by
-changing batch size, sequence length, rank, or device. It is not a quality
-guarantee. The API accepts the same fields in `POST /api/fine-tuning/jobs`.
+policy adjusts only learning rate and is not a quality guarantee. Separately,
+`train run --adaptive-recovery` enables bounded OOM recovery by reducing
+sequence length and recording the effective value in the checkpoint. It does
+not silently change the training objective. The API accepts the same loss
+plateau fields in `POST /api/fine-tuning/jobs`.
 
 `kriya intelligence adapter-plan` can estimate LoRA adapter parameter,
 gradient, and optimizer state from caller-supplied projection shapes and a

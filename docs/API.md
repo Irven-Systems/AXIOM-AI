@@ -225,6 +225,16 @@ See [Structured local inference](wiki/Structured-Output.md) for the supported sc
 - `POST /api/fine-tuning/jobs` starts one bounded local LoRA training job.
 - `GET /api/fine-tuning/jobs/{job_id}` returns one persisted job with its explicit lifecycle and cancellation contract.
 - `POST /api/fine-tuning/jobs/{job_id}/cancel` requests cooperative cancellation before finalization; it returns the updated job and does not claim the worker has already stopped.
+- `POST /api/autonomous-experiments` starts measured local candidate training from one validated model, JSONL dataset, objective, and resource budget.
+- `GET /api/autonomous-experiments/{experiment_id}` returns a filtered status, candidate, resource-admission, validation, artifact, and checkpoint summary.
+- `POST /api/autonomous-experiments/{experiment_id}/cancel` requests a safe pause; `POST /api/autonomous-experiments/{experiment_id}/resume` resumes from verified persisted state.
+
+Autonomous experiment routes use workspace-relative inputs and the same local
+engine as `kriya train auto`. They do not accept caller-supplied trial
+measurements. Training, validation, reload verification, and held-out
+evaluation are admitted against a durable workspace SQLite lease using a
+conservative estimate and current device-capacity observation. The status
+response filters raw worker reports and dataset contents.
 
 Engine and fine-tuning model loads are local-only; they do not download weights or execute remote model code. See [KRIYA Engine](Local-Engine.md) and [Local fine-tuning](Local-Fine-Tuning.md) for limits and supported inputs.
 

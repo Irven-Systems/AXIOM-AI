@@ -162,7 +162,7 @@ test("Training page submits a bounded local LoRA job and displays its status", a
   await page.getByLabel("JSONL training dataset").fill("/data/train.jsonl");
   await page.getByLabel("Adapter output directory").fill("/runs/adapter");
   await page.getByLabel("Maximum optimization steps").fill("3");
-  await page.getByLabel("Sequence length").fill("64");
+  await page.getByLabel("Sequence length", { exact: true }).fill("64");
   await page.getByLabel("LoRA rank", { exact: true }).fill("4");
   await page.getByLabel("Checkpoint interval (steps)").fill("2");
   await page.getByLabel("Output path policy").selectOption("empty");

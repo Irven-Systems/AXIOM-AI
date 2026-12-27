@@ -11,6 +11,12 @@ export type {
   KriyaErrorEnvelope,
 } from "./errors.js";
 export type {
+  KriyaAutonomousExperimentResult,
+  KriyaAutonomousExperimentStartRequest,
+  KriyaAutonomousExperimentStatus,
+  KriyaAutonomousExperimentSummary,
+  KriyaAutonomousExperimentTrialSummary,
+  KriyaAutonomousTrainingObjective,
   KriyaAdapterAllocationPlan,
   KriyaAdapterAllocationRequest,
   KriyaAdapterAllocationResult,

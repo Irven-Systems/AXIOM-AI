@@ -123,6 +123,136 @@ export interface KriyaFineTuningJob {
   [key: string]: unknown;
 }
 
+export type KriyaAutonomousTrainingObjective = "accuracy" | "quality" | "speed" | "balanced";
+export type KriyaAutonomousExperimentStatus = "created" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
+
+export interface KriyaAutonomousExperimentStartRequest {
+  model_path: string;
+  dataset_path: string;
+  output_dir?: string | null;
+  objective?: KriyaAutonomousTrainingObjective;
+  time_budget_seconds?: number;
+  memory_budget_bytes?: number | null;
+  max_steps?: number;
+  max_trials?: number;
+  sequence_length?: number;
+  text_field?: string;
+  seed?: number;
+  experiment_id?: string;
+}
+
+export interface KriyaAutonomousMemoryMeasurement {
+  device?: string;
+  source?: string;
+  peak_allocated_bytes?: number;
+  peak_reserved_bytes?: number;
+  device_used_bytes?: number;
+  device_total_bytes?: number;
+  process_peak_rss_bytes?: number;
+  allocated_bytes_at_end?: number;
+  driver_allocated_bytes_at_end?: number;
+  device_source?: string;
+}
+
+export interface KriyaAutonomousExperimentCheckpointSummary {
+  completed_steps?: number;
+  device?: string;
+  continued_from_existing?: boolean;
+  state_sha256?: string;
+}
+
+export interface KriyaAutonomousExperimentStageSummary {
+  fidelity_steps?: number;
+  resumed?: boolean;
+  validation_metrics?: Record<string, number>;
+  training_measurements?: Record<string, number>;
+  memory_measurement?: KriyaAutonomousMemoryMeasurement;
+  checkpoint?: KriyaAutonomousExperimentCheckpointSummary;
+}
+
+export interface KriyaAutonomousExperimentTrialSummary {
+  id?: string;
+  status?: string;
+  decision?: string;
+  decision_reason?: string;
+  is_pareto?: boolean;
+  selection_status?: "selected" | "not_selected";
+  search_selection?: KriyaAutonomousSearchDecisionSummary;
+  config?: Record<string, string | number | boolean | null>;
+  metrics?: Record<string, number>;
+  fidelity_steps?: number;
+  completed_steps?: number;
+  artifact_path?: string;
+  memory_measurement?: KriyaAutonomousMemoryMeasurement;
+  stages?: KriyaAutonomousExperimentStageSummary[];
+  [key: string]: unknown;
+}
+
+export interface KriyaAutonomousSearchDecisionSummary {
+  trial_id?: string;
+  method?: "grid_seed" | "max_distance" | "objective_ucb";
+  objective?: "accuracy" | "quality" | "speed" | "balanced";
+  observation_count?: number;
+  predicted_utility?: number;
+  predicted_uncertainty?: number;
+}
+
+export interface KriyaAutonomousExperimentSummary {
+  id: string;
+  status: KriyaAutonomousExperimentStatus;
+  created_at?: string;
+  updated_at?: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+  version: number;
+  request?: Record<string, JSONValue>;
+  selected_trial_id?: string | null;
+  selected_config?: Record<string, JSONValue>;
+  selected_validation_metrics?: Record<string, number>;
+  held_out_test_metrics?: Record<string, number>;
+  candidate_count?: number;
+  pareto_trial_ids?: string[];
+  search_decisions?: KriyaAutonomousSearchDecisionSummary[];
+  compute_admission?: {
+    mode?: string;
+    admitted?: boolean;
+    trainer_backend?: string;
+    device_id?: string;
+    measurement_scope?: string;
+    measurement_source?: string;
+    capacity_bytes?: number;
+    free_bytes_at_preflight?: number;
+    reservation_bytes?: number;
+    lease_ttl_seconds?: number;
+    reconciled_stale_leases?: number;
+    shared_unified_memory?: boolean;
+    stages?: Record<string, {
+      admitted?: boolean;
+      device_id?: string;
+      reservation_bytes?: number;
+      free_bytes_at_admission?: number;
+      queue_position?: number;
+      waited_ms?: number;
+    }>;
+  };
+  resource_budget?: {
+    time_budget_seconds?: number;
+    elapsed_seconds?: number;
+    measured_training_seconds?: number;
+    search_and_evaluation_overhead_seconds?: number;
+    memory_budget_bytes?: number;
+    memory_estimate?: Record<string, string | number>;
+  };
+  artifact_path?: string | null;
+  artifact_sha256?: Record<string, string>;
+  trials?: KriyaAutonomousExperimentTrialSummary[];
+  [key: string]: unknown;
+}
+
+export interface KriyaAutonomousExperimentResult {
+  experiment: KriyaAutonomousExperimentSummary;
+}
+
 export interface KriyaDatasetSplitRatios {
   train: number;
   validation: number;

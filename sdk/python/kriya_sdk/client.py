@@ -13,6 +13,8 @@ from urllib.parse import quote
 
 from .errors import KriyaAPIError, KriyaConfigurationError, KriyaNetworkError
 from .types import (
+    AutonomousExperimentResult,
+    AutonomousExperimentStartRequest,
     APIContractMetadata,
     AdapterAllocationRequest,
     AdapterAllocationResult,
@@ -741,6 +743,96 @@ class KriyaClient:
         if output_policy == "resume" and checkpoint_interval == 0:
             raise KriyaConfigurationError("Resume policy requires a non-zero checkpoint interval.")
         return self.request_json("POST", "/api/fine-tuning/jobs", json_body=payload)
+
+    @staticmethod
+    def _validate_autonomous_experiment_id(experiment_id: str) -> None:
+        if (
+            not isinstance(experiment_id, str)
+            or not 1 <= len(experiment_id) <= 64
+            or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", experiment_id) is None
+        ):
+            raise KriyaConfigurationError("Autonomous experiment ID must contain 1 to 64 safe identifier characters.")
+
+    @staticmethod
+    def _validate_workspace_relative_path(value: object, field: str) -> None:
+        if (
+            not isinstance(value, str)
+            or not value
+            or len(value) > 4096
+            or value != value.strip()
+            or value.startswith(("/", "\\"))
+            or value.startswith("~")
+            or "\\" in value
+            or "\x00" in value
+            or re.match(r"^[A-Za-z]:", value) is not None
+            or any(ord(character) < 32 or ord(character) == 127 for character in value)
+            or any(part in {"", ".", ".."} for part in value.split("/"))
+        ):
+            raise KriyaConfigurationError(f"{field} must be a safe workspace-relative path.")
+
+    def start_autonomous_experiment(
+        self, request: AutonomousExperimentStartRequest
+    ) -> AutonomousExperimentResult:
+        """Start a bounded local autonomous training experiment."""
+        if not isinstance(request, Mapping):
+            raise KriyaConfigurationError("Autonomous experiment request must be a mapping.")
+        payload = dict(request)
+        allowed = {
+            "model_path", "dataset_path", "output_dir", "objective", "time_budget_seconds",
+            "memory_budget_bytes", "max_steps", "max_trials", "sequence_length", "text_field",
+            "seed", "experiment_id",
+        }
+        if set(payload) - allowed:
+            raise KriyaConfigurationError("Autonomous experiment request contains unsupported fields.")
+        for field in ("model_path", "dataset_path"):
+            self._validate_workspace_relative_path(payload.get(field), field)
+        if payload.get("output_dir") is not None:
+            self._validate_workspace_relative_path(payload["output_dir"], "output_dir")
+        objective = payload.get("objective", "accuracy")
+        if not isinstance(objective, str) or objective not in {"accuracy", "quality", "speed", "balanced"}:
+            raise KriyaConfigurationError("objective must be accuracy, quality, speed or balanced.")
+        integer_bounds = (
+            ("time_budget_seconds", payload.get("time_budget_seconds", 3600), 15, 604800),
+            ("max_steps", payload.get("max_steps", 12), 1, 1000),
+            ("max_trials", payload.get("max_trials", 6), 2, 12),
+            ("sequence_length", payload.get("sequence_length", 128), 32, 2048),
+            ("seed", payload.get("seed", 1729), 0, 2**31 - 1),
+        )
+        for field, value, minimum, maximum in integer_bounds:
+            if type(value) is not int or not minimum <= value <= maximum:
+                raise KriyaConfigurationError(f"{field} must be an integer between {minimum} and {maximum}.")
+        memory_budget = payload.get("memory_budget_bytes")
+        if memory_budget is not None and (
+            type(memory_budget) is not int or not 256 * 1024 * 1024 <= memory_budget <= MAX_SIGNED_64
+        ):
+            raise KriyaConfigurationError("memory_budget_bytes must be an integer of at least 256 MiB within signed 64-bit bytes.")
+        text_field = payload.get("text_field", "text")
+        if not isinstance(text_field, str) or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,63}", text_field) is None:
+            raise KriyaConfigurationError("text_field must be a valid JSON field name of at most 64 characters.")
+        if payload.get("experiment_id") is not None:
+            self._validate_autonomous_experiment_id(payload["experiment_id"])
+        return self.request_json("POST", "/api/autonomous-experiments", json_body=payload)
+
+    def autonomous_experiment(self, experiment_id: str) -> AutonomousExperimentResult:
+        """Read one safe workspace-local autonomous experiment summary."""
+        self._validate_autonomous_experiment_id(experiment_id)
+        return self.request_json(
+            "GET", f"/api/autonomous-experiments/{quote(experiment_id, safe='')}"
+        )
+
+    def resume_autonomous_experiment(self, experiment_id: str) -> AutonomousExperimentResult:
+        """Resume a paused autonomous experiment after server-side validation."""
+        self._validate_autonomous_experiment_id(experiment_id)
+        return self.request_json(
+            "POST", f"/api/autonomous-experiments/{quote(experiment_id, safe='')}/resume"
+        )
+
+    def cancel_autonomous_experiment(self, experiment_id: str) -> AutonomousExperimentResult:
+        """Pause a running autonomous experiment at a safe trial boundary."""
+        self._validate_autonomous_experiment_id(experiment_id)
+        return self.request_json(
+            "POST", f"/api/autonomous-experiments/{quote(experiment_id, safe='')}/cancel"
+        )
 
 
     @staticmethod

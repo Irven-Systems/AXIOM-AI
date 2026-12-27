@@ -1219,7 +1219,7 @@ def prediction_job_resume_issues(
         )),
         ("prediction resume MCP permission", permissions, (
             '"kriya_prediction_job_resume"',
-            '"kriya_prediction_job_resume"}',
+            '"kriya_prediction_job_resume", "kriya_autonomous_experiment_start"',
         )),
         ("prediction resume TypeScript client", client, (
             "resumeKriyaPredictionJob:",

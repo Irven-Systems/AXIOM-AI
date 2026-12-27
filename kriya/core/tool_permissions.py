@@ -40,6 +40,18 @@ TOOL_DESCRIPTIONS = {
     "kriya_training_job_cancel": (
         "Request cooperative cancellation before adapter finalization for a local LoRA job."
     ),
+    "kriya_autonomous_experiment_start": (
+        "Start a bounded local autonomous training experiment from workspace model and JSONL paths; consumes local compute and writes experiment state and a selected adapter."
+    ),
+    "kriya_autonomous_experiment_status": (
+        "Read one workspace-scoped autonomous experiment's bounded progress, candidate metrics, and safe workspace-relative artifact summary."
+    ),
+    "kriya_autonomous_experiment_cancel": (
+        "Request a workspace-scoped pause for one local autonomous experiment without exposing records from other workspaces."
+    ),
+    "kriya_autonomous_experiment_resume": (
+        "Resume one persisted workspace-scoped autonomous experiment; consumes local compute and writes its original experiment artifacts."
+    ),
     "kriya_engine_preflight": (
         "Check local native model/adapter compatibility and advisory memory estimates without loading model weights or running inference."
     ),
@@ -113,9 +125,9 @@ TOOL_DESCRIPTIONS = {
 }
 TOOL_SCOPES: dict[str, tuple[str, ...]] = {
     name: (("network",) if name == "kriya_supercompress" else ())
-    + (("execution",) if name in {"kriya_training_job_start", "kriya_engine_generate", "kriya_prediction_job_start", "kriya_prediction_job_resume"} else ())
-    + (("write",) if name in {"kriya_workflow_save", "kriya_training_job_start", "kriya_prediction_job_start", "kriya_prediction_job_resume", "kriya_dataset_clean", "kriya_dataset_tokenize", "kriya_evaluation_run"} else ())
-    + (("read",) if name not in {"kriya_workflow_save", "kriya_training_job_cancel", "kriya_prediction_job_cancel"} else ())
+    + (("execution",) if name in {"kriya_training_job_start", "kriya_engine_generate", "kriya_prediction_job_start", "kriya_prediction_job_resume", "kriya_autonomous_experiment_start", "kriya_autonomous_experiment_resume"} else ())
+    + (("write",) if name in {"kriya_workflow_save", "kriya_training_job_start", "kriya_prediction_job_start", "kriya_prediction_job_resume", "kriya_dataset_clean", "kriya_dataset_tokenize", "kriya_evaluation_run", "kriya_autonomous_experiment_start", "kriya_autonomous_experiment_resume", "kriya_autonomous_experiment_cancel"} else ())
+    + (("read",) if name not in {"kriya_workflow_save", "kriya_training_job_cancel", "kriya_prediction_job_cancel", "kriya_autonomous_experiment_cancel"} else ())
     for name in TOOL_DESCRIPTIONS
 }
 _PROFILE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,48}$")

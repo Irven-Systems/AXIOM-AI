@@ -190,3 +190,35 @@ paths. It disables tokenizer network access and remote code, writes token IDs
 with row metadata, and does not start training. `pairedScores()` requires
 matching row IDs and returns aggregate statistics; `rankMeasuredTrials()` only
 uses the measurements supplied in its request.
+
+## Autonomous training experiments
+
+Autonomous experiments explicitly start local model work. Use workspace-relative
+model, dataset, and output paths. The server enforces the time, memory, trial,
+step, and sequence limits and returns filtered candidate summaries without raw
+dataset rows or worker reports.
+
+```ts
+const started = await kriya.startAutonomousExperiment({
+  model_path: "models/my-causal-model",
+  dataset_path: "data/train.jsonl",
+  output_dir: "outputs/kriya-auto/run-1",
+  objective: "balanced",
+  time_budget_seconds: 3600,
+  memory_budget_bytes: 12 * 1024 ** 3,
+  max_trials: 6,
+  max_steps: 12,
+  sequence_length: 128,
+  text_field: "text",
+  seed: 1729,
+});
+const experimentId = started.experiment.id;
+console.log((await kriya.autonomousExperiment(experimentId)).experiment.status);
+
+// Pause at a safe trial boundary, then resume from durable state.
+// await kriya.cancelAutonomousExperiment(experimentId);
+// await kriya.resumeAutonomousExperiment(experimentId);
+```
+
+The client does not poll in the background; call `autonomousExperiment()` when
+you want a fresh status.

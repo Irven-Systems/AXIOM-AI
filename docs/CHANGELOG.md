@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — autonomous local training
+
+- Added `kriya train auto` and shared HTTP, MCP, Python SDK, TypeScript SDK,
+  and Control Center operations for starting, inspecting, pausing, and resuming
+  one durable local experiment through the same orchestration engine.
+- Added persistent experiment/trial state, leakage-aware split artifacts,
+  worker checkpoint lineage, measured validation and memory observations,
+  bounded time and memory budgets, adapter export hashes, and reload checks.
+- Connected training and evaluation to a durable per-workspace SQLite compute
+  lease scheduler. Lease loss cooperatively stops active work; capacity and
+  measured memory remain explicitly separated from heuristic estimates.
+- Added an executable benchmark harness for local PEFT and Kriya trials. It
+  records unsupported backends and unrun ablations instead of fabricating
+  results; comparative benchmark matrices remain operator-run.
+- The synthetic local end-to-end test exercises candidate workers, measured
+  selection, durable admission, persisted experiment reuse, held-out evaluation,
+  export, and adapter reload. Physical CUDA/ROCm verification is still pending.
+- Safe workspace file opens now reuse bounded directory-entry indexes keyed by
+  pinned directory identity and change times; a changed directory is rescanned,
+  and every file is still opened without following symlinks and checked against
+  the enumerated entry. Plugin manifest writes also serialize threads per
+  workspace before taking the inter-process lock.
+
 ## Unreleased — bounded training and dataset intelligence
 
 - Added local tokenized-JSONL preparation with injected/local-only tokenizers,

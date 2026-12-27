@@ -12,8 +12,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
+from fastapi import HTTPException
 from mcp.server import MCPServer
+from pydantic import ValidationError
 
+from kriya.api.autonomous_training import (
+    AutonomousExperimentCreateRequest,
+    safe_experiment_summary,
+    validate_request_paths,
+)
+from kriya.core import autonomous_training as autonomous_core
 from kriya.api.intelligence import (
     AdapterAllocationRequest,
     PairedScoresRequest,
@@ -4446,7 +4454,13 @@ def kriya_training_job_start(
             **_training_job_scope(),
             "job_created": True,
             "job_record_written_locally": True,
-            "adapter_written": created.get("status") == "completed",
+            "adapter_written": (
+                created.get("status") == "completed"
+                and (
+                    not isinstance(created.get("result"), dict)
+                    or created["result"].get("adapter_finalized", True) is True
+                )
+            ),
             "network_accessed": False,
             "model_downloaded": False,
             "remote_code_executed": False,
@@ -4596,6 +4610,158 @@ def kriya_training_job_cancel(job_id: str) -> dict:
         "scope": _training_job_scope(),
         "cancellation_accepted": status in {"queued", "running", "cancelling"},
         "note": note,
+    }
+
+
+def _autonomous_experiment_scope(operation: str) -> dict[str, Any]:
+    return {
+        "operation": operation,
+        "workspace_scoped": True,
+        "network_accessed": False,
+        "dataset_values_returned": False,
+        "raw_report_returned": False,
+        "absolute_paths_returned": False,
+    }
+
+
+def _autonomous_experiment_request(
+    *,
+    model_path: str,
+    dataset_path: str,
+    output_dir: str | None,
+    objective: Literal["accuracy", "quality", "speed", "balanced"],
+    time_budget_seconds: int,
+    memory_budget_bytes: int | None,
+    max_steps: int,
+    max_trials: int,
+    sequence_length: int,
+    text_field: str,
+    seed: int,
+    experiment_id: str | None,
+) -> AutonomousExperimentCreateRequest:
+    try:
+        return AutonomousExperimentCreateRequest(
+            model_path=model_path,
+            dataset_path=dataset_path,
+            output_dir=output_dir,
+            objective=objective,
+            time_budget_seconds=time_budget_seconds,
+            memory_budget_bytes=memory_budget_bytes,
+            max_steps=max_steps,
+            max_trials=max_trials,
+            sequence_length=sequence_length,
+            text_field=text_field,
+            seed=seed,
+            experiment_id=experiment_id,
+        )
+    except ValidationError:
+        raise ValueError("Autonomous experiment arguments are invalid or outside supported bounds.") from None
+
+
+@mcp.tool()
+def kriya_autonomous_experiment_start(
+    model_path: str,
+    dataset_path: str,
+    output_dir: str | None = None,
+    objective: Literal["accuracy", "quality", "speed", "balanced"] = "accuracy",
+    time_budget_seconds: int = 3600,
+    memory_budget_bytes: int | None = None,
+    max_steps: int = 12,
+    max_trials: int = 6,
+    sequence_length: int = 128,
+    text_field: str = "text",
+    seed: int = 1729,
+    experiment_id: str | None = None,
+) -> dict[str, Any]:
+    """Start one bounded local autonomous training experiment in this workspace."""
+    ToolPermissionStore().require("kriya_autonomous_experiment_start", arguments=locals())
+    request = _autonomous_experiment_request(
+        model_path=model_path,
+        dataset_path=dataset_path,
+        output_dir=output_dir,
+        objective=objective,
+        time_budget_seconds=time_budget_seconds,
+        memory_budget_bytes=memory_budget_bytes,
+        max_steps=max_steps,
+        max_trials=max_trials,
+        sequence_length=sequence_length,
+        text_field=text_field,
+        seed=seed,
+        experiment_id=experiment_id,
+    )
+    root = _mcp_workspace_root()
+    try:
+        validate_request_paths(request, root)
+        record = autonomous_core.start_autonomous_experiment(request.to_core_request(), workspace_root=root)
+    except HTTPException:
+        return {"error": "workspace_paths_invalid", "scope": _autonomous_experiment_scope("start")}
+    except autonomous_core.AutonomousTrainingError:
+        return {"error": "experiment_start_unavailable", "scope": _autonomous_experiment_scope("start")}
+    except (OSError, RuntimeError, ValueError):
+        return {"error": "experiment_start_unavailable", "scope": _autonomous_experiment_scope("start")}
+    summary = safe_experiment_summary(record, root)
+    if summary is None:
+        return {"error": "experiment_state_unavailable", "scope": _autonomous_experiment_scope("start")}
+    return {"experiment": summary, "scope": _autonomous_experiment_scope("start")}
+
+
+@mcp.tool()
+def kriya_autonomous_experiment_status(experiment_id: str) -> dict[str, Any]:
+    """Read one bounded autonomous experiment summary from the active workspace."""
+    ToolPermissionStore().require("kriya_autonomous_experiment_status", arguments=locals())
+    if not isinstance(experiment_id, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", experiment_id) is None:
+        return {"experiment": None, "not_found": True, "scope": _autonomous_experiment_scope("status")}
+    root = _mcp_workspace_root()
+    try:
+        record = autonomous_core.get_autonomous_experiment(experiment_id, workspace_root=root)
+    except (autonomous_core.AutonomousTrainingError, OSError, RuntimeError, ValueError):
+        return {"experiment": None, "state_unavailable": True, "scope": _autonomous_experiment_scope("status")}
+    summary = safe_experiment_summary(record, root)
+    return {
+        "experiment": summary,
+        "not_found": summary is None,
+        "scope": _autonomous_experiment_scope("status"),
+    }
+
+
+@mcp.tool()
+def kriya_autonomous_experiment_cancel(experiment_id: str) -> dict[str, Any]:
+    """Pause one autonomous experiment only within the active workspace."""
+    ToolPermissionStore().require("kriya_autonomous_experiment_cancel", arguments=locals())
+    if not isinstance(experiment_id, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", experiment_id) is None:
+        return {"experiment": None, "not_found": True, "scope": _autonomous_experiment_scope("cancel")}
+    root = _mcp_workspace_root()
+    try:
+        record = autonomous_core.cancel_autonomous_experiment(experiment_id, workspace_root=root)
+    except (autonomous_core.AutonomousTrainingError, OSError, RuntimeError, ValueError, KeyError):
+        return {"experiment": None, "state_unavailable": True, "scope": _autonomous_experiment_scope("cancel")}
+    summary = safe_experiment_summary(record, root)
+    return {
+        "experiment": summary,
+        "not_found": summary is None,
+        "pause_requested": summary is not None and summary.get("pause_requested") is True,
+        "scope": _autonomous_experiment_scope("cancel"),
+    }
+
+
+@mcp.tool()
+def kriya_autonomous_experiment_resume(experiment_id: str) -> dict[str, Any]:
+    """Resume one persisted autonomous experiment only within the active workspace."""
+    ToolPermissionStore().require("kriya_autonomous_experiment_resume", arguments=locals())
+    if not isinstance(experiment_id, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", experiment_id) is None:
+        return {"experiment": None, "not_found": True, "scope": _autonomous_experiment_scope("resume")}
+    root = _mcp_workspace_root()
+    try:
+        record = autonomous_core.resume_autonomous_experiment(experiment_id, workspace_root=root)
+    except KeyError:
+        return {"experiment": None, "not_found": True, "scope": _autonomous_experiment_scope("resume")}
+    except (autonomous_core.AutonomousTrainingError, OSError, RuntimeError, ValueError):
+        return {"experiment": None, "resume_unavailable": True, "scope": _autonomous_experiment_scope("resume")}
+    summary = safe_experiment_summary(record, root)
+    return {
+        "experiment": summary,
+        "not_found": summary is None,
+        "scope": _autonomous_experiment_scope("resume"),
     }
 
 

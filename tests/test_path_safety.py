@@ -194,6 +194,51 @@ def test_open_regular_file_uses_only_enumerated_names_for_descriptor_opens(tmp_p
     )
 
 
+def test_descriptor_entry_index_is_reused_and_invalidated_when_directory_changes(tmp_path, monkeypatch):
+    import os
+
+    if os.name != "posix" or not getattr(os, "O_DIRECTORY", 0) or not getattr(os, "O_NOFOLLOW", 0):
+        pytest.skip("POSIX descriptor-relative open is unavailable")
+    import kriya.path_safety as path_safety
+
+    directory = tmp_path / "workspace" / "data"
+    directory.mkdir(parents=True)
+    first = directory / "first.jsonl"
+    second = directory / "second.jsonl"
+    third = directory / "third.jsonl"
+    first.write_text("first", encoding="utf-8")
+    second.write_text("second", encoding="utf-8")
+
+    real_scandir = os.scandir
+    directory_stat = directory.stat()
+    directory_identity = (directory_stat.st_dev, directory_stat.st_ino)
+    scans = 0
+
+    def count_scandir(target):
+        nonlocal scans
+        if isinstance(target, int):
+            info = os.fstat(target)
+            if (info.st_dev, info.st_ino) == directory_identity:
+                scans += 1
+        return real_scandir(target)
+
+    monkeypatch.setattr(path_safety.os, "scandir", count_scandir)
+    monkeypatch.setattr(path_safety.os, "supports_fd", frozenset((*os.supports_fd, count_scandir)))
+    with path_safety._DIRECTORY_ENTRY_CACHE_LOCK:
+        path_safety._DIRECTORY_ENTRY_CACHE.clear()
+        path_safety._DIRECTORY_ENTRY_CACHE_ENTRY_COUNT = 0
+    with open_regular_file(first) as stream:
+        assert stream.read() == b"first"
+    with open_regular_file(second) as stream:
+        assert stream.read() == b"second"
+    assert scans == 1
+
+    third.write_text("third", encoding="utf-8")
+    with open_regular_file(third) as stream:
+        assert stream.read() == b"third"
+    assert scans == 2
+
+
 
 def test_open_regular_file_portable_walk_starts_at_fixed_posix_root(tmp_path, monkeypatch):
     import os

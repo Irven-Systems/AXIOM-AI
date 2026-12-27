@@ -11,11 +11,23 @@ from kriya.core import fine_tuning
 
 
 class FakeTensor:
+    def __init__(self, sequence_length=1):
+        self.sequence_length = sequence_length
+
+    def detach(self):
+        return self
+
+    def sum(self):
+        return self
+
+    def all(self):
+        return self
+
     def to(self, _device):
         return self
 
     def clone(self):
-        return FakeTensor()
+        return FakeTensor(self.sequence_length)
 
     def __eq__(self, _other):
         return FakeTensor()
@@ -37,6 +49,9 @@ class FakeTensor:
 
 
 class FakeLoss:
+    def __init__(self, parameter):
+        self.parameter = parameter
+
     def detach(self):
         return self
 
@@ -44,11 +59,17 @@ class FakeLoss:
         return 0.25
 
     def backward(self):
-        return None
+        self.parameter.grad = FakeTensor()
 
 
 class FakeParameter:
     requires_grad = True
+
+    def __init__(self):
+        self.grad = None
+
+    def detach(self):
+        return FakeTensor()
 
     @staticmethod
     def numel():
@@ -63,6 +84,7 @@ class FakeModel:
     def __init__(self):
         self.config = SimpleNamespace(use_cache=True)
         self.parameter = FakeParameter()
+        self.oom_once = False
 
     def named_modules(self):
         return [("model.q_proj", FakeLinear())]
@@ -76,8 +98,12 @@ class FakeModel:
     def train(self):
         return None
 
-    def __call__(self, **_kwargs):
-        return SimpleNamespace(loss=FakeLoss())
+    def __call__(self, **kwargs):
+        input_ids = kwargs.get("input_ids")
+        if self.oom_once and getattr(input_ids, "sequence_length", 0) > 32:
+            self.oom_once = False
+            raise RuntimeError("CUDA out of memory")
+        return SimpleNamespace(loss=FakeLoss(self.parameter))
 
     def save_pretrained(self, destination, *, safe_serialization):
         assert safe_serialization is True
@@ -91,8 +117,12 @@ class FakeTokenizer:
     eos_token_id = 1
     pad_token = None
 
-    def __call__(self, *_args, **_kwargs):
-        return {"input_ids": FakeTensor(), "attention_mask": FakeTensor()}
+    def __call__(self, *_args, **kwargs):
+        sequence_length = kwargs.get("max_length", 1)
+        return {
+            "input_ids": FakeTensor(sequence_length),
+            "attention_mask": FakeTensor(sequence_length),
+        }
 
     def save_pretrained(self, destination):
         (Path(destination) / "tokenizer.json").write_text("{}", encoding="utf-8")
@@ -145,7 +175,7 @@ class FakeTorch(ModuleType):
         super().__init__("torch")
         self.nn = SimpleNamespace(
             Linear=FakeLinear,
-            utils=SimpleNamespace(clip_grad_norm_=lambda *_args, **_kwargs: None),
+            utils=SimpleNamespace(clip_grad_norm_=lambda *_args, **_kwargs: FakeTensor()),
         )
         self.optim = SimpleNamespace(AdamW=FakeOptimizer)
         self.backends = SimpleNamespace(mps=SimpleNamespace(is_available=lambda: False))
@@ -161,6 +191,10 @@ class FakeTorch(ModuleType):
 
     @staticmethod
     def ones_like(_tensor):
+        return FakeTensor()
+
+    @staticmethod
+    def isfinite(_tensor):
         return FakeTensor()
 
     @staticmethod
@@ -382,6 +416,63 @@ def test_adaptive_resume_rejects_changed_policy_settings(tmp_path, monkeypatch):
         fine_tuning.validate_config(
             {**config, "output_policy": "resume", "learning_rate_factor": 0.25}
         )
+
+
+def test_adaptive_recovery_retries_oom_with_shorter_sequence_and_persists_it(tmp_path, monkeypatch):
+    _install_training_stubs(monkeypatch)
+    original_from_pretrained = FakeAutoModel.from_pretrained
+
+    def model_that_ooms_once(model_path, *, local_files_only, trust_remote_code):
+        model = original_from_pretrained(
+            model_path,
+            local_files_only=local_files_only,
+            trust_remote_code=trust_remote_code,
+        )
+        model.oom_once = True
+        return model
+
+    monkeypatch.setattr(FakeAutoModel, "from_pretrained", staticmethod(model_that_ooms_once))
+    model_dir = tmp_path / "base"
+    model_dir.mkdir()
+    (model_dir / "config.json").write_text('{"model_type":"llama"}', encoding="utf-8")
+    dataset = tmp_path / "train.jsonl"
+    dataset.write_text('{"text":"hello"}\n', encoding="utf-8")
+    config = {
+        "model_path": str(model_dir),
+        "dataset_path": str(dataset),
+        "output_dir": str(tmp_path / "adapter"),
+        "text_field": "text",
+        "max_steps": 1,
+        "sequence_length": 64,
+        "learning_rate": 0.0001,
+        "lora_rank": 4,
+        "rank_pattern": {"model.q_proj": 2},
+        "checkpoint_interval": 1,
+        "defer_adapter_export": True,
+        "adaptive_recovery": True,
+        "output_policy": "new",
+    }
+
+    result = fine_tuning._run_transformers(
+        fine_tuning.validate_config(config), lambda *_args: None
+    )
+
+    assert result["requested_sequence_length"] == 64
+    assert result["effective_sequence_length"] == 32
+    assert result["sequence_reductions"] == 1
+    assert result["adaptive_recovery"] is True
+    assert result["rank_pattern"] == {"model.q_proj": 2}
+
+    resumed_config = fine_tuning.validate_config({
+        **config,
+        "max_steps": 2,
+        "defer_adapter_export": False,
+        "output_policy": "resume",
+    })
+    resumed = fine_tuning._run_transformers(resumed_config, lambda *_args: None)
+    assert resumed["resumed_from_step"] == 1
+    assert resumed["effective_sequence_length"] == 32
+    assert resumed["sequence_reductions"] == 1
 
 
 def test_workspace_output_guard_accepts_only_checkpoint_folder_for_resume(tmp_path):

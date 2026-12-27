@@ -65,6 +65,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(200, {"schema_version": 1, "jobs": [{"id": "a" * 32, "status": "interrupted", "resumable": True}], "limit": 20})
         elif parsed.path == f"/api/prediction-jobs/{'a' * 32}":
             self._send(200, {"schema_version": 1, "job": {"id": "a" * 32, "status": "interrupted", "resumable": True}})
+        elif parsed.path == f"/api/autonomous-experiments/{'e' * 32}":
+            self._send(200, {"experiment": {"id": "e" * 32, "status": "running", "version": 2, "candidate_count": 2, "trials": []}})
         elif parsed.path == "/api/workspaces/ws-1/backup":
             self._send_raw(200, b"PK\x03\x04backup", "application/zip")
         elif parsed.path == "/api/redirect":
@@ -118,6 +120,21 @@ class _Handler(BaseHTTPRequestHandler):
                 "loss": None,
                 "error": None,
             })
+            return
+        if parsed.path == "/api/autonomous-experiments":
+            request = json.loads(body)
+            self._send(202, {"experiment": {
+                "id": request.get("experiment_id", "e" * 32),
+                "status": "running",
+                "version": 1,
+                "request": {key: value for key, value in request.items() if key != "experiment_id"},
+                "candidate_count": 0,
+                "pareto_trial_ids": [],
+                "trials": [],
+            }})
+            return
+        if parsed.path in {f"/api/autonomous-experiments/{'e' * 32}/resume", f"/api/autonomous-experiments/{'e' * 32}/cancel"}:
+            self._send(202, {"experiment": {"id": "e" * 32, "status": "paused", "version": 3, "candidate_count": 2, "trials": []}})
             return
         if parsed.path == "/api/intelligence/dataset/splits":
             self._send(200, {"schema_version": 1, "manifest": {"row_count": 10, "manifest_sha256": "a" * 64}, "scope": {"files_written": False}})
@@ -275,6 +292,8 @@ def test_python_sdk_exposes_typed_intelligence_methods(api_server):
     assert allocation["plan"]["selected_rank"] == 8
     assert paired["comparison"]["effect"]["direction"] == "improved"
     assert ranking["scope"]["new_benchmark_runs"] == 0
+    assert json.loads(_Handler.requests[1]["body"])["output_path"] == "data/train-tokens.jsonl"
+    assert json.loads(_Handler.requests[4]["body"])["max_evaluations"] == 64
     assert [record["path"] for record in _Handler.requests] == [
         "/api/intelligence/dataset/splits",
         "/api/intelligence/dataset/tokenize",
@@ -282,8 +301,64 @@ def test_python_sdk_exposes_typed_intelligence_methods(api_server):
         "/api/intelligence/evaluation/paired-scores",
         "/api/intelligence/optimizer/rank-measured-trials",
     ]
-    assert json.loads(_Handler.requests[1]["body"])["output_path"] == "data/train-tokens.jsonl"
-    assert json.loads(_Handler.requests[4]["body"])["max_evaluations"] == 64
+
+
+def test_python_sdk_exposes_safe_autonomous_experiment_lifecycle(api_server):
+    request = {
+        "model_path": "models/tiny-gpt2",
+        "dataset_path": "data/train.jsonl",
+        "output_dir": "outputs/auto-run",
+        "objective": "quality",
+        "time_budget_seconds": 1800,
+        "memory_budget_bytes": 2 * 1024**3,
+        "max_steps": 8,
+        "max_trials": 4,
+        "sequence_length": 128,
+        "text_field": "content",
+        "seed": 123,
+        "experiment_id": "e" * 32,
+    }
+    with KriyaClient(api_server) as client:
+        started = client.start_autonomous_experiment(request)
+        status = client.autonomous_experiment("e" * 32)
+        paused = client.cancel_autonomous_experiment("e" * 32)
+        resumed = client.resume_autonomous_experiment("e" * 32)
+
+    assert started["experiment"]["id"] == "e" * 32
+    assert status["experiment"]["status"] == "running"
+    assert paused["experiment"]["status"] == "paused"
+    assert resumed["experiment"]["version"] == 3
+    records = _Handler.requests
+    assert [record["path"] for record in records] == [
+        "/api/autonomous-experiments",
+        f"/api/autonomous-experiments/{'e' * 32}",
+        f"/api/autonomous-experiments/{'e' * 32}/cancel",
+        f"/api/autonomous-experiments/{'e' * 32}/resume",
+    ]
+    assert json.loads(records[0]["body"]) == request
+
+
+def test_python_sdk_rejects_unsafe_autonomous_paths_budgets_and_ids(api_server):
+    base = {"model_path": "models/tiny", "dataset_path": "data/train.jsonl"}
+    with KriyaClient(api_server) as client:
+        for update in (
+            {"model_path": "/tmp/model"},
+            {"model_path": "~/model"},
+            {"model_path": "C:/model"},
+            {"model_path": " models/base"},
+            {"dataset_path": "data/../secret.jsonl"},
+            {"output_dir": "outputs//bad"},
+            {"max_trials": 1},
+            {"memory_budget_bytes": 1024},
+        ):
+            with pytest.raises(KriyaConfigurationError):
+                client.start_autonomous_experiment({**base, **update})
+        with pytest.raises(KriyaConfigurationError):
+            client.autonomous_experiment("bad/id")
+        with pytest.raises(KriyaConfigurationError):
+            client.autonomous_experiment("a" * 65)
+        with pytest.raises(KriyaConfigurationError):
+            client.autonomous_experiment("bad:id")
 
 
 def test_python_sdk_validates_intelligence_request_bounds():

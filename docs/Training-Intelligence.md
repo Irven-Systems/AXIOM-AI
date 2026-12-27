@@ -8,6 +8,35 @@ prove. Dataset and adapter recommendations do not start training.
 The Python APIs, CLI, HTTP API, Control Center, and MCP surfaces are described
 in the matching sections below and in the API and SDK references.
 
+## Autonomous local training engine
+
+`kriya train auto` is the execution path that connects local model inspection,
+dataset preparation, candidate training, validation, persistent experiment
+state, resource admission, export, and adapter reload verification. Its CLI,
+HTTP, MCP, Python SDK, TypeScript SDK, and Control Center entrypoints call the
+same engine. Unlike the planning and analysis helpers below, this command
+starts local training workers.
+
+The engine accepts a local Transformers model directory, JSONL dataset, model
+and dataset workspace paths, objective, seed, and time/memory budgets. It
+materializes train/validation/test splits into a workspace-local manifest,
+verifies their fingerprints, and passes the training split directly to the
+Transformers + PEFT LoRA worker. Validation drives candidate decisions; held-out
+test data is evaluated after selection. The SQLite store records measured
+worker throughput and memory, trial checkpoints, decisions, budget, and export
+hashes. Durable compute leases coordinate KRIYA processes in the same
+workspace. See [Local fine-tuning](Local-Fine-Tuning.md) and the
+[autonomous engine contract](execution/kriya-autonomous-engine-contract.md).
+
+The executable path is local and currently supports Transformers + PEFT LoRA.
+QLoRA, Unsloth, and AdaLoRA are not represented as working backend choices.
+Length-aware and packed dataset utilities remain preprocessing operations; the
+trainer does not yet consume segment-aware packed token IDs or apply curriculum
+or validation-driven sample reweighting. The gradient sensitivity allocator
+and nonuniform rank pattern remain separate from the autonomous candidate plan
+until an integrated probe has safe memory accounting. CUDA/ROCm hardware
+verification and comparative benchmark matrices remain pending.
+
 ## Tokenized dataset preparation
 
 `kriya.datasets.preparation.prepare_tokenized_jsonl` reads an already-open
@@ -115,7 +144,9 @@ not include row, label, or group values. Verify its digest with
 `verify_preparation_manifest(split)` before relying on a copied manifest. The
 helper does not persist the manifest or materialize train/validation/test
 files; the caller must keep it with the corresponding source snapshot and
-handle any file writes atomically.
+handle any file writes atomically. The autonomous training engine uses the
+separate `materialize_jsonl_splits` API to atomically publish its own durable
+split artifacts and verifies them before training and recovery.
 
 ## LoRA adapter allocation estimates
 
@@ -158,7 +189,9 @@ budget, the status is `insufficient_budget`.
 `kriya.optimizer.search_configurations` deduplicates and orders a finite list
 of scalar configurations, calls an injected evaluator within the configured
 trial/time budgets, applies measured constraints, and ranks feasible results.
-It does not launch a trainer or benchmark by itself.
+It does not launch a trainer or benchmark by itself. The autonomous training
+engine separately launches local workers and persists their measurements; the
+general optimizer utility remains useful to callers with their own evaluators.
 
 ```python
 import threading

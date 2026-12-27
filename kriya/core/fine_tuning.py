@@ -18,6 +18,7 @@ import random
 import re
 import stat
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -25,6 +26,11 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, BinaryIO, Callable
+
+try:
+    import resource as _resource
+except ImportError:  # Windows has no resource module.
+    _resource = None
 
 from kriya.core.resource_ids import new_resource_id
 from kriya.core.compute_scheduler import ComputeScheduler, MemoryReservation
@@ -75,6 +81,7 @@ _MAX_STEPS = 1_000
 _MAX_CHECKPOINT_INTERVAL = 1_000
 _MAX_LOSS_SAMPLES = 64
 _MAX_SEQUENCE_LENGTH = 2_048
+_MAX_ADAPTIVE_SEQUENCE_REDUCTIONS = 4
 _MAX_LR_PATIENCE = 100
 _MIN_LR_FACTOR = 0.1
 _MAX_LR_FACTOR = 0.9
@@ -93,6 +100,60 @@ def _is_finite_number(value: object) -> bool:
         return math.isfinite(float(value))
     except (OverflowError, TypeError, ValueError):
         return False
+
+
+def _is_out_of_memory_error(exc: BaseException) -> bool:
+    """Recognize common local accelerator OOM signals without matching generic failures."""
+    if type(exc).__name__ == "OutOfMemoryError":
+        return True
+    message = str(exc).lower()
+    return any(
+        marker in message
+        for marker in (
+            "out of memory",
+            "mps backend out of memory",
+            "cannot allocate memory",
+        )
+    )
+
+
+def _assert_finite_tensors(torch: Any, tensors: list[Any], *, label: str) -> None:
+    for tensor in tensors:
+        try:
+            finite = bool(torch.isfinite(tensor.detach()).all().item())
+        except Exception:
+            finite = False
+        if not finite:
+            raise FineTuningError(f"Training produced non-finite {label}; the update was stopped.")
+
+
+def _clip_and_validate_gradients(torch: Any, trainable_parameters: list[Any]) -> Any:
+    gradients = [parameter.grad for parameter in trainable_parameters if parameter.grad is not None]
+    if not gradients:
+        raise FineTuningError("Training produced no gradients for the LoRA adapter; the update was stopped.")
+    gradient_norm = torch.nn.utils.clip_grad_norm_(trainable_parameters, max_norm=1.0)
+    _assert_finite_tensors(torch, [gradient_norm], label="gradient norm")
+    _assert_finite_tensors(torch, gradients, label="gradients")
+    return gradient_norm
+
+
+def _validated_rank_pattern(value: object) -> dict[str, int] | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict) or not 1 <= len(value) <= 128:
+        raise ValueError("LoRA rank pattern must map 1–128 exact module names to ranks.")
+    result: dict[str, int] = {}
+    for name, rank in value.items():
+        if (
+            not isinstance(name, str)
+            or not re.fullmatch(r"[A-Za-z0-9_.-]{1,256}", name)
+            or name in result
+        ):
+            raise ValueError("LoRA rank-pattern keys must be safe exact module names.")
+        if isinstance(rank, bool) or not isinstance(rank, int) or not 1 <= rank <= 64:
+            raise ValueError("LoRA rank-pattern values must be integers from 1 through 64.")
+        result[name] = rank
+    return dict(sorted(result.items()))
 
 
 class LossPlateauController:
@@ -299,6 +360,55 @@ def training_loss_trace_summary(job: dict[str, Any]) -> dict[str, Any]:
 
 def _clip(exc: BaseException, limit: int) -> str:
     return str(exc).replace("\r", " ").replace("\n", " ").strip()[:limit]
+
+
+def _training_memory_measurement(torch: Any, device: Any) -> dict[str, Any]:
+    """Return backend counters with explicit sources and unavailable values."""
+    result: dict[str, Any] = {
+        "kind": "measured",
+        "device": str(device),
+        "peak_allocated_bytes": None,
+        "peak_reserved_bytes": None,
+        "device_used_bytes": None,
+        "source": "unavailable",
+    }
+    try:
+        if device.type == "cuda":
+            result.update(
+                peak_allocated_bytes=int(torch.cuda.max_memory_allocated(device)),
+                peak_reserved_bytes=int(torch.cuda.max_memory_reserved(device)),
+                source="torch.cuda allocator high-water marks",
+            )
+            try:
+                free_bytes, total_bytes = torch.cuda.mem_get_info(device)
+                result["device_used_bytes"] = max(0, int(total_bytes) - int(free_bytes))
+                result["device_total_bytes"] = int(total_bytes)
+                result["device_source"] = "torch.cuda.mem_get_info at training end"
+            except Exception:
+                pass
+            return result
+        if device.type == "mps":
+            mps = getattr(torch, "mps", None)
+            current = getattr(mps, "current_allocated_memory", None)
+            driver = getattr(mps, "driver_allocated_memory", None)
+            if callable(current):
+                result["allocated_bytes_at_end"] = int(current())
+            if callable(driver):
+                result["driver_allocated_bytes_at_end"] = int(driver())
+            result["source"] = "torch.mps current counters; peak unavailable"
+            return result
+        if _resource is None:
+            result["source"] = "process peak RSS unavailable on this platform"
+            return result
+        usage = _resource.getrusage(_resource.RUSAGE_SELF).ru_maxrss
+        scale = 1 if sys.platform == "darwin" else 1024
+        result["process_peak_rss_bytes"] = int(usage * scale)
+        result["source"] = "resource.getrusage process peak RSS; not device memory"
+    except Exception:
+        # Missing platform counters must not turn an otherwise valid run into a
+        # fabricated measurement or a training failure.
+        return result
+    return result
 
 
 def jobs_directory() -> Path:
@@ -548,7 +658,6 @@ def _validate_resume_metadata(
         "dataset_path": config["dataset_path"],
         "dataset_sha256": dataset_sha256,
         "text_field": config["text_field"],
-        "sequence_length": config["sequence_length"],
         "learning_rate": config["learning_rate"],
         "lora_rank": config["lora_rank"],
         "output_dir": config["output_dir"],
@@ -562,7 +671,6 @@ def _validate_resume_metadata(
                 "dataset_path": "dataset path",
                 "dataset_sha256": "dataset contents",
                 "text_field": "dataset text field",
-                "sequence_length": "sequence length",
                 "learning_rate": "learning rate",
                 "lora_rank": "LoRA rank",
                 "output_dir": "output directory",
@@ -572,6 +680,30 @@ def _validate_resume_metadata(
                 f"Resume checkpoint does not match the current {labels[key]}; "
                 "use the same inputs and training settings."
             )
+    requested_sequence_length = training.get(
+        "requested_sequence_length", training.get("sequence_length")
+    )
+    effective_sequence_length = training.get(
+        "effective_sequence_length", training.get("sequence_length")
+    )
+    recorded_adaptive_recovery = training.get("adaptive_recovery", False)
+    if (
+        requested_sequence_length != config["sequence_length"]
+        or isinstance(effective_sequence_length, bool)
+        or not isinstance(effective_sequence_length, int)
+        or not 32 <= effective_sequence_length <= config["sequence_length"]
+        or recorded_adaptive_recovery is not config["adaptive_recovery"]
+        or (not config["adaptive_recovery"] and effective_sequence_length != config["sequence_length"])
+    ):
+        raise ValueError(
+            "Resume checkpoint does not match the current sequence-length or adaptive-recovery settings; "
+            "use the same training settings."
+        )
+    if training.get("rank_pattern") != config["rank_pattern"]:
+        raise ValueError(
+            "Resume checkpoint does not match the current LoRA rank pattern; "
+            "use the same training settings."
+        )
     recorded_policy = training.get("learning_rate_policy", "constant")
     if recorded_policy != config["learning_rate_policy"]:
         raise ValueError(
@@ -652,6 +784,9 @@ def validate_config(
         "learning_rate_improvement_threshold", 0.001
     )
     checkpoint_interval = config.get("checkpoint_interval", 0)
+    defer_adapter_export = config.get("defer_adapter_export", False)
+    adaptive_recovery = config.get("adaptive_recovery", False)
+    rank_pattern = _validated_rank_pattern(config.get("rank_pattern"))
     output_policy = config.get("output_policy", "empty")
     if isinstance(max_steps, bool) or not isinstance(max_steps, int) or not 1 <= max_steps <= _MAX_STEPS:
         raise ValueError(f"Maximum training steps must be between 1 and {_MAX_STEPS}.")
@@ -698,6 +833,12 @@ def validate_config(
         or not 0 <= checkpoint_interval <= _MAX_CHECKPOINT_INTERVAL
     ):
         raise ValueError(f"Checkpoint interval must be between 0 and {_MAX_CHECKPOINT_INTERVAL} steps.")
+    if not isinstance(defer_adapter_export, bool):
+        raise ValueError("Deferred adapter export must be a boolean.")
+    if defer_adapter_export and checkpoint_interval < 1:
+        raise ValueError("Deferred adapter export requires verified checkpointing to remain enabled.")
+    if not isinstance(adaptive_recovery, bool):
+        raise ValueError("Adaptive OOM recovery must be a boolean.")
     if not isinstance(output_policy, str) or output_policy not in {"new", "empty", "resume"}:
         raise ValueError("Output policy must be 'new', 'empty', or 'resume'.")
 
@@ -746,6 +887,9 @@ def validate_config(
         ),
         "lora_rank": lora_rank,
         "checkpoint_interval": checkpoint_interval,
+        "defer_adapter_export": defer_adapter_export,
+        "adaptive_recovery": adaptive_recovery,
+        "rank_pattern": rank_pattern,
         "output_policy": output_policy,
     }
     if workspace_guard is not None:
@@ -1445,7 +1589,12 @@ def _begin_finalizing(job_id: str) -> None:
             raise FineTuningCancelledError("Local fine-tuning stopped at a safe training boundary.")
         _validate_job_transition(job.get("status"), "finalizing")
         job.update(status="finalizing", updated_at=_now())
-        job["logs"] = [*job.get("logs", []), "Training steps finished; writing the local adapter."][-80:]
+        finalizing_message = (
+            "Training steps finished; retaining the verified checkpoint for later promotion."
+            if job.get("config", {}).get("defer_adapter_export") is True
+            else "Training steps finished; writing the local adapter."
+        )
+        job["logs"] = [*job.get("logs", []), finalizing_message][-80:]
         _write_job(job)
 
 
@@ -1588,6 +1737,8 @@ def _run_transformers(
     resume_checkpoint: Path | None = None
     resume_state: dict[str, Any] | None = None
     resume_payload: dict[str, Any] | None = None
+    effective_sequence_length = config["sequence_length"]
+    sequence_reductions = 0
     base_model_fingerprint = (
         model_tree_fingerprint(Path(model_path))
         if config["checkpoint_interval"] > 0
@@ -1606,6 +1757,20 @@ def _run_transformers(
             loaded = load_checkpoint_payload(resume_checkpoint, torch)
             resume_state = loaded["state"]
             resume_payload = loaded["payload"]
+            training_metadata = resume_state.get("training", {})
+            effective_sequence_length = training_metadata.get(
+                "effective_sequence_length", training_metadata.get("sequence_length")
+            )
+            sequence_reductions = training_metadata.get("sequence_reductions", 0)
+            if (
+                isinstance(effective_sequence_length, bool)
+                or not isinstance(effective_sequence_length, int)
+                or not 32 <= effective_sequence_length <= config["sequence_length"]
+                or isinstance(sequence_reductions, bool)
+                or not isinstance(sequence_reductions, int)
+                or not 0 <= sequence_reductions <= 4
+            ):
+                raise FineTuningError("Resume checkpoint adaptive sequence-length state is invalid.")
         except ValueError as exc:
             raise FineTuningError(str(exc)) from None
 
@@ -1666,6 +1831,30 @@ def _run_transformers(
                 "No supported attention/MLP projection layers were found for LoRA. "
                 "KRIYA supports common Llama-style q_proj/k_proj/v_proj/o_proj and several other known projection layouts."
             )
+        rank_pattern = config["rank_pattern"]
+        peft_rank_pattern: dict[str, int] = {}
+        if rank_pattern:
+            available_rank_targets = {
+                module_name
+                for module_name, module in model.named_modules()
+                if module_name
+                and module_name.rsplit(".", 1)[-1] in targets
+                and (
+                    isinstance(module, torch.nn.Linear)
+                    or module.__class__.__name__ == "Conv1D"
+                )
+            }
+            missing_rank_targets = set(rank_pattern) - available_rank_targets
+            if missing_rank_targets:
+                names = ", ".join(sorted(missing_rank_targets)[:3])
+                raise FineTuningError(
+                    "LoRA rank pattern contains modules that are not selected training targets"
+                    + (f": {names}" if names else ".")
+                )
+            peft_rank_pattern = {
+                re.escape(module_name): rank
+                for module_name, rank in rank_pattern.items()
+            }
         try:
             model = get_peft_model(
                 model,
@@ -1675,6 +1864,7 @@ def _run_transformers(
                     lora_alpha=max(8, config["lora_rank"] * 2),
                     lora_dropout=0.05,
                     target_modules=targets,
+                    rank_pattern=peft_rank_pattern,
                     bias="none",
                 ),
             )
@@ -1688,6 +1878,7 @@ def _run_transformers(
     trainable_parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
     if not trainable_parameters:
         raise FineTuningError("PEFT attached no trainable LoRA parameters; training was stopped before updating weights.")
+    _assert_finite_tensors(torch, trainable_parameters, label="trainable adapter parameters")
 
     if torch.cuda.is_available():
         device = torch.device("cuda")
@@ -1799,9 +1990,16 @@ def _run_transformers(
             }
             on_resume(checkpoint_summary)
 
+    if device.type == "cuda":
+        try:
+            torch.cuda.reset_peak_memory_stats(device)
+        except Exception:
+            pass
     model.train()
     optimizer.zero_grad(set_to_none=True)
     latest_checkpoint_summary: dict[str, Any] | None = None
+    training_started = time.monotonic()
+    tokens_processed = 0
     for step in range(start_step + 1, config["max_steps"] + 1):
         if cancel_check:
             cancel_check()
@@ -1811,45 +2009,85 @@ def _run_transformers(
             position = 0
         text_index = order[position]
         position += 1
-        try:
-            encoded = tokenizer(
-                texts[text_index],
-                truncation=True,
-                max_length=config["sequence_length"],
-                padding="max_length",
-                return_tensors="pt",
-            )
-            input_ids = encoded["input_ids"].to(device)
-            attention_mask = encoded.get("attention_mask")
-            if attention_mask is None:
-                attention_mask = torch.ones_like(input_ids)
-            else:
-                attention_mask = attention_mask.to(device)
-            labels = input_ids.clone()
-            labels[attention_mask == 0] = -100
-            if not bool((labels != -100).any().item()):
-                raise FineTuningError("A training record produced no unmasked tokens after tokenization.")
-            outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
-            loss = outputs.loss
-            loss_value = float(loss.detach().item())
-            if not math.isfinite(loss_value):
-                raise FineTuningError(f"Training produced a non-finite loss at step {step}; the update was stopped.")
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(trainable_parameters, max_norm=1.0)
-            optimizer.step()
+        step_tokens = 0
+        retry_count = 0
+        while True:
+            encoded = input_ids = attention_mask = labels = outputs = loss = None
+            optimizer.zero_grad(set_to_none=True)
+            try:
+                encoded = tokenizer(
+                    texts[text_index],
+                    truncation=True,
+                    max_length=effective_sequence_length,
+                    padding="max_length",
+                    return_tensors="pt",
+                )
+                input_ids = encoded["input_ids"].to(device)
+                attention_mask = encoded.get("attention_mask")
+                if attention_mask is None:
+                    attention_mask = torch.ones_like(input_ids)
+                else:
+                    attention_mask = attention_mask.to(device)
+                step_tokens = int(attention_mask.sum().detach().item())
+                labels = input_ids.clone()
+                labels[attention_mask == 0] = -100
+                if not bool((labels != -100).any().item()):
+                    raise FineTuningError("A training record produced no unmasked tokens after tokenization.")
+                outputs = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels)
+                loss = outputs.loss
+                loss_value = float(loss.detach().item())
+                if not math.isfinite(loss_value):
+                    raise FineTuningError(f"Training produced a non-finite loss at step {step}; the update was stopped.")
+                loss.backward()
+            except FineTuningError:
+                optimizer.zero_grad(set_to_none=True)
+                raise
+            except Exception as exc:
+                optimizer.zero_grad(set_to_none=True)
+                can_reduce = (
+                    config["adaptive_recovery"]
+                    and _is_out_of_memory_error(exc)
+                    and retry_count < _MAX_ADAPTIVE_SEQUENCE_REDUCTIONS
+                    and effective_sequence_length > 32
+                )
+                if can_reduce:
+                    next_length = max(32, effective_sequence_length // 2)
+                    if next_length < effective_sequence_length:
+                        effective_sequence_length = next_length
+                        sequence_reductions += 1
+                        retry_count += 1
+                        encoded = input_ids = attention_mask = labels = outputs = loss = None
+                        try:
+                            if device.type == "cuda":
+                                torch.cuda.empty_cache()
+                            elif device.type == "mps" and hasattr(torch.mps, "empty_cache"):
+                                torch.mps.empty_cache()
+                        except Exception:
+                            pass
+                        continue
+                message = _clip(exc, 300)
+                raise FineTuningError(
+                    f"Local LoRA training failed at step {step} on {device}. Check available memory and model compatibility."
+                    + (f" Detail: {message}" if message else "")
+                ) from None
+
+            _clip_and_validate_gradients(torch, trainable_parameters)
+            try:
+                optimizer.step()
+            except Exception as exc:
+                message = _clip(exc, 300)
+                raise FineTuningError(
+                    f"Local LoRA optimizer failed at step {step} on {device}."
+                    + (f" Detail: {message}" if message else "")
+                ) from None
+            _assert_finite_tensors(torch, trainable_parameters, label="trainable adapter parameters")
             optimizer.zero_grad(set_to_none=True)
             if loss_plateau is not None:
                 loss_plateau.observe(loss_value)
                 for parameter_group in optimizer.param_groups:
                     parameter_group["lr"] = loss_plateau.current_learning_rate
-        except FineTuningError:
-            raise
-        except Exception as exc:
-            message = _clip(exc, 300)
-            raise FineTuningError(
-                f"Local LoRA training failed at step {step} on {device}. Check available memory and model compatibility."
-                + (f" Detail: {message}" if message else "")
-            ) from None
+            tokens_processed += step_tokens
+            break
 
         interval = config["checkpoint_interval"]
         if interval > 0 and (step % interval == 0 or step == config["max_steps"]):
@@ -1869,7 +2107,11 @@ def _run_transformers(
                 "dataset_path": config["dataset_path"],
                 "dataset_sha256": training_dataset_sha256,
                 "text_field": config["text_field"],
-                "sequence_length": config["sequence_length"],
+                "sequence_length": effective_sequence_length,
+                "requested_sequence_length": config["sequence_length"],
+                "effective_sequence_length": effective_sequence_length,
+                "sequence_reductions": sequence_reductions,
+                "adaptive_recovery": config["adaptive_recovery"],
                 "learning_rate": config["learning_rate"],
                 "learning_rate_policy": config["learning_rate_policy"],
                 "learning_rate_factor": config["learning_rate_factor"],
@@ -1879,6 +2121,7 @@ def _run_transformers(
                     "learning_rate_improvement_threshold"
                 ],
                 "lora_rank": config["lora_rank"],
+                "rank_pattern": config["rank_pattern"],
                 "output_dir": config["output_dir"],
                 "seed": KRIYA_TRAINING_SEED,
                 "target_modules": targets,
@@ -1909,32 +2152,56 @@ def _run_transformers(
 
         progress(step, loss_value)
 
+    training_elapsed_seconds = max(0.0, time.monotonic() - training_started)
+    memory_measurement = _training_memory_measurement(torch, device)
+    defer_export = config["defer_adapter_export"]
+    if latest_checkpoint_summary is None and resume_state is not None:
+        latest_checkpoint_summary = {
+            "enabled": True,
+            "interval": config["checkpoint_interval"],
+            "latest_step": resume_state.get("completed_steps", start_step),
+            "retained": checkpoint_count(output_dir),
+            "last_saved_at": resume_state.get("created_at"),
+            "resume_available": True,
+        }
     if begin_finalizing:
         begin_finalizing()
     elif cancel_check:
         cancel_check()
     if workspace_guard_check:
         workspace_guard_check()
-    _assert_output_ready_for_finalization(output_dir, require_checkpoint=config["output_policy"] == "resume")
-    try:
-        model.save_pretrained(str(output_dir), safe_serialization=True)
-        tokenizer.save_pretrained(str(output_dir))
-    except Exception as exc:
-        message = _clip(exc, 300)
-        raise FineTuningError("Training completed, but saving the adapter/tokenizer failed." + (f" Detail: {message}" if message else "")) from None
+    if defer_export:
+        if latest_checkpoint_summary is None:
+            raise FineTuningError("Deferred adapter export requires a complete verified checkpoint.")
+        adapter_files: list[str] = []
+    else:
+        _assert_output_ready_for_finalization(output_dir, require_checkpoint=config["output_policy"] == "resume")
+        try:
+            model.save_pretrained(str(output_dir), safe_serialization=True)
+            tokenizer.save_pretrained(str(output_dir))
+        except Exception as exc:
+            message = _clip(exc, 300)
+            raise FineTuningError("Training completed, but saving the adapter/tokenizer failed." + (f" Detail: {message}" if message else "")) from None
 
-    adapter_files = sorted(path.name for path in output_dir.iterdir() if path.is_file())
-    if not any(name in adapter_files for name in ("adapter_model.safetensors", "adapter_model.bin")):
-        raise FineTuningError("Training finished but a PEFT adapter weight file was not produced.")
-    if "adapter_config.json" not in adapter_files:
-        raise FineTuningError("Training finished but adapter_config.json was not produced.")
+        adapter_files = sorted(path.name for path in output_dir.iterdir() if path.is_file())
+        if not any(name in adapter_files for name in ("adapter_model.safetensors", "adapter_model.bin")):
+            raise FineTuningError("Training finished but a PEFT adapter weight file was not produced.")
+        if "adapter_config.json" not in adapter_files:
+            raise FineTuningError("Training finished but adapter_config.json was not produced.")
     return {
         "output_dir": str(output_dir),
         "adapter_files": adapter_files,
+        "adapter_finalized": not defer_export,
         "target_modules": targets,
         "dataset_rows": len(texts),
         "training_dataset_sha256": training_dataset_sha256,
         "max_steps": config["max_steps"],
+        "lora_rank": config["lora_rank"],
+        "rank_pattern": config["rank_pattern"],
+        "requested_sequence_length": config["sequence_length"],
+        "effective_sequence_length": effective_sequence_length,
+        "sequence_reductions": sequence_reductions,
+        "adaptive_recovery": config["adaptive_recovery"],
         "learning_rate_policy": config["learning_rate_policy"],
         "learning_rate_final": (
             loss_plateau.current_learning_rate
@@ -1945,6 +2212,16 @@ def _run_transformers(
         "device": str(device),
         "engine": "kriya-lora-engine",
         "trainable_parameters": sum(parameter.numel() for parameter in trainable_parameters),
+        "training_measurements": {
+            "elapsed_seconds": training_elapsed_seconds,
+            "tokens_processed": tokens_processed,
+            "tokens_per_second": (
+                tokens_processed / training_elapsed_seconds
+                if training_elapsed_seconds > 0 and tokens_processed > 0
+                else None
+            ),
+            "memory": memory_measurement,
+        },
         "resumed_from_step": start_step,
         "checkpoint": latest_checkpoint_summary or (resume_state and {
             "enabled": True,
@@ -2060,7 +2337,14 @@ def execute_finetuning_job(
             completed_steps=current["config"]["max_steps"],
             result=result,
             error=None,
-            logs=[*current.get("logs", []), "Training completed; PEFT adapter files were written to the selected output directory."][-80:],
+            logs=[
+                *current.get("logs", []),
+                (
+                    "Training completed; PEFT adapter files were written to the selected output directory."
+                    if result.get("adapter_finalized", True)
+                    else "Training completed; verified checkpoints were retained for promotion or later finalization."
+                ),
+            ][-80:],
         )
     except FineTuningCancelledError as exc:
         try:
