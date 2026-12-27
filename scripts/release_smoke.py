@@ -24,8 +24,14 @@ VALID_STATUSES = {
     "In progress; registry publication pending",
     "Implemented; tests passing; code-scan review pending",
     "Implemented; physical hardware validation pending",
+    "Implemented; CUDA/ROCm/XPU physical validation pending",
+    "Implemented; local acceptance passed",
     "Implemented; CodeQL disposition pending",
     "Implemented; current-head and controlled scanner validation pending",
+    "In progress; downstream trainer integration pending",
+    "In progress; persistence pending",
+    "In progress; product integration pending",
+    "In progress; product search integration pending",
 }
 
 
