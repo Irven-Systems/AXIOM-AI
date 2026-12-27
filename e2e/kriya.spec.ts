@@ -14,7 +14,7 @@ test.describe("KRIYA landing page", () => {
     await expect(page.locator(".home-hero")).toContainText("local-first, open source toolkit");
 
     const primary = page.locator(".home-hero .pro-button.primary");
-    await expect(primary).toHaveText("Get KRIYA");
+    await expect(primary).toHaveText("Get Kriya");
     await expect(primary).toHaveAttribute("href", "./downloads.html");
     await expect(page.locator(".home-hero .pro-button.secondary").first()).toHaveAttribute(
       "href",
@@ -70,7 +70,7 @@ test.describe("KRIYA landing page", () => {
 
     const favicon = page.locator('link[rel="icon"]');
     await expect(favicon).toHaveAttribute("href", "./assets/kriya-mark.svg");
-    await expect(page.locator("header .brand-mark")).toHaveAttribute("src", "./assets/kriya-mark.svg");
+    await expect(page.locator("header .brand-logo")).toHaveAttribute("src", "./assets/kriya-logo.svg");
   });
 
   test("does not render gradient styling or fake dashboard metrics", async ({ page }) => {

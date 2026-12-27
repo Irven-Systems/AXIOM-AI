@@ -77,6 +77,281 @@ export interface KriyaPredictionJobResumeResult {
   scope: KriyaPredictionJobResumeScope;
 }
 
+export interface KriyaFineTuningStartRequest {
+  model_path: string;
+  dataset_path: string;
+  output_dir: string;
+  text_field?: string;
+  max_steps?: number;
+  sequence_length?: number;
+  learning_rate?: number;
+  learning_rate_policy?: "constant" | "loss_plateau";
+  learning_rate_factor?: number;
+  learning_rate_patience?: number;
+  minimum_learning_rate?: number;
+  learning_rate_improvement_threshold?: number;
+  lora_rank?: number;
+  checkpoint_interval?: number;
+  output_policy?: "new" | "empty" | "resume";
+}
+
+export type KriyaFineTuningConfig = KriyaFineTuningStartRequest & {
+  text_field: string;
+  max_steps: number;
+  sequence_length: number;
+  learning_rate: number;
+  learning_rate_policy: "constant" | "loss_plateau";
+  learning_rate_factor: number;
+  learning_rate_patience: number;
+  minimum_learning_rate: number;
+  learning_rate_improvement_threshold: number;
+  lora_rank: number;
+  checkpoint_interval: number;
+  output_policy: "new" | "empty" | "resume";
+};
+
+export interface KriyaFineTuningJob {
+  schema_version: 1;
+  id: string;
+  status: "queued" | "running" | "cancelling" | "finalizing" | "completed" | "cancelled" | "failed";
+  config: KriyaFineTuningConfig;
+  completed_steps: number;
+  loss: number | null;
+  error: string | null;
+  logs?: string[];
+  cancellation?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface KriyaDatasetSplitRatios {
+  train: number;
+  validation: number;
+  test: number;
+}
+
+export interface KriyaDatasetSplitRequest {
+  schema_version: 1;
+  path: string;
+  seed?: string | number;
+  ratios?: KriyaDatasetSplitRatios;
+  label_field?: string | null;
+  group_field?: string | null;
+  max_bytes?: number;
+  max_rows?: number;
+  max_line_bytes?: number;
+}
+
+export interface KriyaDatasetSplitManifest {
+  schema_version: 1;
+  algorithm: "kriya-deterministic-split-v1";
+  seed: string;
+  source_sha256: string;
+  source_bytes: number;
+  row_count: number;
+  blank_lines: number;
+  group_count: number;
+  strata_count: number;
+  ratios: KriyaDatasetSplitRatios;
+  splits: Record<"train" | "validation" | "test", { row_indices: number[]; row_count: number }>;
+  leakage_checks: {
+    exact_duplicate_rows_kept_together: true;
+    explicit_group_field_used: boolean;
+    group_field_sha256: string | null;
+    label_field_used: boolean;
+    label_field_sha256: string | null;
+    cross_split_group_count: 0;
+  };
+  limits: { max_bytes: number; max_rows: number; max_line_bytes: number };
+  manifest_sha256: string;
+}
+
+export interface KriyaDatasetSplitResult {
+  schema_version: 1;
+  manifest: KriyaDatasetSplitManifest;
+  scope: { files_written: false; dataset_values_returned: false; model_loaded: false };
+}
+
+export interface KriyaDatasetTokenizeRequest {
+  schema_version: 1;
+  source_path: string;
+  tokenizer_path: string;
+  output_path: string;
+  text_field?: string;
+  max_sequence_length?: number;
+  max_total_tokens?: number;
+  max_output_bytes?: number;
+  max_bytes?: number;
+  max_rows?: number;
+  max_line_bytes?: number;
+  add_special_tokens?: boolean;
+}
+
+export interface KriyaTokenizedDatasetManifest {
+  schema_version: 1;
+  algorithm: "kriya-tokenized-jsonl-v1";
+  source_sha256: string;
+  source_bytes: number;
+  source_rows: number;
+  blank_lines: number;
+  prepared_rows: number;
+  skipped_empty_text_rows: number;
+  output_sha256: string;
+  output_bytes: number;
+  tokenizer_sha256: string;
+  text_field: string;
+  add_special_tokens: boolean;
+  max_sequence_length: number;
+  truncated_rows: number;
+  tokens: { total: number; minimum_per_row: number; maximum_per_row: number; p95_per_row: number };
+  limits: { max_bytes: number; max_rows: number; max_line_bytes: number; max_total_tokens: number; max_output_bytes: number };
+  manifest_sha256: string;
+}
+
+export interface KriyaDatasetTokenizeResult {
+  schema_version: 1;
+  operation: "tokenize-local-dataset";
+  source_path: string;
+  tokenizer_path: string;
+  output_path: string;
+  manifest: KriyaTokenizedDatasetManifest;
+  scope: {
+    files_written: true;
+    network_accessed: false;
+    remote_code_executed: false;
+    model_weights_loaded: false;
+    training_started: false;
+    source_text_returned: false;
+    output_overwritten: false;
+  };
+}
+
+export interface KriyaAdapterTarget {
+  name: string;
+  in_features: number;
+  out_features: number;
+  copies?: number;
+}
+
+export interface KriyaAdapterAllocationRequest {
+  schema_version: 1;
+  targets: KriyaAdapterTarget[];
+  /** Non-negative JS-safe integer; budget is adapter state only. */
+  remaining_memory_bytes?: number | null;
+  minimum_rank?: number;
+  preferred_rank?: number;
+  parameter_bytes?: number;
+  gradient_bytes?: number;
+  optimizer_state_bytes?: number;
+  safety_factor?: number;
+}
+
+export interface KriyaAdapterAllocationPlan {
+  status: "ready" | "unknown_budget" | "insufficient_budget";
+  selected_rank: number | null;
+  minimum_rank: number;
+  preferred_rank: number;
+  remaining_memory_bytes: number | null;
+  target_names: string[];
+  rank_estimates: Array<{
+    rank: number;
+    trainable_parameters: number;
+    estimated_training_state_bytes: number;
+    fits_budget: boolean | null;
+  }>;
+  assumptions: string[];
+}
+
+export interface KriyaAdapterAllocationResult {
+  schema_version: 1;
+  plan: KriyaAdapterAllocationPlan;
+  scope: { files_written: false; model_weights_loaded: false; training_started: false };
+}
+
+export interface KriyaPairedScoreRow {
+  row_id: string;
+  score: number;
+}
+
+export interface KriyaPairedScoresRequest {
+  schema_version: 1;
+  baseline: KriyaPairedScoreRow[];
+  candidate: KriyaPairedScoreRow[];
+  metric: string;
+  seed?: number;
+  replicates?: number;
+  confidence_level?: number;
+  higher_is_better?: boolean;
+}
+
+export interface KriyaPairedScoresComparison {
+  schema_version: 1;
+  comparison_type: "paired-bootstrap-prediction-scores";
+  metric: string;
+  higher_is_better: boolean;
+  row_count: number;
+  baseline_mean: number;
+  candidate_mean: number;
+  effect: {
+    kind: "mean_paired_difference";
+    candidate_minus_baseline: number;
+    paired_difference_standard_deviation: number;
+    standardized_mean_difference: number | null;
+    status: "computed" | "degenerate_zero_variance";
+    direction: "improved" | "regressed" | "unchanged";
+  };
+  confidence_interval: { level: number; low: number; high: number; method: string };
+  bootstrap: { seed: number; replicates: number; resampling_unit: string; with_replacement: true; maximum_operations: number };
+  scope_note: string;
+}
+
+export interface KriyaPairedScoresResult {
+  schema_version: 1;
+  comparison: KriyaPairedScoresComparison;
+}
+
+export type KriyaMeasuredConfigValue = string | number | boolean;
+export interface KriyaMeasuredTrial {
+  config: Record<string, KriyaMeasuredConfigValue>;
+  metrics: Record<string, number>;
+}
+
+export interface KriyaRankMeasuredTrialsRequest {
+  schema_version: 1;
+  trials: KriyaMeasuredTrial[];
+  priority?: "balanced" | "speed" | "quality" | "memory";
+  target_tps?: number | null;
+  max_memory_gb?: number | null;
+  min_quality_score?: number | null;
+  max_evaluations?: number;
+}
+
+export interface KriyaConfigurationEvaluation {
+  config: Record<string, KriyaMeasuredConfigValue>;
+  metrics: Record<string, number>;
+  feasible: boolean;
+  constraint_failures: string[];
+  error: string | null;
+  elapsed_seconds: number;
+  objective_score: number | null;
+}
+
+export interface KriyaConfigurationSearchRanking {
+  objective: string;
+  status: string;
+  selected: KriyaConfigurationEvaluation | null;
+  evaluations: KriyaConfigurationEvaluation[];
+  candidate_count: number;
+  evaluation_budget: number;
+  elapsed_seconds: number;
+  cancellation_scope: string;
+}
+
+export interface KriyaRankMeasuredTrialsResult {
+  schema_version: 1;
+  ranking: KriyaConfigurationSearchRanking;
+  scope: { measurements_supplied_by_caller: true; new_benchmark_runs: 0; training_started: false; inference_started: false };
+}
+
 export interface KriyaClientOptions {
   /** API origin. Defaults to the local KRIYA daemon. */
   baseUrl?: string;

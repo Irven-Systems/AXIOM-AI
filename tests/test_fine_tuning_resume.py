@@ -101,6 +101,7 @@ class FakeTokenizer:
 class FakeOptimizer:
     def __init__(self, _parameters, *, lr):
         self.learning_rate = lr
+        self.param_groups = [{"lr": lr}]
 
     def zero_grad(self, **_kwargs):
         return None
@@ -109,10 +110,12 @@ class FakeOptimizer:
         return None
 
     def state_dict(self):
-        return {"state": {}, "param_groups": []}
+        return {"state": {}, "param_groups": [{"lr": self.param_groups[0]["lr"]}]}
 
-    def load_state_dict(self, _state):
-        return None
+    def load_state_dict(self, state):
+        groups = state.get("param_groups")
+        if isinstance(groups, list) and groups and isinstance(groups[0], dict):
+            self.param_groups[0]["lr"] = groups[0].get("lr", self.learning_rate)
 
 
 class FakeDevice:
@@ -271,6 +274,114 @@ def test_local_training_resumes_verified_adapter_optimizer_and_sampling_state(tm
     assert (output / "adapter_config.json").is_file()
     assert (output / "adapter_model.safetensors").is_file()
     assert (output / "tokenizer.json").is_file()
+
+
+def test_adaptive_learning_rate_state_is_checkpointed_and_restored_on_resume(tmp_path, monkeypatch):
+    _install_training_stubs(monkeypatch)
+    model_dir = tmp_path / "base"
+    model_dir.mkdir()
+    (model_dir / "config.json").write_text('{"model_type":"llama"}', encoding="utf-8")
+    dataset = tmp_path / "train.jsonl"
+    dataset.write_text('{"text":"hello"}\n', encoding="utf-8")
+    output = tmp_path / "adapter"
+    config = {
+        "model_path": str(model_dir),
+        "dataset_path": str(dataset),
+        "output_dir": str(output),
+        "text_field": "text",
+        "max_steps": 4,
+        "sequence_length": 64,
+        "learning_rate": 0.0001,
+        "learning_rate_policy": "loss_plateau",
+        "learning_rate_factor": 0.5,
+        "learning_rate_patience": 1,
+        "minimum_learning_rate": 0.000025,
+        "learning_rate_improvement_threshold": 0,
+        "lora_rank": 4,
+        "checkpoint_interval": 2,
+        "output_policy": "new",
+    }
+    validated = fine_tuning.validate_config(config)
+
+    def stop_after_first_checkpoint(step, _loss):
+        if step == 2:
+            raise fine_tuning.FineTuningCancelledError("test interruption")
+
+    with pytest.raises(fine_tuning.FineTuningCancelledError, match="test interruption"):
+        fine_tuning._run_transformers(validated, stop_after_first_checkpoint)
+
+    from kriya.core.fine_tuning_checkpoints import latest_checkpoint, load_checkpoint_payload
+
+    checkpoint, state = latest_checkpoint(output)
+    payload = load_checkpoint_payload(checkpoint, sys.modules["torch"])["payload"]
+    assert state["training"]["learning_rate_policy"] == "loss_plateau"
+    assert payload["loss_plateau_state"] == {
+        "schema_version": 1,
+        "initial_learning_rate": 0.0001,
+        "factor": 0.5,
+        "patience": 1,
+        "minimum_learning_rate": 0.000025,
+        "improvement_threshold": 0.0,
+        "current_learning_rate": 0.00005,
+        "best_loss": 0.25,
+        "bad_steps": 0,
+        "reductions": 1,
+    }
+
+    resume_config = {**config, "output_policy": "resume"}
+    resumed = fine_tuning.validate_config(resume_config)
+    observed_steps = []
+    result = fine_tuning._run_transformers(
+        resumed,
+        lambda step, _loss: observed_steps.append(step),
+        begin_finalizing=lambda: None,
+    )
+
+    assert observed_steps == [3, 4]
+    assert result["resumed_from_step"] == 2
+    assert result["learning_rate_policy"] == "loss_plateau"
+    assert result["learning_rate_final"] == 0.000025
+    assert result["learning_rate_reductions"] == 2
+
+
+def test_adaptive_resume_rejects_changed_policy_settings(tmp_path, monkeypatch):
+    _install_training_stubs(monkeypatch)
+    model_dir = tmp_path / "base"
+    model_dir.mkdir()
+    (model_dir / "config.json").write_text('{"model_type":"llama"}', encoding="utf-8")
+    dataset = tmp_path / "train.jsonl"
+    dataset.write_text('{"text":"hello"}\n', encoding="utf-8")
+    output = tmp_path / "adapter"
+    config = {
+        "model_path": str(model_dir),
+        "dataset_path": str(dataset),
+        "output_dir": str(output),
+        "text_field": "text",
+        "max_steps": 2,
+        "sequence_length": 64,
+        "learning_rate": 0.0001,
+        "learning_rate_policy": "loss_plateau",
+        "learning_rate_factor": 0.5,
+        "learning_rate_patience": 1,
+        "minimum_learning_rate": 0.000025,
+        "learning_rate_improvement_threshold": 0,
+        "lora_rank": 4,
+        "checkpoint_interval": 1,
+        "output_policy": "new",
+    }
+    validated = fine_tuning.validate_config(config)
+
+    def stop_after_checkpoint(step, _loss):
+        if step == 1:
+            raise fine_tuning.FineTuningCancelledError("test interruption")
+
+    with pytest.raises(fine_tuning.FineTuningCancelledError):
+        fine_tuning._run_transformers(validated, stop_after_checkpoint)
+
+    with pytest.raises(ValueError, match="adaptive learning-rate settings"):
+        fine_tuning.validate_config(
+            {**config, "output_policy": "resume", "learning_rate_factor": 0.25}
+        )
 
 
 def test_workspace_output_guard_accepts_only_checkpoint_folder_for_resume(tmp_path):

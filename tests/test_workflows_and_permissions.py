@@ -35,6 +35,27 @@ def test_tool_permissions_deny_by_default_and_follow_active_profile(tmp_path):
         raise AssertionError("creating a profile must not overwrite an existing profile")
 
 
+def test_intelligence_tool_permissions_are_default_deny_and_scoped_by_effect(tmp_path):
+    store = ToolPermissionStore(tmp_path)
+    read_only = {
+        "kriya_dataset_split_manifest",
+        "kriya_adapter_allocation_plan",
+        "kriya_paired_score_compare",
+        "kriya_optimizer_rank_trials",
+    }
+
+    for tool_name in read_only | {"kriya_dataset_tokenize"}:
+        assert store.allows(tool_name) is False
+    assert TOOL_SCOPES["kriya_dataset_tokenize"] == ("write", "read")
+    for tool_name in read_only:
+        assert TOOL_SCOPES[tool_name] == ("read",)
+
+    store.save_profile("intelligence", ["kriya_dataset_tokenize"])
+    store.set_active("intelligence")
+    assert store.allows("kriya_dataset_tokenize") is True
+    assert all(store.allows(tool_name) is False for tool_name in read_only)
+
+
 def test_tool_permission_store_rejects_malformed_profile_data(tmp_path):
     store = ToolPermissionStore(tmp_path)
     store.root.mkdir(exist_ok=True)

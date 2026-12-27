@@ -32,6 +32,7 @@ from kriya.api.workspaces import router as workspaces_router
 from kriya.api.knowledge import router as knowledge_router
 from kriya.api.prediction_jobs import router as prediction_jobs_router
 from kriya.api.workflows import router as workflows_router
+from kriya.api.intelligence import router as intelligence_router
 from kriya.version import __version__
 from kriya.core.request_admission import (
     RequestAdmissionCancelled,
@@ -68,6 +69,10 @@ _READ_ONLY_POST_PATHS = frozenset({
     "/api/engine/quantization/estimate",
     "/api/evaluation/ranking",
     "/api/evaluation/calibration",
+    "/api/intelligence/dataset/splits",
+    "/api/intelligence/adapters/allocate",
+    "/api/intelligence/evaluation/paired-scores",
+    "/api/intelligence/optimizer/rank-measured-trials",
     "/api/evaluation/calibration",
 })
 
@@ -329,6 +334,7 @@ def create_app() -> Any:
     app.include_router(knowledge_router)
     app.include_router(prediction_jobs_router)
     app.include_router(workflows_router)
+    app.include_router(intelligence_router)
     app.include_router(security_router)
     app.include_router(evaluation_router)
     app.include_router(model_studio_router)

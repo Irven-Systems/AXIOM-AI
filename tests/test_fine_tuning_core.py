@@ -300,6 +300,81 @@ def test_checkpoint_interval_and_output_policy_defaults_are_backward_compatible(
 
     assert result["checkpoint_interval"] == 0
     assert result["output_policy"] == "empty"
+    assert result["learning_rate_policy"] == "constant"
+
+
+def test_loss_plateau_controller_reduces_learning_rate_with_bounds_and_round_trips():
+    controller = fine_tuning.LossPlateauController(
+        initial_learning_rate=0.0001,
+        factor=0.5,
+        patience=2,
+        minimum_learning_rate=0.000025,
+        improvement_threshold=0.01,
+    )
+    assert controller.observe(1.0) is False
+    assert controller.observe(0.995) is False
+    assert controller.observe(0.995) is True
+    assert controller.current_learning_rate == 0.00005
+    assert controller.reductions == 1
+
+    restored = fine_tuning.LossPlateauController(
+        initial_learning_rate=0.0001,
+        factor=0.5,
+        patience=2,
+        minimum_learning_rate=0.000025,
+        improvement_threshold=0.01,
+    )
+    restored.load_state_dict(controller.state_dict())
+    assert restored.state_dict() == controller.state_dict()
+    assert restored.observe(0.995) is False
+    assert restored.observe(0.995) is True
+    assert restored.current_learning_rate == 0.000025
+    assert restored.observe(0.995) is False
+    assert restored.observe(0.995) is False
+    assert restored.current_learning_rate == 0.000025
+
+
+def test_loss_plateau_controller_rejects_nonfinite_losses_and_invalid_state():
+    controller = fine_tuning.LossPlateauController(
+        initial_learning_rate=0.0001,
+        factor=0.5,
+        patience=2,
+        minimum_learning_rate=0.000025,
+        improvement_threshold=0.01,
+    )
+    with pytest.raises(ValueError, match="loss must be finite"):
+        controller.observe(float("nan"))
+    invalid = {**controller.state_dict(), "current_learning_rate": 1.0}
+    with pytest.raises(ValueError, match="state is invalid"):
+        controller.load_state_dict(invalid)
+
+    with pytest.raises(ValueError, match="loss must be finite"):
+        controller.observe(10**400)
+    overflow_state = {**controller.state_dict(), "current_learning_rate": 10**400}
+    with pytest.raises(ValueError, match="state is invalid"):
+        controller.load_state_dict(overflow_state)
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        ("learning_rate_policy", "adaptive", "Learning-rate policy"),
+        ("learning_rate_factor", 1.0, "factor must be between"),
+        ("learning_rate_patience", True, "patience must be between"),
+        ("minimum_learning_rate", 0.0002, "Minimum learning rate"),
+        ("learning_rate_improvement_threshold", float("nan"), "improvement threshold"),
+        ("learning_rate_factor", 10**400, "factor must be between"),
+        ("minimum_learning_rate", 10**400, "Minimum learning rate"),
+        ("learning_rate_improvement_threshold", 10**400, "improvement threshold"),
+        ("learning_rate", 10**400, "Learning rate"),
+    ],
+)
+def test_adaptive_learning_rate_controls_are_bounded(tmp_path, key, value, message):
+    config = make_inputs(tmp_path)
+    config["learning_rate_policy"] = "loss_plateau"
+    config[key] = value
+    with pytest.raises(ValueError, match=message):
+        fine_tuning.validate_config(config)
 
 
 @pytest.mark.parametrize(

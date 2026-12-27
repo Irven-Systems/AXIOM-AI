@@ -99,9 +99,12 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
     tools = asyncio.run(mcp.list_tools())
     tool_names = {tool.name for tool in tools}
     assert tool_names == {
+        "kriya_adapter_allocation_plan",
         "kriya_dataset_clean",
         "kriya_dataset_clean_preview",
         "kriya_dataset_inspect",
+        "kriya_dataset_split_manifest",
+        "kriya_dataset_tokenize",
         "kriya_engine_generate",
         "kriya_engine_preflight",
         "kriya_evaluation_compare",
@@ -113,6 +116,7 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
         "kriya_info",
         "kriya_model_info",
         "kriya_model_list",
+        "kriya_optimizer_rank_trials",
         "kriya_prediction_job_cancel",
         "kriya_prediction_job_resume",
         "kriya_prediction_job_compare",
@@ -121,6 +125,7 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
         "kriya_prediction_job_examples",
         "kriya_prediction_job_preflight",
         "kriya_prediction_job_validation_preflight",
+        "kriya_paired_score_compare",
         "kriya_prediction_job_start",
         "kriya_prediction_job_status",
         "kriya_prediction_job_wait",

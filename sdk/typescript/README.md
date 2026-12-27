@@ -158,3 +158,35 @@ Resume is accepted only after the server verifies the original dataset,
 model/adapter, generation configuration and committed checkpoint identity,
 size and SHA-256. The client cannot bypass those checks. Job summaries omit
 prompts, generated predictions and private filesystem paths.
+
+## Dataset and training intelligence
+
+Typed methods provide deterministic aggregate-only split manifests, explicit
+local tokenization, bounded adapter-rank estimates, paired bootstrap score
+comparisons, and ranking of caller-supplied measured trials. Split planning,
+adapter allocation, score comparison, and trial ranking do not write files or
+start model work. Tokenization is an explicit local write to a new output path;
+existing files are rejected.
+
+```ts
+const split = await kriya.datasetSplitManifest({
+  schema_version: 1,
+  path: "data/train.jsonl",
+  seed: 42,
+  group_field: "conversation_id",
+});
+console.log(split.manifest.splits.train.row_count);
+
+const allocation = await kriya.allocateAdapter({
+  schema_version: 1,
+  targets: [{ name: "q_proj", in_features: 4096, out_features: 4096 }],
+  remaining_memory_bytes: 2 * 1024 ** 3,
+});
+console.log(allocation.plan.selected_rank);
+```
+
+`tokenizeDataset()` requires explicit source, local tokenizer, and new output
+paths. It disables tokenizer network access and remote code, writes token IDs
+with row metadata, and does not start training. `pairedScores()` requires
+matching row IDs and returns aggregate statistics; `rankMeasuredTrials()` only
+uses the measurements supplied in its request.

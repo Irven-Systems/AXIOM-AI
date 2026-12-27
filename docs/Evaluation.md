@@ -505,3 +505,33 @@ rows. MCP history exposes only an allowlisted summary and omits fingerprints;
 the local API and report export retain the fingerprint. Provenance identifies
 the recorded paths and settings, but does not guarantee reproducibility when
 model files, runtime versions, or hardware change.
+
+## Paired score bootstrap comparison
+
+When two evaluation runs already have one comparable score per stable example
+ID, use `kriya intelligence compare-scores` to estimate the candidate-minus-
+baseline effect with a deterministic paired percentile bootstrap:
+
+```bash
+kriya intelligence compare-scores --input-json data/paired-scores.json
+```
+
+The input JSON uses `schema_version: 1`, `baseline` and `candidate` arrays of
+`{"row_id": "...", "score": 0.0}` records, a metric name, and optional seed,
+replicate, confidence-level, and direction settings. Each side must contain
+2–10,000 unique row IDs, and both ID sets must match exactly. The result
+contains aggregate means, effect, and confidence interval; it omits row IDs
+and score rows. Replicates are bounded to 100–5,000 with an operation cap of
+20 million row draws.
+
+The same analysis is available at
+`POST /api/intelligence/evaluation/paired-scores`, as the MCP tool
+`kriya_paired_score_compare`, and through SDK methods `paired_scores` and
+`pairedScores`. It uses only values supplied by the caller: it does not read
+prediction files, align datasets, verify snapshots, run inference, or provide
+a hypothesis-test p-value. Confirm that the score pairs use the same examples,
+metric definition, and evaluation conditions before interpreting a result. A
+bootstrap interval describes resampling variability under the supplied pairs;
+it does not establish semantic quality or population representativeness. See
+[Training and dataset intelligence](Training-Intelligence.md) for the full
+contract and output fields.

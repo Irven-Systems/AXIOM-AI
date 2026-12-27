@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Literal
 
 import typer
 
@@ -37,6 +37,11 @@ def register(train_app: typer.Typer) -> None:
         max_steps: int = typer.Option(20, min=1, max=1000, help="Maximum optimization steps (1–1000)."),
         sequence_length: int = typer.Option(512, min=32, max=2048, help="Maximum tokens per example (32–2048)."),
         learning_rate: float = typer.Option(0.0001, min=0.000001, max=0.01, help="LoRA learning rate."),
+        learning_rate_policy: Literal["constant", "loss_plateau"] = typer.Option("constant", "--learning-rate-policy", help="Schedule: constant or loss_plateau."),
+        learning_rate_factor: float = typer.Option(0.5, "--learning-rate-factor", min=0.1, max=0.9, help="Multiply the learning rate by this factor after a plateau."),
+        learning_rate_patience: int = typer.Option(2, "--learning-rate-patience", min=1, max=100, help="Consecutive non-improving steps before reducing the rate."),
+        minimum_learning_rate: float = typer.Option(0.000001, "--minimum-learning-rate", min=0.000001, max=0.01, help="Lower bound for adaptive learning-rate reductions."),
+        learning_rate_improvement_threshold: float = typer.Option(0.001, "--learning-rate-improvement-threshold", min=0, max=0.5, help="Minimum relative loss improvement that resets plateau patience."),
         lora_rank: int = typer.Option(8, min=1, max=64, help="LoRA adapter rank (1–64)."),
         checkpoint_interval: int = typer.Option(0, "--checkpoint-interval", min=0, max=1000, help="Save resumable checkpoints every N optimizer steps; 0 disables checkpoints."),
         output_policy: str = typer.Option("empty", "--output-policy", help="Output directory policy: new, empty, or resume."),
@@ -51,6 +56,11 @@ def register(train_app: typer.Typer) -> None:
             "max_steps": max_steps,
             "sequence_length": sequence_length,
             "learning_rate": learning_rate,
+            "learning_rate_policy": learning_rate_policy,
+            "learning_rate_factor": learning_rate_factor,
+            "learning_rate_patience": learning_rate_patience,
+            "minimum_learning_rate": minimum_learning_rate,
+            "learning_rate_improvement_threshold": learning_rate_improvement_threshold,
             "lora_rank": lora_rank,
             "checkpoint_interval": checkpoint_interval,
             "output_policy": output_policy,

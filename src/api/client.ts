@@ -1440,6 +1440,81 @@ export type TrainingPlan = {
   reason: string;
 };
 
+export type DatasetSplitRatios = { train: number; validation: number; test: number };
+export type DatasetSplitManifest = {
+  schema_version: 1; algorithm: string; seed: string; source_sha256: string; source_bytes: number;
+  row_count: number; blank_lines: number; group_count: number; strata_count: number; ratios: DatasetSplitRatios;
+  splits: Record<"train" | "validation" | "test", { row_indices: number[]; row_count: number }>;
+  leakage_checks: { exact_duplicate_rows_kept_together: true; explicit_group_field_used: boolean; group_field_sha256: string | null; label_field_used: boolean; label_field_sha256: string | null; cross_split_group_count: number };
+  limits: DatasetScanLimits; manifest_sha256: string;
+};
+export type DatasetSplitResult = {
+  schema_version: 1; manifest: DatasetSplitManifest;
+  scope: { files_written: false; dataset_values_returned: false; model_loaded: false };
+};
+export type DatasetSplitRequest = {
+  schema_version: 1; path: string; seed?: string | number; ratios?: DatasetSplitRatios;
+  label_field?: string | null; group_field?: string | null; max_bytes?: number; max_rows?: number; max_line_bytes?: number;
+};
+export type DatasetTokenizeRequest = {
+  schema_version: 1; source_path: string; tokenizer_path: string; output_path: string; text_field?: string;
+  max_sequence_length?: number; max_total_tokens?: number; max_output_bytes?: number; max_bytes?: number;
+  max_rows?: number; max_line_bytes?: number; add_special_tokens?: boolean;
+};
+export type TokenizedDatasetManifest = {
+  schema_version: 1; algorithm: string; source_sha256: string; source_bytes: number; source_rows: number;
+  blank_lines: number; prepared_rows: number; skipped_empty_text_rows: number; output_sha256: string;
+  output_bytes: number; tokenizer_sha256: string; text_field: string; add_special_tokens: boolean;
+  max_sequence_length: number; truncated_rows: number;
+  tokens: { total: number; minimum_per_row: number; maximum_per_row: number; p95_per_row: number };
+  limits: { max_bytes: number; max_rows: number; max_line_bytes: number; max_total_tokens: number; max_output_bytes: number };
+  manifest_sha256: string;
+};
+export type DatasetTokenizeResult = {
+  schema_version: 1; operation: string; source_path: string; tokenizer_path: string; output_path: string;
+  manifest: TokenizedDatasetManifest;
+  scope: { files_written: true; network_accessed: false; remote_code_executed: false; model_weights_loaded: false; training_started: false; source_text_returned: false; output_overwritten: false };
+};
+export type AdapterTarget = { name: string; in_features: number; out_features: number; copies?: number };
+export type AdapterAllocationRequest = {
+  schema_version: 1; targets: AdapterTarget[]; remaining_memory_bytes?: number | null; minimum_rank?: number;
+  preferred_rank?: number; parameter_bytes?: number; gradient_bytes?: number; optimizer_state_bytes?: number; safety_factor?: number;
+};
+export type AdapterAllocationPlan = {
+  status: "ready" | "unknown_budget" | "insufficient_budget"; selected_rank: number | null; minimum_rank: number;
+  preferred_rank: number; remaining_memory_bytes: number | null; target_names: string[];
+  rank_estimates: Array<{ rank: number; trainable_parameters: number; estimated_training_state_bytes: number; fits_budget: boolean | null }>;
+  assumptions: string[];
+};
+export type AdapterAllocationResult = { schema_version: 1; plan: AdapterAllocationPlan; scope: { files_written: false; model_weights_loaded: false; training_started: false } };
+export type PairedScoreRow = { row_id: string; score: number };
+export type PairedScoresRequest = {
+  schema_version: 1; baseline: PairedScoreRow[]; candidate: PairedScoreRow[]; metric: string;
+  seed?: number; replicates?: number; confidence_level?: number; higher_is_better?: boolean;
+};
+export type PairedScoresResult = { schema_version: 1; comparison: {
+  schema_version: 1; comparison_type: string; metric: string; higher_is_better: boolean; row_count: number;
+  baseline_mean: number; candidate_mean: number;
+  effect: { kind: string; candidate_minus_baseline: number; paired_difference_standard_deviation: number; standardized_mean_difference: number | null; status: string; direction: "improved" | "regressed" | "unchanged" };
+  confidence_interval: { level: number; low: number; high: number; method: string };
+  bootstrap: { seed: number; replicates: number; resampling_unit: string; with_replacement: boolean; maximum_operations: number };
+  scope_note: string;
+} };
+export type MeasuredTrial = { config: Record<string, string | number | boolean>; metrics: Record<string, number> };
+export type RankMeasuredTrialsRequest = {
+  schema_version: 1; trials: MeasuredTrial[]; priority?: "balanced" | "speed" | "quality" | "memory";
+  target_tps?: number | null; max_memory_gb?: number | null; min_quality_score?: number | null; max_evaluations?: number;
+};
+export type ConfigurationEvaluation = {
+  config: Record<string, string | number | boolean>; metrics: Record<string, number>; feasible: boolean;
+  constraint_failures: string[]; error: string | null; elapsed_seconds: number; objective_score: number | null;
+};
+export type RankMeasuredTrialsResult = {
+  schema_version: 1;
+  ranking: { objective: string; status: string; selected: ConfigurationEvaluation | null; evaluations: ConfigurationEvaluation[]; candidate_count: number; evaluation_budget: number; elapsed_seconds: number; cancellation_scope: string };
+  scope: { measurements_supplied_by_caller: true; new_benchmark_runs: 0; training_started: false; inference_started: false };
+};
+
 export type FineTuningRuntime = {
   backend: string;
   can_start: boolean;
@@ -1454,6 +1529,9 @@ export type FineTuningRuntime = {
 export type FineTuningConfig = {
   model_path: string; dataset_path: string; output_dir: string; text_field: string;
   max_steps: number; sequence_length: number; learning_rate: number; lora_rank: number;
+  learning_rate_policy: "constant" | "loss_plateau"; learning_rate_factor: number;
+  learning_rate_patience: number; minimum_learning_rate: number;
+  learning_rate_improvement_threshold: number;
   checkpoint_interval?: number; output_policy?: "new" | "empty" | "resume";
 };
 export type FineTuningJob = {
@@ -2901,6 +2979,31 @@ export const kriyaApi = {
     );
     return result.plan;
   },
+
+  datasetSplitManifest: (input: DatasetSplitRequest) => requestJson<DatasetSplitResult>("/api/intelligence/dataset/splits", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }),
+
+  tokenizeDataset: (input: DatasetTokenizeRequest) => requestJson<DatasetTokenizeResult>("/api/intelligence/dataset/tokenize", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, 15 * 60_000),
+
+  allocateAdapter: (input: AdapterAllocationRequest) => requestJson<AdapterAllocationResult>("/api/intelligence/adapters/allocate", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }),
+
+  comparePairedScores: (input: PairedScoresRequest) => requestJson<PairedScoresResult>("/api/intelligence/evaluation/paired-scores", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, 60_000),
+
+  rankMeasuredTrials: (input: RankMeasuredTrialsRequest) => requestJson<RankMeasuredTrialsResult>("/api/intelligence/optimizer/rank-measured-trials", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }),
 
   workspaceDiagnostics: () => requestJson<WorkspaceDiagnostics>("/api/diagnostics/workspace"),
 

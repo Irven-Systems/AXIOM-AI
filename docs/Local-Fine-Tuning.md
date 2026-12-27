@@ -37,6 +37,81 @@ kriya --no-banner train status JOB_ID
 
 `train run` is an actual training operation and runs until completion or failure. Progress, loss when available, and the final adapter directory are recorded. The history is stored under `${KRIYA_FINETUNE_HOME:-~/.local/share/kriya/fine-tuning}/jobs`.
 
+## Loss-plateau learning-rate recovery
+
+`train run` accepts an optional `loss_plateau` learning-rate policy. The
+default remains `constant`:
+
+```bash
+kriya train run \
+  --model-path ./models/my-transformers-model \
+  --dataset ./data/train.jsonl \
+  --output-dir ./outputs/my-lora-adapter \
+  --learning-rate 0.0001 \
+  --learning-rate-policy loss_plateau \
+  --learning-rate-factor 0.5 \
+  --learning-rate-patience 2 \
+  --minimum-learning-rate 0.000001 \
+  --learning-rate-improvement-threshold 0.001
+```
+
+After the configured number of consecutive optimizer steps without a relative
+loss improvement, the controller multiplies the current rate by the factor,
+down to the configured minimum. It never raises the rate. Checkpoints preserve
+the controller state and reject resume settings that change the policy. This
+policy adjusts only learning rate; it does not recover from out-of-memory by
+changing batch size, sequence length, rank, or device. It is not a quality
+guarantee. The API accepts the same fields in `POST /api/fine-tuning/jobs`.
+
+`kriya intelligence adapter-plan` can estimate LoRA adapter parameter,
+gradient, and optimizer state from caller-supplied projection shapes and a
+separate memory budget. It does not inspect this training job's model or choose
+its rank automatically. Model weights, activations, temporary tensors, and
+fragmentation remain outside that estimate; see the
+[training and dataset intelligence guide](Training-Intelligence.md).
+
+## Optional explicit compute reservation
+
+Python callers can wrap the synchronous fine-tuning core with
+`kriya.core.fine_tuning.run_finetuning_with_compute_reservation(...)` when
+they already have a `ComputeScheduler` configured:
+
+```python
+from kriya.core.compute_scheduler import ComputeScheduler, MemoryReservation
+from kriya.core.fine_tuning import run_finetuning_with_compute_reservation
+
+config = {
+    "model_path": "./models/local-model",
+    "dataset_path": "./data/train.jsonl",
+    "output_dir": "./outputs/scheduled-lora",
+    "max_steps": 2,
+    "sequence_length": 128,
+}
+scheduler = ComputeScheduler({"mps": 16 * 1024**3})
+job = run_finetuning_with_compute_reservation(
+    config=config,
+    scheduler=scheduler,
+    device_id="mps",
+    reservation=MemoryReservation(
+        model_bytes=8 * 1024**3,
+        kv_cache_bytes=0,
+        batch_bytes=1 * 1024**3,
+        workspace_bytes=512 * 1024**2,
+    ),
+    timeout_seconds=30,
+)
+```
+
+The caller chooses the scheduler's device capacity and all four reservation
+components. The wrapper holds that reservation for the synchronous training
+run and releases it on success or failure. The timeout limits waiting for
+admission only. The wrapper does not detect verified capacity, infer model or
+training footprint, track allocator use, or ensure that the runtime selected
+the same device ID. The standard `kriya train run` command and
+`POST /api/fine-tuning/jobs` do not use this wrapper; product CLI/API wiring
+remains pending. See [Training and dataset intelligence](Training-Intelligence.md)
+for the scheduler's queue and budget limits.
+
 The `train jobs` command accepts `--limit` (1–100) and `--offset` (0–5,000), and its JSON output includes total, next-page, and bounded-scan metadata. The Control Center Training panel exposes the same history in pages of ten and lets you select a previous job to inspect its logs and output.
 
 ## Checkpoints, resume, and output policies

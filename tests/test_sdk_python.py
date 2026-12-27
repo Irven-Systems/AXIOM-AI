@@ -93,6 +93,47 @@ class _Handler(BaseHTTPRequestHandler):
             "headers": dict(self.headers.items()),
             "body": body,
         })
+        if parsed.path == "/api/fine-tuning/jobs":
+            request = json.loads(body)
+            self._send(202, {
+                "schema_version": 1,
+                "id": "b" * 32,
+                "status": "queued",
+                "config": {
+                    **request,
+                    "text_field": request.get("text_field", "text"),
+                    "max_steps": request.get("max_steps", 20),
+                    "sequence_length": request.get("sequence_length", 512),
+                    "learning_rate": request.get("learning_rate", 0.0001),
+                    "learning_rate_policy": request.get("learning_rate_policy", "constant"),
+                    "learning_rate_factor": request.get("learning_rate_factor", 0.5),
+                    "learning_rate_patience": request.get("learning_rate_patience", 2),
+                    "minimum_learning_rate": request.get("minimum_learning_rate", 0.000001),
+                    "learning_rate_improvement_threshold": request.get("learning_rate_improvement_threshold", 0.001),
+                    "lora_rank": request.get("lora_rank", 8),
+                    "checkpoint_interval": request.get("checkpoint_interval", 0),
+                    "output_policy": request.get("output_policy", "empty"),
+                },
+                "completed_steps": 0,
+                "loss": None,
+                "error": None,
+            })
+            return
+        if parsed.path == "/api/intelligence/dataset/splits":
+            self._send(200, {"schema_version": 1, "manifest": {"row_count": 10, "manifest_sha256": "a" * 64}, "scope": {"files_written": False}})
+            return
+        if parsed.path == "/api/intelligence/dataset/tokenize":
+            self._send(201, {"schema_version": 1, "operation": "tokenize-local-dataset", "output_path": "data/tokens.jsonl", "manifest": {"prepared_rows": 10}, "scope": {"output_overwritten": False}})
+            return
+        if parsed.path == "/api/intelligence/adapters/allocate":
+            self._send(200, {"schema_version": 1, "plan": {"status": "ready", "selected_rank": 8, "rank_estimates": []}})
+            return
+        if parsed.path == "/api/intelligence/evaluation/paired-scores":
+            self._send(200, {"schema_version": 1, "comparison": {"row_count": 2, "effect": {"direction": "improved"}}})
+            return
+        if parsed.path == "/api/intelligence/optimizer/rank-measured-trials":
+            self._send(200, {"schema_version": 1, "ranking": {"status": "completed", "evaluations": []}, "scope": {"new_benchmark_runs": 0}})
+            return
         if parsed.path == "/api/prediction-jobs":
             self._send(202, {"schema_version": 1, "job": {"id": "a" * 32, "status": "queued", "resumable": False}, "limits": {}, "scope": {}})
         elif parsed.path == f"/api/prediction-jobs/{'a' * 32}/resume":
@@ -202,6 +243,154 @@ def test_python_sdk_stops_redirects_before_credentials_can_escape(api_server):
             client.request_json("GET", "/api/redirect")
     assert raised.value.status_code == 302
     assert len(_Handler.requests) == 1
+
+
+def test_python_sdk_exposes_typed_intelligence_methods(api_server):
+    with KriyaClient(api_server) as client:
+        split = client.dataset_split_manifest({"schema_version": 1, "path": "data/train.jsonl", "seed": 7})
+        tokenized = client.tokenize_dataset({
+            "schema_version": 1,
+            "source_path": "data/train.jsonl",
+            "tokenizer_path": "models/tokenizer",
+            "output_path": "data/train-tokens.jsonl",
+        })
+        allocation = client.allocate_adapter({
+            "schema_version": 1,
+            "targets": [{"name": "q_proj", "in_features": 4096, "out_features": 4096}],
+            "remaining_memory_bytes": 10_000_000,
+        })
+        paired = client.paired_scores({
+            "schema_version": 1,
+            "baseline": [{"row_id": "r1", "score": 0.1}, {"row_id": "r2", "score": 0.2}],
+            "candidate": [{"row_id": "r1", "score": 0.2}, {"row_id": "r2", "score": 0.3}],
+            "metric": "accuracy",
+        })
+        ranking = client.rank_measured_trials({
+            "schema_version": 1,
+            "trials": [{"config": {"batch_size": 1}, "metrics": {"quality_score": 0.8}}],
+        })
+
+    assert split["manifest"]["row_count"] == 10
+    assert tokenized["output_path"] == "data/tokens.jsonl"
+    assert allocation["plan"]["selected_rank"] == 8
+    assert paired["comparison"]["effect"]["direction"] == "improved"
+    assert ranking["scope"]["new_benchmark_runs"] == 0
+    assert [record["path"] for record in _Handler.requests] == [
+        "/api/intelligence/dataset/splits",
+        "/api/intelligence/dataset/tokenize",
+        "/api/intelligence/adapters/allocate",
+        "/api/intelligence/evaluation/paired-scores",
+        "/api/intelligence/optimizer/rank-measured-trials",
+    ]
+    assert json.loads(_Handler.requests[1]["body"])["output_path"] == "data/train-tokens.jsonl"
+    assert json.loads(_Handler.requests[4]["body"])["max_evaluations"] == 64
+
+
+def test_python_sdk_validates_intelligence_request_bounds():
+    with KriyaClient() as client:
+        with pytest.raises(KriyaConfigurationError):
+            client.dataset_split_manifest({"schema_version": 1, "path": "data/train.csv"})
+        with pytest.raises(KriyaConfigurationError):
+            client.tokenize_dataset({"schema_version": 1, "source_path": "data/train.jsonl", "tokenizer_path": "models/tokenizer", "output_path": "data/train.jsonl"})
+        with pytest.raises(KriyaConfigurationError):
+            client.allocate_adapter({"schema_version": 1, "targets": [{"name": "same", "in_features": 4, "out_features": 4}, {"name": "same", "in_features": 8, "out_features": 8}]})
+        with pytest.raises(KriyaConfigurationError):
+            client.paired_scores({"schema_version": 1, "baseline": [{"row_id": "r1", "score": 0}, {"row_id": "r2", "score": 0}], "candidate": [{"row_id": "r1", "score": 0}, {"row_id": "r3", "score": 0}], "metric": "accuracy"})
+        with pytest.raises(KriyaConfigurationError):
+            client.rank_measured_trials({"schema_version": 1, "trials": [{"config": {}, "metrics": {"quality_score": 0.8}}]})
+        with pytest.raises(KriyaConfigurationError):
+            client.rank_measured_trials({"schema_version": 1, "trials": [{"config": {"batch_size": 1}, "metrics": {"accuracy": 0.8}}]})
+        with pytest.raises(KriyaConfigurationError):
+            client.rank_measured_trials({"schema_version": 1, "trials": [{"config": {f"key{index}": index for index in range(33)}, "metrics": {"quality_score": 0.8}}]})
+        with pytest.raises(KriyaConfigurationError):
+            client.rank_measured_trials({"schema_version": 1, "trials": [{"config": {"batch_size": 1}, "metrics": {"quality_score": 0.8}}, {"config": {"batch_size": 2}, "metrics": {"quality_score": 0.9}}], "max_evaluations": 1})
+        with pytest.raises(KriyaConfigurationError):
+            client.rank_measured_trials({"schema_version": 1, "trials": [{"config": {"batch_size": 1}, "metrics": {"quality_score": 0.8}} for _ in range(65)]})
+
+
+def test_python_sdk_passes_adaptive_learning_rate_settings_and_keeps_defaults(api_server):
+    with KriyaClient(api_server) as client:
+        started = client.start_fine_tuning_job({
+            "model_path": "models/base",
+            "dataset_path": "data/train.jsonl",
+            "output_dir": "runs/adapter",
+            "learning_rate_policy": "loss_plateau",
+            "learning_rate_factor": 0.5,
+            "learning_rate_patience": 3,
+            "minimum_learning_rate": 0.00001,
+            "learning_rate_improvement_threshold": 0.002,
+            "checkpoint_interval": 5,
+            "output_policy": "empty",
+        })
+
+    assert started["config"]["learning_rate_policy"] == "loss_plateau"
+    assert started["config"]["learning_rate_factor"] == 0.5
+    sent = json.loads(_Handler.requests[-1]["body"])
+    assert sent == {
+        "model_path": "models/base",
+        "dataset_path": "data/train.jsonl",
+        "output_dir": "runs/adapter",
+        "learning_rate_policy": "loss_plateau",
+        "learning_rate_factor": 0.5,
+        "learning_rate_patience": 3,
+        "minimum_learning_rate": 0.00001,
+        "learning_rate_improvement_threshold": 0.002,
+        "checkpoint_interval": 5,
+        "output_policy": "empty",
+    }
+
+
+def test_python_sdk_keeps_adaptive_learning_rate_defaults_when_omitted(api_server):
+    with KriyaClient(api_server) as client:
+        started = client.start_fine_tuning_job({
+            "model_path": "models/base",
+            "dataset_path": "data/train.jsonl",
+            "output_dir": "runs/adapter",
+        })
+    assert started["config"]["learning_rate_policy"] == "constant"
+    assert started["config"]["learning_rate_factor"] == 0.5
+    assert started["config"]["learning_rate_patience"] == 2
+    assert started["config"]["minimum_learning_rate"] == 0.000001
+    assert started["config"]["learning_rate_improvement_threshold"] == 0.001
+    assert json.loads(_Handler.requests[-1]["body"]) == {
+        "model_path": "models/base",
+        "dataset_path": "data/train.jsonl",
+        "output_dir": "runs/adapter",
+    }
+
+
+def test_python_sdk_rejects_oversized_numeric_sdk_inputs_before_sending():
+    with KriyaClient() as client:
+        with pytest.raises(KriyaConfigurationError):
+            client.allocate_adapter({
+                "schema_version": 1,
+                "targets": [{"name": "q_proj", "in_features": 4, "out_features": 4}],
+                "remaining_memory_bytes": 2**63,
+            })
+        with pytest.raises(KriyaConfigurationError):
+            client.rank_measured_trials({
+                "schema_version": 1,
+                "trials": [{"config": {"size": 2**63}, "metrics": {"quality_score": 0.8}}],
+            })
+        with pytest.raises(KriyaConfigurationError):
+            client.rank_measured_trials({
+                "schema_version": 1,
+                "trials": [{"config": {"size": 1}, "metrics": {"quality_score": 10**400}}],
+            })
+        with pytest.raises(KriyaConfigurationError):
+            client.paired_scores({
+                "schema_version": 1,
+                "baseline": [{"row_id": "r1", "score": 0}, {"row_id": "r2", "score": 10**400}],
+                "candidate": [{"row_id": "r1", "score": 0}, {"row_id": "r2", "score": 1}],
+                "metric": "accuracy",
+            })
+        with pytest.raises(KriyaConfigurationError):
+            client.start_fine_tuning_job({
+                "model_path": "models/base",
+                "dataset_path": "data/train.jsonl",
+                "output_dir": "runs/adapter",
+                "learning_rate": 10**400,
+            })
 
 
 def test_python_sdk_rejects_insecure_remote_origins_and_invalid_paths():

@@ -124,15 +124,15 @@ Downloads and checksums are on [GitHub Releases](https://github.com/Irven-System
 | Area | What it does | Start with |
 | --- | --- | --- |
 | **Models** | Inspect local folders, analyze Hugging Face repos without downloading weights, keep a registry | `kriya model inspect ./models/my-model` |
-| **Datasets** | Validate JSONL, find duplicates, estimate tokens, write a cleaned copy | `kriya dataset validate ./data/train.jsonl` |
+| **Datasets** | Validate JSONL, find duplicates, estimate tokens, prepare a token-only copy, and create leakage-aware split manifests | `kriya dataset validate ./data/train.jsonl` · `kriya intelligence split-manifest --path data/train.jsonl` |
 | **Hardware** | Detect CPU, RAM, GPU, VRAM, and estimate which model sizes fit | `kriya system info` |
-| **Training** | Hardware-aware plans, saved experiments, optional local LoRA fine-tuning | `kriya train plan 7 --method qlora` |
+| **Training** | Hardware-aware plans, saved experiments, local LoRA fine-tuning with optional loss-plateau recovery, adapter-state estimates, and bounded measured-trial ranking | `kriya train plan 7 --method qlora` · `kriya intelligence adapter-plan --input-json ./data/adapter-plan.json` |
 | **KRIYA Engine** | Direct local inference, text embeddings, and cross-encoder reranking; no Ollama needed | `kriya engine status` · `kriya engine embed` |
 | **Ollama** | Local service control, model pulls, streaming, structured JSON Schema output and benchmarking | `kriya infer status` · `kriya infer run --schema-file ./response.schema.json` |
 | **Model Studio** | Search and install GGUF models, convert to GGUF | `kriya model studio wizard` |
 | **Prompt Studio** | Build typed, versioned prompt templates and safely preview literal substitutions | `kriya prompt list` |
 | **Agent Optimizer** | Eight workload profiles that pick quantization and build a runtime bundle | `kriya optimize profiles` |
-| **Evaluation** | Score predictions, gate regressions, evaluate retrieval rankings and calibrate classification probabilities | `kriya evaluation run` · `kriya evaluation ranking` · `kriya evaluation calibration` |
+| **Evaluation** | Score predictions, gate regressions, evaluate retrieval rankings, calibrate probabilities, and compare paired scores with deterministic bootstrap intervals | `kriya evaluation run` · `kriya intelligence compare-scores --input-json ./data/paired-scores.json` |
 | **Unified LLM client** | One client for the native engine, Ollama, and cloud providers | `kriya llm providers` |
 | **Mobile bridge** | Token-protected OpenAI-compatible endpoint for mobile clients | `kriya mobile-bridge` |
 | **MCP server** | Permissioned, default-deny tools for AI agents | `kriya mcp serve` |
@@ -598,7 +598,7 @@ Both packages target API contract v1 and are verified against the live OpenAPI s
 ## Documentation
 
 - **Start here:** [My First AI](examples/my-first-ai/README.md) · [Installers](installers/README.md) · [CLI guide](docs/CLI-GUIDE.md) · [Wiki](https://github.com/Irven-Systems/Kriya-AI/wiki)
-- **Features:** [Model Registry](docs/Model-Registry.md) · [Model Studio](docs/Model-Studio.md) · [Fine-tuning](docs/Local-Fine-Tuning.md) · [Engine](docs/Local-Engine.md) · [Local Inference](docs/Local-Inference.md) · [Structured Output](docs/wiki/Structured-Output.md) · [Prompt Studio](docs/wiki/Prompt-Studio.md) · [Evaluation](docs/Evaluation.md) · [Unified LLM client](docs/Unified-LLM-Client.md) · [MCP](#mcp-server-for-ai-agents)
+- **Features:** [Model Registry](docs/Model-Registry.md) · [Model Studio](docs/Model-Studio.md) · [Fine-tuning](docs/Local-Fine-Tuning.md) · [Training and dataset intelligence](docs/Training-Intelligence.md) · [Engine](docs/Local-Engine.md) · [Local Inference](docs/Local-Inference.md) · [Structured Output](docs/wiki/Structured-Output.md) · [Prompt Studio](docs/wiki/Prompt-Studio.md) · [Evaluation](docs/Evaluation.md) · [Unified LLM client](docs/Unified-LLM-Client.md) · [MCP](#mcp-server-for-ai-agents)
 - **Reference:** [API](docs/API.md) · [Data retention](docs/DATA-RETENTION.md) · [Diagnostics](docs/Diagnostics-and-Support.md) · [Security](SECURITY.md) · [Governance](docs/GOVERNANCE.md) · [Accessibility](docs/ACCESSIBILITY.md)
 - **Project:** [Changelog](docs/CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Releases](docs/releases.md)
 

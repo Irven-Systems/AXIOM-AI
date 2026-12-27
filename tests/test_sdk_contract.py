@@ -25,6 +25,23 @@ def test_sdk_operation_manifest_paths_and_methods_exist_in_openapi():
         assert operation["method"].lower() in paths[operation["path"]]
 
 
+def test_sdk_exposes_the_versioned_intelligence_operations():
+    root = Path(__file__).resolve().parents[1]
+    manifest = json.loads((root / "sdk/openapi/kriya-v1-operations.json").read_text(encoding="utf-8"))
+    operations = {operation["name"]: operation for operation in manifest["operations"]}
+    expected = {
+        "dataset_split_manifest": ("POST", "/api/intelligence/dataset/splits", "dataset_split_manifest", "datasetSplitManifest"),
+        "tokenize_dataset": ("POST", "/api/intelligence/dataset/tokenize", "tokenize_dataset", "tokenizeDataset"),
+        "allocate_adapter": ("POST", "/api/intelligence/adapters/allocate", "allocate_adapter", "allocateAdapter"),
+        "paired_scores": ("POST", "/api/intelligence/evaluation/paired-scores", "paired_scores", "pairedScores"),
+        "rank_measured_trials": ("POST", "/api/intelligence/optimizer/rank-measured-trials", "rank_measured_trials", "rankMeasuredTrials"),
+        "start_fine_tuning_job": ("POST", "/api/fine-tuning/jobs", "start_fine_tuning_job", "startFineTuningJob"),
+    }
+    for name, contract in expected.items():
+        operation = operations[name]
+        assert (operation["method"], operation["path"], operation["python"], operation["typescript"]) == contract
+
+
 def test_sdk_contract_rejects_manifest_drift(monkeypatch, tmp_path):
     import scripts.verify_sdk_contract as verifier
 

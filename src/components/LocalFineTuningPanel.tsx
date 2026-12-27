@@ -18,6 +18,11 @@ export default function LocalFineTuningPanel() {
   const [maxSteps, setMaxSteps] = useState("20");
   const [sequenceLength, setSequenceLength] = useState("512");
   const [learningRate, setLearningRate] = useState("0.0001");
+  const [learningRatePolicy, setLearningRatePolicy] = useState<"constant" | "loss_plateau">("constant");
+  const [learningRateFactor, setLearningRateFactor] = useState("0.5");
+  const [learningRatePatience, setLearningRatePatience] = useState("2");
+  const [minimumLearningRate, setMinimumLearningRate] = useState("0.000001");
+  const [learningRateImprovementThreshold, setLearningRateImprovementThreshold] = useState("0.001");
   const [loraRank, setLoraRank] = useState("8");
   const [checkpointInterval, setCheckpointInterval] = useState("0");
   const [outputPolicy, setOutputPolicy] = useState<"new" | "empty" | "resume">("empty");
@@ -88,6 +93,11 @@ export default function LocalFineTuningPanel() {
         max_steps: Number(maxSteps),
         sequence_length: Number(sequenceLength),
         learning_rate: Number(learningRate),
+        learning_rate_policy: learningRatePolicy,
+        learning_rate_factor: Number(learningRateFactor),
+        learning_rate_patience: Number(learningRatePatience),
+        minimum_learning_rate: Number(minimumLearningRate),
+        learning_rate_improvement_threshold: Number(learningRateImprovementThreshold),
         lora_rank: Number(loraRank),
         checkpoint_interval: Number(checkpointInterval),
         output_policy: outputPolicy,
@@ -122,7 +132,22 @@ export default function LocalFineTuningPanel() {
     && Number(checkpointInterval) >= 0
     && Number(checkpointInterval) <= 1000
     && (outputPolicy !== "resume" || Number(checkpointInterval) > 0);
-  const canStart = Boolean(runtime?.can_start && !busy && !starting && checkpointControlsValid && modelPath.trim() && datasetPath.trim() && outputDir.trim());
+  const learningRateControlsValid = Number.isFinite(Number(learningRate))
+    && Number(learningRate) >= 0.000001
+    && Number(learningRate) <= 0.01
+    && Number.isFinite(Number(learningRateFactor))
+    && Number(learningRateFactor) >= 0.1
+    && Number(learningRateFactor) <= 0.9
+    && Number.isInteger(Number(learningRatePatience))
+    && Number(learningRatePatience) >= 1
+    && Number(learningRatePatience) <= 100
+    && Number.isFinite(Number(minimumLearningRate))
+    && Number(minimumLearningRate) >= 0.000001
+    && Number(minimumLearningRate) <= Number(learningRate)
+    && Number.isFinite(Number(learningRateImprovementThreshold))
+    && Number(learningRateImprovementThreshold) >= 0
+    && Number(learningRateImprovementThreshold) <= 0.5;
+  const canStart = Boolean(runtime?.can_start && !busy && !starting && checkpointControlsValid && learningRateControlsValid && modelPath.trim() && datasetPath.trim() && outputDir.trim());
 
   return <section className="surface local-finetuning-panel" aria-label="Local LoRA fine-tuning">
     <div className="surface-head">
@@ -149,6 +174,11 @@ export default function LocalFineTuningPanel() {
         <label className="field"><span className="field-label-row"><span>Sequence length</span></span><input type="number" min={32} max={2048} step={1} value={sequenceLength} onChange={(event) => setSequenceLength(event.target.value)} required /></label>
         <label className="field"><span className="field-label-row"><span>LoRA rank</span></span><input type="number" min={1} max={64} step={1} value={loraRank} onChange={(event) => setLoraRank(event.target.value)} required /></label>
         <label className="field"><span className="field-label-row"><span>Learning rate</span></span><input type="number" min={0.000001} max={0.01} step={0.000001} value={learningRate} onChange={(event) => setLearningRate(event.target.value)} required /></label>
+        <label className="field"><span className="field-label-row"><span>Learning-rate policy</span></span><select aria-label="Learning-rate policy" value={learningRatePolicy} onChange={(event) => setLearningRatePolicy(event.target.value as typeof learningRatePolicy)}><option value="constant">Constant (default)</option><option value="loss_plateau">Reduce on loss plateau</option></select><small>The default keeps the configured learning rate constant. Adaptive controls below apply when loss plateau is selected.</small></label>
+        <label className="field"><span className="field-label-row"><span>Reduction factor</span></span><input aria-label="Learning-rate reduction factor" type="number" min={0.1} max={0.9} step={0.05} value={learningRateFactor} onChange={(event) => setLearningRateFactor(event.target.value)} required disabled={learningRatePolicy === "constant"} /><small>Multiply the current rate by this value after each plateau trigger.</small></label>
+        <label className="field"><span className="field-label-row"><span>Patience (training steps)</span></span><input aria-label="Learning-rate plateau patience" type="number" min={1} max={100} step={1} value={learningRatePatience} onChange={(event) => setLearningRatePatience(event.target.value)} required disabled={learningRatePolicy === "constant"} /></label>
+        <label className="field"><span className="field-label-row"><span>Minimum learning rate</span></span><input aria-label="Minimum learning rate" type="number" min={0.000001} max={0.01} step={0.000001} value={minimumLearningRate} onChange={(event) => setMinimumLearningRate(event.target.value)} required disabled={learningRatePolicy === "constant"} /><small>Cannot exceed the initial learning rate.</small></label>
+        <label className="field"><span className="field-label-row"><span>Minimum relative loss improvement</span></span><input aria-label="Learning-rate improvement threshold" type="number" min={0} max={0.5} step={0.001} value={learningRateImprovementThreshold} onChange={(event) => setLearningRateImprovementThreshold(event.target.value)} required disabled={learningRatePolicy === "constant"} /><small>A new best loss must improve by at least this fraction to reset patience.</small></label>
         <label className="field"><span className="field-label-row"><span>Checkpoint interval (steps)</span></span><input type="number" min={0} max={1000} step={1} value={checkpointInterval} onChange={(event) => setCheckpointInterval(event.target.value)} required /><small>0 disables checkpoints. KRIYA atomically retains the latest three checkpoints.</small></label>
         <label className="field"><span className="field-label-row"><span>Output path policy</span></span><select value={outputPolicy} onChange={(event) => setOutputPolicy(event.target.value as "new" | "empty" | "resume")}><option value="new">New path only</option><option value="empty">New or empty (default)</option><option value="resume">Resume latest checkpoint</option></select><small>Resume requires the same model, dataset, and training settings, plus a non-zero checkpoint interval.</small></label>
       </div>

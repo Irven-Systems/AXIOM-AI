@@ -164,3 +164,36 @@ before resuming. A changed input or invalid checkpoint is rejected; partial
 checkpoint data is never reported as a completed evaluation artifact. Use
 resume_prediction_job only after inspecting the job state and deciding to
 continue the local computation.
+
+## Dataset and training intelligence
+
+Typed operations provide deterministic, aggregate-only split planning, bounded
+adapter rank estimates, paired bootstrap comparison of caller-provided scores,
+and ranking of caller-provided measurements. Those operations do not start
+model work or write files. Tokenization is an explicit local write that
+requires a new output path; existing files are rejected.
+
+```python
+with KriyaClient(token="READ_TOKEN") as kriya:
+    split = kriya.dataset_split_manifest({
+        "schema_version": 1,
+        "path": "data/train.jsonl",
+        "seed": 42,
+        "group_field": "conversation_id",
+    })
+    print(split["manifest"]["splits"]["train"]["row_count"])
+
+    allocation = kriya.allocate_adapter({
+        "schema_version": 1,
+        "targets": [{"name": "q_proj", "in_features": 4096, "out_features": 4096}],
+        "remaining_memory_bytes": 2 * 1024**3,
+    })
+    print(allocation["plan"]["selected_rank"])
+```
+
+To create tokenized data, call `tokenize_dataset()` with explicit
+`source_path`, `tokenizer_path`, and new `output_path`. The tokenizer is loaded
+without network access or remote code. The output contains token IDs and row
+metadata, and tokenization does not start training. `paired_scores()` requires
+matching row IDs and returns aggregate statistics. `rank_measured_trials()`
+uses caller-supplied measurements and starts no benchmark or model execution.

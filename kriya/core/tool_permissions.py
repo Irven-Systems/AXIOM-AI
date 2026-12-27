@@ -78,6 +78,23 @@ TOOL_DESCRIPTIONS = {
     ),
     "kriya_dataset_clean_preview": "Preview bounded dataset cleaning counts without writing files.",
     "kriya_dataset_clean": "Write a new cleaned dataset copy inside the workspace.",
+    "kriya_dataset_split_manifest": (
+        "Create and return a deterministic local dataset split manifest with leakage checks; "
+        "does not write dataset rows or model outputs."
+    ),
+    "kriya_dataset_tokenize": (
+        "Tokenize a bounded local JSONL dataset with an explicitly selected local tokenizer "
+        "and write a new token artifact and manifest inside the workspace."
+    ),
+    "kriya_adapter_allocation_plan": (
+        "Estimate a LoRA adapter rank from an explicit adapter-state budget without loading a model."
+    ),
+    "kriya_paired_score_compare": (
+        "Compare aligned precomputed score pairs with a deterministic bootstrap and return aggregate statistics only."
+    ),
+    "kriya_optimizer_rank_trials": (
+        "Rank caller-supplied measured configuration results under explicit constraints; does not start jobs."
+    ),
     "kriya_evaluation_run": "Score local precomputed outputs, including completed prediction-job artifacts, and persist aggregate metrics plus bounded run provenance without row values.",
     "kriya_evaluation_preflight": (
         "Preview bounded aggregate metrics and data-quality counts for precomputed JSONL without saving a report or returning row values."
@@ -97,7 +114,7 @@ TOOL_DESCRIPTIONS = {
 TOOL_SCOPES: dict[str, tuple[str, ...]] = {
     name: (("network",) if name == "kriya_supercompress" else ())
     + (("execution",) if name in {"kriya_training_job_start", "kriya_engine_generate", "kriya_prediction_job_start", "kriya_prediction_job_resume"} else ())
-    + (("write",) if name in {"kriya_workflow_save", "kriya_training_job_start", "kriya_prediction_job_start", "kriya_prediction_job_resume", "kriya_dataset_clean", "kriya_evaluation_run"} else ())
+    + (("write",) if name in {"kriya_workflow_save", "kriya_training_job_start", "kriya_prediction_job_start", "kriya_prediction_job_resume", "kriya_dataset_clean", "kriya_dataset_tokenize", "kriya_evaluation_run"} else ())
     + (("read",) if name not in {"kriya_workflow_save", "kriya_training_job_cancel", "kriya_prediction_job_cancel"} else ())
     for name in TOOL_DESCRIPTIONS
 }
