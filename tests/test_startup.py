@@ -184,11 +184,10 @@ def test_cli_logo_matches_the_first_readme_svg():
     logo = _read_logo_svg()
     readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
 
-    assert "![KRIYA. Know what fits before you train.](kriya/assets/kriya-logo.svg)" in readme
-    assert 'viewBox="0 0 1440 560"' in logo
-    assert "LOCAL-FIRST AI ENGINEERING" in logo
-    assert "BUILD AI. OWN AI." in logo
-    assert "M36 91" in logo
+    assert "![Kriya. Know what fits before you train.](kriya/assets/kriya-logo.svg)" in readme
+    assert 'viewBox="690 255 790 215"' in logo
+    assert 'aria-label="Kriya"' in logo
+    assert 'href="./kriya-logo.png"' in logo
 
 
 

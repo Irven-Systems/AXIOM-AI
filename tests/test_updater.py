@@ -334,6 +334,7 @@ def test_detect_installation_ignores_parent_marker_without_matching_install_layo
         "source_ref": "v0.3.0-beta.8",
     }
     (tmp_path / updater.INSTALLER_MARKER).write_text(json.dumps(marker), encoding="utf-8")
+    monkeypatch.setattr(updater, "_installation_candidates", lambda: [tmp_path])
     system_prefix = tmp_path / "system"
     system_prefix.mkdir()
     monkeypatch.setattr(updater.sys, "argv", [str(executable)])
@@ -385,6 +386,7 @@ def test_detect_installation_ignores_symlinked_metadata_marker(tmp_path, monkeyp
         (root / updater.INSTALLER_MARKER).symlink_to(real)
     except OSError:
         pytest.skip("symlink creation unavailable")
+    monkeypatch.setattr(updater, "_installation_candidates", lambda: [root])
     executable = tmp_path / "python"
     executable.write_text("", encoding="utf-8")
     monkeypatch.setattr(updater.sys, "argv", [str(executable)])

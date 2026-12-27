@@ -985,7 +985,7 @@ def _install_macos_binary(version: str, installation: dict[str, Any]) -> dict[st
     checksum_match = re.fullmatch(r"([a-fA-F0-9]{64})  kriya", checksum_text)
     actual_digest = hashlib.sha256(binary_payload).hexdigest()
     if checksum_match is None or not hmac.compare_digest(actual_digest, checksum_match.group(1).lower()):
-        raise UpdateError("The KRIYA executable inside the macOS archive failed its SHA-256 verification.")
+        raise UpdateError("The embedded KRIYA executable checksum in the macOS archive failed SHA-256 verification.")
     return _replace_single_binary(
         destination,
         binary_payload,

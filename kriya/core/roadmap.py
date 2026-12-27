@@ -12,7 +12,7 @@ _START = "<!-- KRIYA-ROADMAP-UPDATE:START -->"
 _END = "<!-- KRIYA-ROADMAP-UPDATE:END -->"
 _ITEM = re.compile(r"^\s*-\s+\[(R\d+)\s*·\s*([^\]]+)\]\s*(.*?)\s*$")
 _HEADING = re.compile(r"^###\s+(.+?)\s*$")
-_DECLARED_TOTAL = re.compile(r"^##\s+Product roadmap\s+—\s+(\d+)\s+scoped deliverables\s*$", re.MULTILINE)
+_DECLARED_TOTAL = re.compile(r"^##\s+Product roadmap\s+—\s+(\d+)\s+scoped deliverables?\s*$", re.MULTILINE)
 _ALLOWED = {
     "Implemented; tests passing": "implemented",
     "Implemented; publication gated": "implemented",

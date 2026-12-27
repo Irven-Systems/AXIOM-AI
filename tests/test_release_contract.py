@@ -62,9 +62,10 @@ def test_project_metadata_runtime_and_release_workflow_share_one_version():
 def test_frontend_lockfile_pins_the_fixed_cross_spawn_release():
     package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
     lock = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
-    assert package["overrides"]["cross-spawn"] == "7.1.0"
-    assert lock["packages"]["node_modules/cross-spawn"]["version"] == "7.1.0"
-    assert lock["packages"]["node_modules/cross-spawn"]["resolved"].endswith("/cross-spawn-7.1.0.tgz")
+    version = package["overrides"]["cross-spawn"]
+    assert version == "7.1.2"
+    assert lock["packages"]["node_modules/cross-spawn"]["version"] == version
+    assert lock["packages"]["node_modules/cross-spawn"]["resolved"].endswith(f"/cross-spawn-{version}.tgz")
 
 
 def test_beta_installers_select_prereleases_and_reject_channel_conflicts():
@@ -79,7 +80,7 @@ def test_beta_installers_select_prereleases_and_reject_channel_conflicts():
 def test_installers_record_the_release_stream_and_keep_replacement_rollback():
     bash = (ROOT / "installers/install.sh").read_text(encoding="utf-8")
     powershell = (ROOT / "installers/install.ps1").read_text(encoding="utf-8")
-    assert 'KRIYA_RELEASE_CHANNEL="${KRIYA_RELEASE_CHANNEL:-}"' in bash
+    assert 'REQUESTED_CHANNEL="${KRIYA_RELEASE_CHANNEL:-}"' in bash
     assert 'RELEASE_CHANNEL="${REQUESTED_CHANNEL:-beta}"' in bash
     assert 'endpoint="https://api.github.com/repos/$REPO/releases/latest"' in bash
     assert 'write_install_marker "linux_onedir" "$tag" "$tag"' in bash
@@ -158,7 +159,7 @@ def test_pypi_workflow_publishes_validated_distributions_on_version_tags():
     assert "secrets.PYPI_API_TOKEN" in workflow
 
 
-def test_website_uses_the_saturn_mark_for_favicon_and_brand_logo():
+def test_website_uses_the_supplied_kriya_wordmark_and_mark():
     html = (ROOT / "website/index.html").read_text(encoding="utf-8")
     parser = _AssetParser()
     parser.feed(html)
@@ -176,17 +177,15 @@ def test_website_uses_the_saturn_mark_for_favicon_and_brand_logo():
     brand_images = [
         image
         for image in parser.images
-        if "brand-mark" in image.get("class", "").split()
+        if "brand-logo" in image.get("class", "").split()
     ]
     assert len(brand_images) >= 2
-    assert {image["src"] for image in brand_images} == {favicon["href"]}
+    assert {image["src"] for image in brand_images} == {"./assets/kriya-logo.svg"}
 
     mark = (ROOT / "website/assets/kriya-mark.svg").read_text(encoding="utf-8")
-    assert 'viewBox="0 0 128 128"' in mark
-    assert "KRIYA Saturn mark" in mark
-    assert "<ellipse" in mark
-    assert "<path" in mark
-    assert 'fill="#171310"' in mark
+    assert 'viewBox="690 255 285 215"' in mark
+    assert 'aria-label="Kriya mark"' in mark
+    assert 'href="./kriya-logo.png"' in mark
 
 
 def test_control_center_bundle_is_staged_and_atomically_swapped():

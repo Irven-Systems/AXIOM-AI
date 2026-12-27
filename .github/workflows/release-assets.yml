@@ -380,7 +380,7 @@ jobs:
             echo "The installed KRIYA binary failed its version check." >&2
             exit 1
           fi
-          printf '{"schema_version":1,"channel":"macos_binary","release_tag":"%s","source_ref":"%s","release_channel":"%s"}\\n' "$TAG" "$TAG" "$CHANNEL" >"$MARKER_STAGE"
+          printf '{"schema_version":1,"channel":"macos_binary","release_tag":"%s","source_ref":"%s","release_channel":"%s"}\n' "$TAG" "$TAG" "$CHANNEL" >"$MARKER_STAGE"
           chmod 600 "$MARKER_STAGE"
           if [[ -f "$MARKER" ]]; then
             mv -- "$MARKER" "$MARKER_BACKUP"

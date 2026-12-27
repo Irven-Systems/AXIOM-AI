@@ -266,11 +266,17 @@ def test_update_cli_auto_installs_without_prompt(monkeypatch):
     import kriya.cli.main as main_cli
 
     observed = []
+    monkeypatch.setattr(main_cli.updater, "detect_installation", lambda: {
+        "channel": "python_environment",
+        "label": "Python package environment",
+        "release_channel": "beta",
+        "update_supported": True,
+    })
     monkeypatch.setattr(main_cli.updater, "check_for_update", lambda current, channel: {
         "channel": channel, "current_version": current, "latest_version": "9.9.9",
         "update_available": True, "release": {"html_url": "https://example.invalid/release"},
     })
-    monkeypatch.setattr(main_cli.updater, "download_and_install", lambda version: (
+    monkeypatch.setattr(main_cli.updater, "download_and_install_for_installation", lambda version, release_channel=None: (
         observed.append(version) or {
             "installed_version": version, "user_data_preserved": True, "restart_required": True,
         }

@@ -26,6 +26,7 @@ def test_all_api_playground_endpoints_respond_successfully(
     roadmap = [
         "# Roadmap",
         "<!-- KRIYA-ROADMAP-UPDATE:START -->",
+        "## Product roadmap — 120 scoped deliverables",
         "### 01 · Platform foundation",
     ]
     for number in range(1, 121):

@@ -244,6 +244,17 @@
         "global command palette navigation/security actions",
         "accessible destructive confirmations"
       ]
+    },
+    {
+      "id": "updates",
+      "label": "Software updates",
+      "specs": [
+        "e2e/software-updates.spec.ts"
+      ],
+      "journeys": [
+        "install-source detection and confirmed verified updates",
+        "manual update path for custom source checkouts"
+      ]
     }
   ]
 }

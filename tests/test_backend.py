@@ -46,12 +46,14 @@ def test_mcp_evaluation_tools_expose_privacy_safe_slices(tmp_path: Path, monkeyp
     monkeypatch.chdir(tmp_path)
     data_dir = tmp_path / "data"
     data_dir.mkdir()
-    (data_dir / "sliced.jsonl").write_text(
-        '{"prediction":"same","reference":"same","cohort":"cohort-alpha"}\n'
-        '{"prediction":"wrong","reference":"right","cohort":"cohort-alpha"}\n'
-        '{"prediction":"ok","reference":"ok","cohort":"cohort-beta"}\n',
-        encoding="utf-8",
-    )
+    rows = [
+        '{"prediction":"same","reference":"same","cohort":"cohort-alpha"}'
+        for _ in range(6)
+    ] + [
+        '{"prediction":"wrong","reference":"right","cohort":"cohort-beta"}'
+        for _ in range(6)
+    ]
+    (data_dir / "sliced.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
     permission_store = ToolPermissionStore(tmp_path / "mcp-permissions")
     permission_store.save_profile("default", list(TOOL_DESCRIPTIONS))
     monkeypatch.setattr(mcp_module, "ToolPermissionStore", lambda: permission_store)
@@ -80,11 +82,17 @@ def test_mcp_evaluation_tools_expose_privacy_safe_slices(tmp_path: Path, monkeyp
     assert "cohort-alpha" not in json.dumps(saved)
     assert "cohort-beta" not in json.dumps(saved)
 
-    invalid = asyncio.run(mcp.call_tool("kriya_evaluation_run", {
-        **arguments,
-        "max_slices": 101,
-    }))
-    assert invalid.is_error
+    try:
+        invalid = asyncio.run(mcp.call_tool("kriya_evaluation_run", {
+            **arguments,
+            "max_slices": 101,
+        }))
+    except Exception as exc:
+        assert "Maximum evaluation slices must be between 1 and 100." in str(
+            getattr(exc, "__cause__", exc)
+        )
+    else:
+        assert invalid.is_error
 
 
 def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
