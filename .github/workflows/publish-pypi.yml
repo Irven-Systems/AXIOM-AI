@@ -1,4 +1,4 @@
-name: Publish AXIOM to PyPI
+name: Publish KRIYA to PyPI
 
 on:
   push:
@@ -62,14 +62,14 @@ jobs:
 
           project = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
           module = re.search(
-              r'__version__ = "(.+?)"', Path("axiom/version.py").read_text()
+              r'__version__ = "(.+?)"', Path("kriya/version.py").read_text()
           ).group(1)
 
           if not Version(project) == Version(module) == Version(tag[1:]):
               raise SystemExit(
                   f"version mismatch: tag={tag} pyproject={project} version.py={module}"
               )
-          print(f"Packaging AXIOM {Version(project)} from {tag}")
+          print(f"Packaging KRIYA {Version(project)} from {tag}")
           PY
 
       - name: Build the web UI into the package
@@ -99,15 +99,15 @@ jobs:
           print(f"Validating source archive: {sdists[0]}")
           PY
           python -m twine check python-dist/*.whl python-dist/*.tar.gz
-          unzip -l python-dist/*.whl | grep -q 'axiom/webui/index.html'
+          unzip -l python-dist/*.whl | grep -q 'kriya/webui/index.html'
           python -m pip install --force-reinstall python-dist/*.whl
-          axiom version
+          kriya version
           python -m pip check
 
       - name: Upload distributions
         uses: actions/upload-artifact@v7
         with:
-          name: axiom-python-dist-${{ env.TAG }}
+          name: kriya-python-dist-${{ env.TAG }}
           path: python-dist/
           if-no-files-found: error
 
@@ -117,13 +117,13 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/axiom-all
+      url: https://pypi.org/p/kriya-all
 
     steps:
       - name: Download distributions
         uses: actions/download-artifact@v8
         with:
-          name: axiom-python-dist-${{ env.TAG }}
+          name: kriya-python-dist-${{ env.TAG }}
           path: dist
 
       - name: Verify downloaded artifacts contain only distributions

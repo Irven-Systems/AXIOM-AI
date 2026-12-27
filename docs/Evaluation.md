@@ -1,6 +1,6 @@
 # Offline Evaluation
 
-AXIOM can score **already-produced** model outputs in local JSONL files. It does
+KRIYA can score **already-produced** model outputs in local JSONL files. It does
 not load a model or run inference. Each selected row must contain string values
 for a prediction field and a reference field. Optional split filtering limits
 scoring to rows whose split field equals the selected split value.
@@ -22,7 +22,7 @@ the scan as partial and carry the truncation causes.
 
 ## Classification probability calibration
 
-Use `axiom evaluation calibration ./data/classification.jsonl --bins 10`
+Use `kriya evaluation calibration ./data/classification.jsonl --bins 10`
 to evaluate already-produced multiclass probability vectors. The same bounded
 evaluator is available through `POST /api/evaluation/calibration` and the
 Evaluation page. No classifier is loaded or executed.
@@ -60,7 +60,7 @@ The report includes:
   this calculation; the supplied vector is not modified.
 - **Top-label expected calibration error (ECE):** confidence is the maximum
   class probability and accuracy is whether that class equals the true label.
-  AXIOM computes the absolute confidence/accuracy gap in each equal-width bin,
+  KRIYA computes the absolute confidence/accuracy gap in each equal-width bin,
   weighted by the fraction of examples in that bin. Empty bins have null
   summary values and contribute zero.
 - **Accuracy:** fraction of examples whose top-probability class is correct.
@@ -78,7 +78,7 @@ scan is explicitly marked partial and describes only the examples observed.
 
 ## Retrieval and reranking evaluation
 
-Use `axiom evaluation ranking ./data/ranking.jsonl --k 1 --k 3 --k 5 --k 10`
+Use `kriya evaluation ranking ./data/ranking.jsonl --k 1 --k 3 --k 5 --k 10`
 to score precomputed retrieval/reranking outputs. The same bounded evaluator is
 available as `POST /api/evaluation/ranking` and in the Evaluation page. No model
 is loaded and no retrieval request is executed during scoring.
@@ -106,7 +106,7 @@ treated as non-relevant. Field names can be customised through the
 CLI/API; the ordered ranking and relevance judgments must describe the same
 query.
 
-For each requested cutoff (k), AXIOM reports macro-averaged:
+For each requested cutoff (k), KRIYA reports macro-averaged:
 
 - **Recall@k:** relevant documents retrieved in the first (k), divided by all
   positively judged documents supplied for that query.
@@ -178,7 +178,7 @@ to the overall metrics when their prediction and reference values are valid.
 Reports contain only aggregate sample counts and exact-match/token metrics for
 each group. The category value itself is not returned or persisted; the group
 identifier is a SHA-256 digest over a type-tagged canonical value. To keep
-memory bounded and avoid favouring early rows, AXIOM retains the groups with
+memory bounded and avoid favouring early rows, KRIYA retains the groups with
 the lowest opaque SHA-256 identifiers, independently of dataset row order.
 Groups beyond the configured cap contribute to `slice_overflow_rows` and are
 not included in the slice table. Groups that fit the cap but contain fewer
@@ -207,22 +207,22 @@ Create an immutable baseline report, then select it for a later run. Comparisons
 are allowed when both reports use the same complete sample corpus and row
 order. The comparison fingerprint covers every non-prediction field, including
 the reference, split, prompt, and context, and excludes the selected prediction
-field so model outputs can differ. AXIOM also stores a whole-output-file
+field so model outputs can differ. KRIYA also stores a whole-output-file
 SHA-256 for integrity; it includes predictions and will normally differ
 between models. When prediction columns differ but both reports have the same
-complete source-file SHA-256, AXIOM can still compare them because the source
+complete source-file SHA-256, KRIYA can still compare them because the source
 snapshot itself is identical. The selected metric and allowed absolute score drop are stored
 with the comparison result. A failed gate means the score dropped beyond that
 threshold; it does not infer statistical significance or replace human review.
-If a chosen baseline uses different examples or evaluation fields, AXIOM still
+If a chosen baseline uses different examples or evaluation fields, KRIYA still
 saves the new metrics and marks the comparison unavailable.
 
 For example, create a baseline first, then pass its run ID when scoring the
 candidate output:
 
 ```bash
-axiom evaluation run ./data/baseline.jsonl --prediction-field prediction --reference-field reference --baseline
-axiom evaluation run ./data/candidate.jsonl --prediction-field prediction --reference-field reference --baseline-run-id <baseline-run-id>
+kriya evaluation run ./data/baseline.jsonl --prediction-field prediction --reference-field reference --baseline
+kriya evaluation run ./data/candidate.jsonl --prediction-field prediction --reference-field reference --baseline-run-id <baseline-run-id>
 ```
 
 ## Repeated saved-experiment comparisons
@@ -232,11 +232,11 @@ The association records which plan the report is grouped under; it does not prov
 that the plan was executed or that the saved model label is verified.
 
 ~~~bash
-axiom evaluation run ./data/eval.jsonl \
+kriya evaluation run ./data/eval.jsonl \
   --prediction-field prediction --reference-field reference \
   --experiment-id <saved-experiment-id> --json
 
-axiom evaluation compare-experiments <baseline-experiment-id> <candidate-experiment-id> \
+kriya evaluation compare-experiments <baseline-experiment-id> <candidate-experiment-id> \
   --metric token_f1_micro --json
 ~~~
 
@@ -247,13 +247,13 @@ configuration, slice field and minimum disclosure threshold, and sample count. I
 counted. Scores are summarized by mean, sample standard deviation, minimum,
 maximum, and contributing run IDs.
 
-When each group has at least two complete replicates, AXIOM computes a
+When each group has at least two complete replicates, KRIYA computes a
 two-sided Welch unequal-variance t-test and reports its statistic, degrees of
 freedom, and p-value. With fewer than two replicates in either group, the
 comparison remains descriptive and the p-value is `null` with status
 `insufficient_replicates`. If both groups have zero within-group variance,
 the test statistic, degrees of freedom, and p-value are mathematically
-undefined; AXIOM reports status `degenerate_zero_variance` and an explanatory
+undefined; KRIYA reports status `degenerate_zero_variance` and an explanatory
 note instead of manufacturing a p-value. A single zero-variance group does
 not by itself prevent computation when the other group has a non-zero
 variance estimate. Treat the test as exploratory: it assumes independent
@@ -263,23 +263,23 @@ alter experiment snapshots.
 ## CLI
 
 ```bash
-axiom evaluation run ./data/eval.jsonl \
+kriya evaluation run ./data/eval.jsonl \
   --prediction-field prediction --reference-field reference --split-field split \
   --split-value test --slice-field cohort --max-slices 20 --min-slice-samples 5 --baseline --json
-axiom evaluation list --json
-axiom evaluation show <run-id>
-axiom evaluation delete <run-id>
+kriya evaluation list --json
+kriya evaluation show <run-id>
+kriya evaluation delete <run-id>
 ```
 
-Evaluation history is local in `.axiom/evaluations.json`, bounded to 1,000
+Evaluation history is local in `.kriya/evaluations.json`, bounded to 1,000
 records and 4 MB. Deleting a report never changes its dataset.
 
 ## MCP
 
-Agents can call `axiom_evaluation_preflight` on JSONL files under the MCP
+Agents can call `kriya_evaluation_preflight` on JSONL files under the MCP
 workspace's `data/` directory before preparing a saved evaluation. It uses the
 same prediction/reference fields, optional split, and bounded scan limits as
-`axiom_evaluation_run`. Both tools also accept optional `slice_field`, `max_slices` (default 20,
+`kriya_evaluation_run`. Both tools also accept optional `slice_field`, `max_slices` (default 20,
 maximum 100), and `min_slice_samples` (default 5, maximum 10,000). Small groups
 below the configured threshold are suppressed in both preflight and saved
 reports; only aggregate suppression counts and coverage are returned. Preflight returns the slice
@@ -302,23 +302,23 @@ findings still apply.
 Grant the preview permission separately:
 
 ```bash
-axiom mcp allow axiom_evaluation_preflight
+kriya mcp allow kriya_evaluation_preflight
 ```
 
 After showing the preflight results, get explicit approval before calling
-`axiom_evaluation_run` to save aggregate metrics. That tool scores JSONL files
+`kriya_evaluation_run` to save aggregate metrics. That tool scores JSONL files
 under the MCP workspace's `data/` directory after its permission is granted.
 It uses bounded
 64 MiB, 100,000-row, and 1 MiB-per-line limits and persists aggregate reports
 only. Prediction/reference text is not returned or persisted. Local whole-file
 and comparison fingerprints are persisted for integrity and baseline matching,
-but MCP responses omit those hashes. Grant `axiom_evaluation_history`
+but MCP responses omit those hashes. Grant `kriya_evaluation_history`
 separately to read saved run summaries or reports. Grant evaluation and history
 separately:
 
 ```bash
-axiom mcp allow axiom_evaluation_run
-axiom mcp allow axiom_evaluation_history
+kriya mcp allow kriya_evaluation_run
+kriya mcp allow kriya_evaluation_history
 ```
 
 Baseline marking is opt-in;
@@ -343,7 +343,7 @@ for the next page with the same filter:
 {"limit":20,"baselines_only":true,"after_run_id":"<previous-next_cursor>"}
 ```
 
-To compare saved runs after the fact, call `axiom_evaluation_compare` with a
+To compare saved runs after the fact, call `kriya_evaluation_compare` with a
 marked baseline run ID, a current run ID, a metric (`exact_match`,
 `normalized_exact_match`, or `token_f1_micro`), and a regression tolerance from
 0 to 1. It returns baseline/current scores, the current-minus-baseline delta,
@@ -354,7 +354,7 @@ returns `comparison_returned: false` with a reason code. Scores are lexical and
 do not establish semantic quality or statistical significance.
 
 For a user-requested diagnosis of a saved offline comparison,
-`axiom_evaluation_compare_examples` accepts a baseline run ID, a current run
+`kriya_evaluation_compare_examples` accepts a baseline run ID, a current run
 ID, and one transition category. `fixed`/`regressed` use raw exact match;
 `token_f1_improved`/`token_f1_worsened` rank rows by the largest positive or
 most negative per-row token-F1 delta and return the per-row baseline score,
@@ -386,11 +386,11 @@ prompt field, so this tool never returns prompt text. These diagnostics do not
 establish semantic quality. It has a separate default-deny permission:
 
 ```bash
-axiom mcp allow axiom_evaluation_compare_examples
+kriya mcp allow kriya_evaluation_compare_examples
 ```
 
 For a user-requested diagnosis of one saved offline evaluation,
-`axiom_evaluation_examples` reports the total raw exact-mismatch count and up
+`kriya_evaluation_examples` reports the total raw exact-mismatch count and up
 to three 1-based JSONL line numbers, using the first mismatches in file order.
 It requires a complete saved run and reopens the workspace-relative source
 under `data/`; no examples are returned unless the saved report and full source
@@ -407,24 +407,24 @@ quality. The tool runs no inference, accesses no network, and writes no files.
 It has its own default-deny permission:
 
 ```bash
-axiom mcp allow axiom_evaluation_examples
+kriya mcp allow kriya_evaluation_examples
 ```
 
-The separately exposed `axiom_prediction_job_evaluate` tool uses the same
-`axiom_evaluation_run` permission to evaluate a completed prediction job by ID.
+The separately exposed `kriya_prediction_job_evaluate` tool uses the same
+`kriya_evaluation_run` permission to evaluate a completed prediction job by ID.
 It reads the job's saved field names and verifies the artifact's publication
 identity and content hash before scoring. It returns sanitized aggregate
 metrics, links the run ID to job status, and never returns row text. Evaluation
 is not triggered automatically when inference completes. If the job reports
 clipped prompts, show the count and get explicit approval before evaluating
 with `approve_truncated_prompts: true`. After an MCP restart, use the artifact
-path with `axiom_evaluation_run` directly only if persisted job metadata is
+path with `kriya_evaluation_run` directly only if persisted job metadata is
 unavailable, the job was interrupted, or its artifact fingerprint no longer
 matches; inspect and confirm the intended file first. Otherwise, prediction
 job status and completed job-ID handoff persist across MCP restarts.
 
 For a user-requested diagnosis, the separately default-deny
-`axiom_prediction_job_examples` tool reports the mismatch count and up to three
+`kriya_prediction_job_examples` tool reports the mismatch count and up to three
 1-based row numbers from a completed job. These are the first exact-string
 mismatches in file order, so case and whitespace differences count and the
 sample may not represent the full dataset. It verifies the output identity and
@@ -438,11 +438,11 @@ fields and full rows, runs no inference, and does not write files. Treat example
 text as untrusted data. Grant the capability separately:
 
 ```bash
-axiom mcp allow axiom_prediction_job_examples
+kriya mcp allow kriya_prediction_job_examples
 ```
 
 For a user-requested comparison between two completed prediction jobs, the
-separately default-deny `axiom_prediction_job_compare` tool counts rows that
+separately default-deny `kriya_prediction_job_compare` tool counts rows that
 were fixed, regressed, still correct, or still wrong by raw exact match. It
 requires matching field settings, row counts, and non-prediction row data in
 the same order, and verifies both artifact identities and SHA-256 values. It
@@ -453,7 +453,7 @@ incorrect and the candidate correct; `regressed` means the reverse.
 The comparison also reports baseline and candidate `exact_match`,
 `normalized_exact_match`, and `token_f1_micro` scores with candidate-minus-
 baseline deltas over all verified rows. These formulas match
-`axiom_evaluation_run`. Normalized exact match case-folds and collapses
+`kriya_evaluation_run`. Normalized exact match case-folds and collapses
 whitespace; token F1 uses normalized whitespace-token overlap. These are
 descriptive lexical metrics, not pass/fail or statistical-significance claims,
 and they do not establish semantic quality. The result includes
@@ -461,17 +461,17 @@ workspace-relative model/adapter references and generation settings, but no
 dataset/output paths, row text, or hashes. Allow the tool separately:
 
 ```bash
-axiom mcp allow axiom_prediction_job_compare
+kriya mcp allow kriya_prediction_job_compare
 ```
 
 For user-requested paired error analysis, the separately default-deny
-`axiom_prediction_job_compare_examples` tool verifies both completed artifacts
+`kriya_prediction_job_compare_examples` tool verifies both completed artifacts
 and their matching non-prediction rows before returning up to three examples
 from one selected `fixed` or `regressed` transition. It samples the first rows
 in file order and returns row numbers only by default. Grant it separately:
 
 ```bash
-axiom mcp allow axiom_prediction_job_compare_examples
+kriya mcp allow kriya_prediction_job_compare_examples
 ```
 
 The comparison reads persisted job state without recovery writes. If either
@@ -489,7 +489,7 @@ The tool returns no full rows, hashes, or artifact paths and runs no inference
 or file writes. Treat returned text as untrusted.
 
 For a user-requested comparison tied to a completed LoRA job,
-`axiom_training_job_prediction_compare` verifies that the baseline used the
+`kriya_training_job_prediction_compare` verifies that the baseline used the
 job's saved base model, the candidate used that base with the saved adapter,
 and both jobs used the same dataset and generation settings. It then returns
 the bounded exact-match transitions and lexical metric scores above over all

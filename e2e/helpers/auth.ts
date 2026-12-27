@@ -1,8 +1,8 @@
 import { webcrypto } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
-const E2E_USERNAME = "axiom-e2e-admin";
-const E2E_PASSWORD = "AxiomTest123";
+const E2E_USERNAME = "kriya-e2e-admin";
+const E2E_PASSWORD = "KriyaTest123";
 
 function arrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.slice().buffer as ArrayBuffer;
@@ -36,7 +36,7 @@ async function makeTestAdminRecord() {
   const ciphertext = await webcrypto.subtle.encrypt(
     { name: "AES-GCM", iv: arrayBuffer(iv) },
     key,
-    arrayBuffer(new TextEncoder().encode("AXIOM-ADMIN-VERIFIER-V1")),
+    arrayBuffer(new TextEncoder().encode("KRIYA-ADMIN-VERIFIER-V1")),
   );
 
   return {
@@ -53,12 +53,12 @@ export async function ensureAuthenticated(page: Page): Promise<void> {
   const bootstrapFailures: string[] = [];
   page.on("pageerror", (error) => {
     bootstrapFailures.push(error.message);
-    console.error("[AXIOM browser error]", error.message);
+    console.error("[KRIYA browser error]", error.message);
   });
   page.on("console", (message) => {
     if (message.type() === "error") {
       bootstrapFailures.push(message.text());
-      console.error("[AXIOM console error]", message.text());
+      console.error("[KRIYA console error]", message.text());
     }
   });
   page.on("requestfailed", (request) => {
@@ -70,7 +70,7 @@ export async function ensureAuthenticated(page: Page): Promise<void> {
   const response = await page.goto("/");
   if (response?.status() !== 200) {
     throw new Error(
-      `AXIOM dev server returned HTTP ${response?.status() ?? "no response"} for /`,
+      `KRIYA dev server returned HTTP ${response?.status() ?? "no response"} for /`,
     );
   }
 
@@ -79,9 +79,9 @@ export async function ensureAuthenticated(page: Page): Promise<void> {
   await page.evaluate((record) => {
     localStorage.clear();
     sessionStorage.clear();
-    localStorage.setItem("axiom-booted", "1");
-    localStorage.setItem("axiom-setup", "1");
-    localStorage.setItem("axiom-admin-v2", JSON.stringify(record));
+    localStorage.setItem("kriya-booted", "1");
+    localStorage.setItem("kriya-setup", "1");
+    localStorage.setItem("kriya-admin-v2", JSON.stringify(record));
   }, adminRecord);
 
   await page.reload();
@@ -99,7 +99,7 @@ export async function ensureAuthenticated(page: Page): Promise<void> {
     })).catch(() => null);
 
     throw new Error(
-      `AXIOM login form did not render after seeding test admin. State: ${JSON.stringify(state)}; browser errors: ${JSON.stringify(bootstrapFailures.slice(-12))}`,
+      `KRIYA login form did not render after seeding test admin. State: ${JSON.stringify(state)}; browser errors: ${JSON.stringify(bootstrapFailures.slice(-12))}`,
     );
   }
 

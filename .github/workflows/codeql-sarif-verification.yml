@@ -1,10 +1,10 @@
-name: AXIOM CodeQL SARIF verification
+name: KRIYA CodeQL SARIF verification
 
 on:
   push:
     branches: [main, "implement/roadmap", "fix/vulnerability"]
     paths:
-      - "axiom/**"
+      - "kriya/**"
       - "src/**"
       - "tests/**"
       - "scripts/**"
@@ -20,7 +20,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: axiom-codeql-sarif-${{ github.ref }}
+  group: kriya-codeql-sarif-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -45,11 +45,11 @@ jobs:
         uses: github/codeql-action/analyze@v4
         with:
           upload: false
-          output: ${{ runner.temp }}/axiom-codeql-sarif
+          output: ${{ runner.temp }}/kriya-codeql-sarif
       - name: Upload SARIF reports for exact finding inspection
         uses: actions/upload-artifact@v7
         with:
-          name: axiom-codeql-sarif-reports
-          path: ${{ runner.temp }}/axiom-codeql-sarif/
+          name: kriya-codeql-sarif-reports
+          path: ${{ runner.temp }}/kriya-codeql-sarif/
           if-no-files-found: error
           retention-days: 7

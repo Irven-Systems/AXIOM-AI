@@ -51,7 +51,7 @@ test("model registry export downloads metadata rather than model weights", async
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Export", exact: true }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("axiom-model-registry.json");
+  expect(download.suggestedFilename()).toBe("kriya-model-registry.json");
   const exported = JSON.parse(await readFile((await download.path()) as string, "utf8"));
   expect(exported).toMatchObject({ schema_version: 1, models: [{ id: model.id, name: model.name, content_sha256: null }] });
   expect(JSON.stringify(exported)).not.toMatch(/weights_bytes|weight_contents|base64_weights/i);
@@ -106,7 +106,7 @@ test("support bundle download is labelled for review before sharing", async ({ p
     await route.fulfill({
       status: 200,
       headers: { "Content-Type": "application/zip" },
-      body: Buffer.from("PK\\u0003\\u0004AXIOM-SUPPORT"),
+      body: Buffer.from("PK\\u0003\\u0004KRIYA-SUPPORT"),
     });
   });
 
@@ -116,7 +116,7 @@ test("support bundle download is labelled for review before sharing", async ({ p
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download support bundle" }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("axiom-support-bundle.zip");
+  expect(download.suggestedFilename()).toBe("kriya-support-bundle.zip");
   expect(requests).toBe(1);
   await expect(page.getByText("Privacy-safe support bundle downloaded. Review it before sharing.", { exact: true })).toBeVisible();
 });
@@ -125,6 +125,6 @@ test("support bundle download is labelled for review before sharing", async ({ p
 test("download filename normalization strips paths and platform-reserved names", () => {
   expect(sanitizeDownloadFilename("../folder/report:one?.json")).toBe("report_one_.json");
   expect(sanitizeDownloadFilename("..\\CON.txt")).toBe("_CON.txt");
-  expect(sanitizeDownloadFilename("../../")).toBe("axiom-export.bin");
+  expect(sanitizeDownloadFilename("../../")).toBe("kriya-export.bin");
   expect(sanitizeDownloadFilename("safe-name.json")).toBe("safe-name.json");
 });

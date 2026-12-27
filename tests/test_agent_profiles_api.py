@@ -3,8 +3,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import agent_profiles
-from axiom.core.agent_profiles import AgentProfileStore
+from kriya.api import agent_profiles
+from kriya.core.agent_profiles import AgentProfileStore
 
 
 def test_agent_profile_api_create_update_delete(monkeypatch, tmp_path) -> None:

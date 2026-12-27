@@ -1,9 +1,9 @@
-name: AXIOM quality gates
+name: KRIYA quality gates
 
 # Keep one validation run active per branch. New pushes replace the pending
 # run but must not terminate a running Python/build/Playwright validation job.
 concurrency:
-  group: axiom-quality-gates-${{ github.ref }}
+  group: kriya-quality-gates-${{ github.ref }}
   cancel-in-progress: true
 
 on:
@@ -31,7 +31,7 @@ jobs:
       - name: Validate release contract and GUI/API wiring
         run: python scripts/release_smoke.py
       - name: Compile Python source
-        run: python -m compileall -q axiom scripts
+        run: python -m compileall -q kriya scripts
       - name: Check cross-platform runtime compatibility
         run: python scripts/check_compatibility.py --json
       - uses: actions/setup-node@v7
@@ -63,9 +63,9 @@ jobs:
           tests/test_dataset_snapshots_cli.py
           tests/test_benchmark_profiles.py
           tests/test_benchmark_profiles_api.py
-          tests/test_axiom_engine_cli.py::test_native_benchmark_profile_list_cli_uses_workspace_store
-          tests/test_axiom_engine_cli.py::test_native_benchmark_profile_compare_cli_reports_comparability
-          tests/test_axiom_engine_cli.py::test_native_benchmark_cli_saves_named_profile_when_requested
+          tests/test_kriya_engine_cli.py::test_native_benchmark_profile_list_cli_uses_workspace_store
+          tests/test_kriya_engine_cli.py::test_native_benchmark_profile_compare_cli_reports_comparability
+          tests/test_kriya_engine_cli.py::test_native_benchmark_cli_saves_named_profile_when_requested
 
   full-validation:
     name: Python, lint, production build and browser E2E
@@ -91,9 +91,9 @@ jobs:
       - name: Upgrade setuptools to a security-fixed build backend
         run: python -m pip install --upgrade "setuptools>=84.1.0"
       - name: Snapshot non-editable third-party dependencies for security audit
-        run: python -m pip freeze --exclude-editable > "$RUNNER_TEMP/axiom-third-party-requirements.txt"
+        run: python -m pip freeze --exclude-editable > "$RUNNER_TEMP/kriya-third-party-requirements.txt"
       - name: Audit installed third-party application dependencies against vulnerability advisories
-        run: python -m pip_audit --no-deps --requirement "$RUNNER_TEMP/axiom-third-party-requirements.txt" --strict --progress-spinner off
+        run: python -m pip_audit --no-deps --requirement "$RUNNER_TEMP/kriya-third-party-requirements.txt" --strict --progress-spinner off
       - name: Check Python, Node and OS compatibility
         run: python scripts/check_compatibility.py --json --require-node
       - name: Static acceptance checks

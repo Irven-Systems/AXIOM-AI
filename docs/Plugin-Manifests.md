@@ -1,6 +1,6 @@
 # Declarative plugin manifests and permission validation
 
-AXIOM supports workspace-local, versioned JSON manifests for describing plugin
+KRIYA supports workspace-local, versioned JSON manifests for describing plugin
 identity, tool metadata, and requested permission scopes. This is an inventory
 and authorization-policy layer; it is **not a plugin execution runtime**.
 
@@ -22,7 +22,7 @@ declared scopes. A tool cannot receive a scope it did not declare.
 
 Unknown fields are rejected. Manifests cannot provide `command`,
 `entrypoint`, executable paths, scripts, URLs, import names, or lifecycle
-hooks. AXIOM stores and validates the declaration; it does not import plugin
+hooks. KRIYA stores and validates the declaration; it does not import plugin
 modules, launch commands from manifests, or invoke the described tools.
 External MCP servers remain a separate integration type with their own
 unverified-by-default trust control and read-only schema inspection.
@@ -33,7 +33,7 @@ An example is at `examples/plugin-manifest.example.json`.
 
 ## Version and grant lifecycle
 
-Manifests are stored in the workspace's `.axiom/plugins/registry.json`.
+Manifests are stored in the workspace's `.kriya/plugins/registry.json`.
 Registration starts in `default_deny`; it never creates a grant. An update
 must use a strictly newer semantic version. Each normalized manifest has a
 canonical SHA-256 fingerprint.
@@ -53,16 +53,16 @@ retrying.
 ## CLI
 
 ```bash
-axiom plugin manifest validate ./plugin-manifest.json
-axiom plugin manifest validate ./plugin-manifest.json --json
-axiom plugin manifest register ./plugin-manifest.json
-axiom plugin list
-axiom plugin list --json
-axiom plugin grant com.example.research \
+kriya plugin manifest validate ./plugin-manifest.json
+kriya plugin manifest validate ./plugin-manifest.json --json
+kriya plugin manifest register ./plugin-manifest.json
+kriya plugin list
+kriya plugin list --json
+kriya plugin grant com.example.research \
   --manifest-sha256 <current-sha256> \
   --tool search:read \
   --tool annotate:read,write
-axiom plugin revoke com.example.research
+kriya plugin revoke com.example.research
 ```
 
 ## API

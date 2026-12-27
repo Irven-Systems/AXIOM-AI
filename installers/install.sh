@@ -1,49 +1,49 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# AXIOM installer contract
+# KRIYA installer contract
 #
-#   AXIOM_RELEASE_TAG   Optional exact release tag, for example v0.3.0-beta.6.
+#   KRIYA_RELEASE_TAG   Optional exact release tag, for example v0.3.0-beta.6.
 #                       The tag determines beta/stable unless CHANNEL is explicit.
-#   AXIOM_RELEASE_CHANNEL beta or stable; defaults to beta when no tag is pinned.
-#   AXIOM_SOURCE_REF    Optional custom Git ref for source installs. Custom
+#   KRIYA_RELEASE_CHANNEL beta or stable; defaults to beta when no tag is pinned.
+#   KRIYA_SOURCE_REF    Optional custom Git ref for source installs. Custom
 #                       refs are recorded as manual source checkouts.
-#   AXIOM_INSTALL_DIR   User-scoped runtime/cache directory. Defaults to
-#                       ~/.local/share/axiom.
-#   AXIOM_BIN_DIR       Directory for the axiom symlink. Defaults to
+#   KRIYA_INSTALL_DIR   User-scoped runtime/cache directory. Defaults to
+#                       ~/.local/share/kriya.
+#   KRIYA_BIN_DIR       Directory for the kriya symlink. Defaults to
 #                       ~/.local/bin.
 #
 # All path overrides must be absolute paths. The x86_64 Linux path downloads
 # and verifies the onedir bundle because it starts faster on repeated runs.
 
-REPO="manit6752025/AXIOM-AI"
+REPO="manit6752025/KRIYA-AI"
 USER_HOME="${HOME:-}"
-INSTALL_DIR="${AXIOM_INSTALL_DIR:-${USER_HOME}/.local/share/axiom}"
-BIN_DIR="${AXIOM_BIN_DIR:-${USER_HOME}/.local/bin}"
-REQUESTED_TAG="${AXIOM_RELEASE_TAG:-}"
-REQUESTED_CHANNEL="${AXIOM_RELEASE_CHANNEL:-}"
-SOURCE_REF_OVERRIDE="${AXIOM_SOURCE_REF:-}"
+INSTALL_DIR="${KRIYA_INSTALL_DIR:-${USER_HOME}/.local/share/kriya}"
+BIN_DIR="${KRIYA_BIN_DIR:-${USER_HOME}/.local/bin}"
+REQUESTED_TAG="${KRIYA_RELEASE_TAG:-}"
+REQUESTED_CHANNEL="${KRIYA_RELEASE_CHANNEL:-}"
+SOURCE_REF_OVERRIDE="${KRIYA_SOURCE_REF:-}"
 DOWNLOAD_DIR=""
-AXIOM_BIN=""
+KRIYA_BIN=""
 
 die() {
-  echo "AXIOM installer error: $*" >&2
+  echo "KRIYA installer error: $*" >&2
   exit 1
 }
 
 show_help() {
   cat <<'EOF'
-AXIOM installer
+KRIYA installer
 
 Usage:
-  curl -fsSL https://raw.githubusercontent.com/manit6752025/AXIOM-AI/main/installers/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/Irven-Systems/Kriya-AI/main/installers/install.sh | bash
 
 Optional environment overrides:
-  AXIOM_RELEASE_TAG=v0.3.0-beta.6  Install one exact GitHub release.
-  AXIOM_RELEASE_CHANNEL=stable      Select the latest stable release (default beta).
-  AXIOM_SOURCE_REF=my-branch        Custom Git ref; custom refs update manually.
-  AXIOM_INSTALL_DIR=/path/to/data   User-scoped runtime and release storage.
-  AXIOM_BIN_DIR=/path/to/bin        Directory receiving the axiom symlink.
+  KRIYA_RELEASE_TAG=v0.3.0-beta.6  Install one exact GitHub release.
+  KRIYA_RELEASE_CHANNEL=stable      Select the latest stable release (default beta).
+  KRIYA_SOURCE_REF=my-branch        Custom Git ref; custom refs update manually.
+  KRIYA_INSTALL_DIR=/path/to/data   User-scoped runtime and release storage.
+  KRIYA_BIN_DIR=/path/to/bin        Directory receiving the kriya symlink.
 
 The default Linux x86_64 install is the fast onedir release bundle. Every
 downloaded bundle is checked against SHA256SUMS and its archive layout is
@@ -66,24 +66,24 @@ validate_path() {
   [[ "$path" != "/" ]] || die "$name cannot be the filesystem root"
 }
 
-validate_path AXIOM_INSTALL_DIR "$INSTALL_DIR"
-validate_path AXIOM_BIN_DIR "$BIN_DIR"
+validate_path KRIYA_INSTALL_DIR "$INSTALL_DIR"
+validate_path KRIYA_BIN_DIR "$BIN_DIR"
 
 valid_release_tag() {
   [[ "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
 }
 
 if [[ -n "$REQUESTED_TAG" ]] && ! valid_release_tag "$REQUESTED_TAG"; then
-  die "AXIOM_RELEASE_TAG must look like v0.3.0-beta.6 (received '$REQUESTED_TAG')"
+  die "KRIYA_RELEASE_TAG must look like v0.3.0-beta.6 (received '$REQUESTED_TAG')"
 fi
 if [[ -n "$REQUESTED_CHANNEL" && "$REQUESTED_CHANNEL" != "beta" && "$REQUESTED_CHANNEL" != "stable" ]]; then
-  die "AXIOM_RELEASE_CHANNEL must be beta or stable (received '$REQUESTED_CHANNEL')"
+  die "KRIYA_RELEASE_CHANNEL must be beta or stable (received '$REQUESTED_CHANNEL')"
 fi
 if [[ -n "$REQUESTED_TAG" ]]; then
   INFERRED_CHANNEL="stable"
   [[ "$REQUESTED_TAG" == *-* ]] && INFERRED_CHANNEL="beta"
   RELEASE_CHANNEL="${REQUESTED_CHANNEL:-$INFERRED_CHANNEL}"
-  [[ "$RELEASE_CHANNEL" == "$INFERRED_CHANNEL" ]] || die "AXIOM_RELEASE_CHANNEL conflicts with pinned release $REQUESTED_TAG"
+  [[ "$RELEASE_CHANNEL" == "$INFERRED_CHANNEL" ]] || die "KRIYA_RELEASE_CHANNEL conflicts with pinned release $REQUESTED_TAG"
 else
   RELEASE_CHANNEL="${REQUESTED_CHANNEL:-beta}"
 fi
@@ -162,18 +162,18 @@ validate_archive() {
   local manifest="$DOWNLOAD_DIR/archive.manifest"
 
   if ! tar -tzf "$archive" >"$manifest"; then
-    die "could not read the downloaded AXIOM archive; it may be incomplete"
+    die "could not read the downloaded KRIYA archive; it may be incomplete"
   fi
 
   if ! awk '
     {
       entry = $0
-      if (entry == "AXIOM/AXIOM") found = 1
-      if (entry !~ /^AXIOM(\/|$)/ || entry ~ /(^|\/)\.\.(\/|$)/ || entry ~ /^\//) invalid = 1
+      if (entry == "KRIYA/KRIYA") found = 1
+      if (entry !~ /^KRIYA(\/|$)/ || entry ~ /(^|\/)\.\.(\/|$)/ || entry ~ /^\//) invalid = 1
     }
     END { exit !(found && !invalid) }
   ' "$manifest"; then
-    die "refusing to extract an AXIOM archive with an unexpected layout"
+    die "refusing to extract an KRIYA archive with an unexpected layout"
   fi
 }
 
@@ -200,7 +200,7 @@ verify_checksum() {
 
 install_linux_bundle() {
   local tag="$1"
-  local asset="AXIOM-${tag}-linux-x64.tar.gz"
+  local asset="KRIYA-${tag}-linux-x64.tar.gz"
   local download_base="https://github.com/$REPO/releases/download/$tag"
   local release_dir="$INSTALL_DIR/releases/$tag"
   local extracted_dir="$DOWNLOAD_DIR/extracted"
@@ -213,19 +213,19 @@ install_linux_bundle() {
 
   mkdir -p "$extracted_dir" "$INSTALL_DIR/releases"
   if ! tar -xzf "$DOWNLOAD_DIR/$asset" --no-same-owner -C "$extracted_dir"; then
-    die "could not extract the verified AXIOM archive"
+    die "could not extract the verified KRIYA archive"
   fi
-  [[ -f "$extracted_dir/AXIOM/AXIOM" && -x "$extracted_dir/AXIOM/AXIOM" ]] || \
+  [[ -f "$extracted_dir/KRIYA/KRIYA" && -x "$extracted_dir/KRIYA/KRIYA" ]] || \
     die "the verified Linux bundle is missing its executable"
 
   if [[ -e "$release_dir" || -L "$release_dir" ]]; then
     [[ -d "$release_dir" && ! -L "$release_dir" ]] || die "refusing to replace unsafe release path: $release_dir"
     rm -rf -- "$release_dir"
   fi
-  mv "$extracted_dir/AXIOM" "$release_dir"
+  mv "$extracted_dir/KRIYA" "$release_dir"
   link_path "$release_dir" "$INSTALL_DIR/current"
-  link_path "$INSTALL_DIR/current/AXIOM" "$BIN_DIR/axiom"
-  AXIOM_BIN="$BIN_DIR/axiom"
+  link_path "$INSTALL_DIR/current/KRIYA" "$BIN_DIR/kriya"
+  KRIYA_BIN="$BIN_DIR/kriya"
   write_install_marker "linux_onedir" "$tag" "$tag"
 }
 
@@ -240,15 +240,15 @@ write_install_marker() {
   local tag="$2"
   local source_ref="$3"
   local release_channel="$RELEASE_CHANNEL"
-  valid_release_tag "$tag" || die "refusing to record an invalid AXIOM release tag"
-  valid_source_ref "$source_ref" || die "refusing to record an unsafe AXIOM source ref"
+  valid_release_tag "$tag" || die "refusing to record an invalid KRIYA release tag"
+  valid_source_ref "$source_ref" || die "refusing to record an unsafe KRIYA source ref"
   case "$channel" in
     linux_onedir|windows_exe|python_venv_source|source_checkout) ;;
     *) die "refusing to record an unknown installation channel" ;;
   esac
-  local marker="$INSTALL_DIR/.axiom-install.json"
+  local marker="$INSTALL_DIR/.kriya-install.json"
   local temporary
-  temporary="$(mktemp "$INSTALL_DIR/.axiom-install.json.tmp.XXXXXX")" || die "could not stage AXIOM installer metadata"
+  temporary="$(mktemp "$INSTALL_DIR/.kriya-install.json.tmp.XXXXXX")" || die "could not stage KRIYA installer metadata"
   printf '{"schema_version":1,"channel":"%s","release_tag":"%s","source_ref":"%s","release_channel":"%s"}\n' \
     "$channel" "$tag" "$source_ref" "$release_channel" >"$temporary"
   chmod 600 "$temporary"
@@ -257,19 +257,19 @@ write_install_marker() {
 
 install_from_source() {
   local source_ref="$1"
-  echo "Installing AXIOM from source ref $source_ref for this platform..."
+  echo "Installing KRIYA from source ref $source_ref for this platform..."
   command -v python3 >/dev/null 2>&1 || die "Python 3.11+ is required for the source fallback"
   command -v git >/dev/null 2>&1 || die "git is required for the source fallback"
   python3 -m venv "$INSTALL_DIR/venv"
   "$INSTALL_DIR/venv/bin/python" -m pip install --upgrade pip >/dev/null || \
     die "could not bootstrap pip in $INSTALL_DIR/venv"
   "$INSTALL_DIR/venv/bin/python" -m pip install --upgrade "git+https://github.com/$REPO.git@$source_ref" || \
-    die "could not install AXIOM from source ref $source_ref"
-  link_path "$INSTALL_DIR/venv/bin/axiom" "$BIN_DIR/axiom"
-  AXIOM_BIN="$INSTALL_DIR/venv/bin/axiom"
+    die "could not install KRIYA from source ref $source_ref"
+  link_path "$INSTALL_DIR/venv/bin/kriya" "$BIN_DIR/kriya"
+  KRIYA_BIN="$INSTALL_DIR/venv/bin/kriya"
 }
 
-echo "AXIOM terminal installer"
+echo "KRIYA terminal installer"
 echo
 mkdir -p "$INSTALL_DIR" "$BIN_DIR"
 DOWNLOAD_DIR="$(mktemp -d "$INSTALL_DIR/.download.XXXXXX")"
@@ -277,10 +277,10 @@ DOWNLOAD_DIR="$(mktemp -d "$INSTALL_DIR/.download.XXXXXX")"
 case "$(uname -s)" in
   Darwin)
     TAG="${REQUESTED_TAG:-$(latest_release_tag)}"
-    [[ -n "$TAG" ]] || die "could not determine an AXIOM release; set AXIOM_RELEASE_TAG explicitly"
-    valid_release_tag "$TAG" || die "GitHub returned an invalid AXIOM release tag: $TAG"
+    [[ -n "$TAG" ]] || die "could not determine an KRIYA release; set KRIYA_RELEASE_TAG explicitly"
+    valid_release_tag "$TAG" || die "GitHub returned an invalid KRIYA release tag: $TAG"
     SOURCE_REF="${SOURCE_REF_OVERRIDE:-$TAG}"
-    valid_source_ref "$SOURCE_REF" || die "AXIOM_SOURCE_REF is not a safe Git reference"
+    valid_source_ref "$SOURCE_REF" || die "KRIYA_SOURCE_REF is not a safe Git reference"
     install_from_source "$SOURCE_REF"
     CHANNEL="python_venv_source"
     [[ "$SOURCE_REF" == "$TAG" ]] || CHANNEL="source_checkout"
@@ -292,15 +292,15 @@ case "$(uname -s)" in
       command -v curl >/dev/null 2>&1 || die "curl is required to download the Linux bundle"
       command -v tar >/dev/null 2>&1 || die "tar is required to install the Linux bundle"
       TAG="${REQUESTED_TAG:-$(latest_release_tag)}"
-      [[ -n "$TAG" ]] || die "could not determine an AXIOM release; set AXIOM_RELEASE_TAG explicitly"
-      valid_release_tag "$TAG" || die "GitHub returned an invalid AXIOM release tag: $TAG"
+      [[ -n "$TAG" ]] || die "could not determine an KRIYA release; set KRIYA_RELEASE_TAG explicitly"
+      valid_release_tag "$TAG" || die "GitHub returned an invalid KRIYA release tag: $TAG"
       install_linux_bundle "$TAG"
     else
       TAG="${REQUESTED_TAG:-$(latest_release_tag)}"
-      [[ -n "$TAG" ]] || die "could not determine an AXIOM release; set AXIOM_RELEASE_TAG explicitly"
-      valid_release_tag "$TAG" || die "GitHub returned an invalid AXIOM release tag: $TAG"
+      [[ -n "$TAG" ]] || die "could not determine an KRIYA release; set KRIYA_RELEASE_TAG explicitly"
+      valid_release_tag "$TAG" || die "GitHub returned an invalid KRIYA release tag: $TAG"
       SOURCE_REF="${SOURCE_REF_OVERRIDE:-$TAG}"
-      valid_source_ref "$SOURCE_REF" || die "AXIOM_SOURCE_REF is not a safe Git reference"
+      valid_source_ref "$SOURCE_REF" || die "KRIYA_SOURCE_REF is not a safe Git reference"
       install_from_source "$SOURCE_REF"
       CHANNEL="python_venv_source"
       [[ "$SOURCE_REF" == "$TAG" ]] || CHANNEL="source_checkout"
@@ -312,13 +312,13 @@ case "$(uname -s)" in
     ;;
 esac
 
-[[ -x "$AXIOM_BIN" ]] || die "installation completed without an executable at $AXIOM_BIN"
+[[ -x "$KRIYA_BIN" ]] || die "installation completed without an executable at $KRIYA_BIN"
 
 echo
-echo "AXIOM installed at $AXIOM_BIN"
+echo "KRIYA installed at $KRIYA_BIN"
 if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
   echo "Add it to your PATH with:"
   echo "  export PATH=\"$BIN_DIR:\$PATH\""
 fi
 echo
-"$AXIOM_BIN" --no-banner version
+"$KRIYA_BIN" --no-banner version

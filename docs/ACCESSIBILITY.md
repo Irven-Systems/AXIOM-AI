@@ -1,10 +1,10 @@
 # Accessibility
 
-AXIOM is a terminal-first local AI tool with a static landing page, and its user-facing surfaces should be usable by as many people as practical, including people who navigate by keyboard, use assistive technology, zoom or magnify content, or need clear and predictable language. This document describes our accessibility priorities, contributor expectations, and how to report barriers. It is a statement of intent and current practice, not a claim of verified conformance to an accessibility standard.
+KRIYA is a terminal-first local AI tool with a static landing page, and its user-facing surfaces should be usable by as many people as practical, including people who navigate by keyboard, use assistive technology, zoom or magnify content, or need clear and predictable language. This document describes our accessibility priorities, contributor expectations, and how to report barriers. It is a statement of intent and current practice, not a claim of verified conformance to an accessibility standard.
 
 ## Priorities
 
-We aim to make the AXIOM landing page, terminal guidance, and documentation understandable and operable across different access needs. Priorities include:
+We aim to make the KRIYA landing page, terminal guidance, and documentation understandable and operable across different access needs. Priorities include:
 
 - **Keyboard access:** interactive controls should be reachable and usable without a mouse, with a visible focus indicator and a logical focus order.
 - **Structure and names:** use meaningful page headings, semantic elements, programmatic labels, and descriptive names for controls and icons.
@@ -13,7 +13,7 @@ We aim to make the AXIOM landing page, terminal guidance, and documentation unde
 - **Predictable interaction:** avoid unexpected context changes, preserve entered data where possible, and respect reduced-motion preferences when animations are present.
 - **Documentation:** use plain language, define specialist terms when necessary, and provide meaningful link text.
 
-These are goals for ongoing development. AXIOM has not yet completed a comprehensive accessibility evaluation, so no WCAG conformance level is claimed.
+These are goals for ongoing development. KRIYA has not yet completed a comprehensive accessibility evaluation, so no WCAG conformance level is claimed.
 
 ## Shared interface patterns
 
@@ -61,7 +61,7 @@ Run the repository's available validation before submitting changes, including `
 
 ## Reporting accessibility issues
 
-Report an accessibility barrier through [AXIOM-AI GitHub Issues](https://github.com/manit6752025/AXIOM-AI/issues) with a title that starts with **Accessibility:**. Please describe:
+Report an accessibility barrier through [KRIYA-AI GitHub Issues](https://github.com/Irven-Systems/Kriya-AI/issues) with a title that starts with **Accessibility:**. Please describe:
 
 - the page, URL, or feature affected;
 - the task you were trying to complete and what happened;
@@ -88,7 +88,7 @@ The project maintainers will review reports as capacity permits, ask for clarifi
 
 ## Ownership and maintenance
 
-The AXIOM maintainers under NetCore Technologies are responsible for reviewing accessibility reports, considering accessibility in user-facing changes, and keeping this statement current. We will revisit it when major interface changes ship and during release preparation. If responsibility transfers, the repository maintainers should update this section and the relevant contribution guidance.
+The KRIYA maintainers under NetCore Technologies are responsible for reviewing accessibility reports, considering accessibility in user-facing changes, and keeping this statement current. We will revisit it when major interface changes ship and during release preparation. If responsibility transfers, the repository maintainers should update this section and the relevant contribution guidance.
 
 ## Supported environments
 
@@ -100,4 +100,4 @@ A comprehensive manual audit across keyboard-only use, screen readers, magnifica
 
 ## Feedback and improvements
 
-Suggestions for improving this statement or AXIOM's accessibility practices are welcome through [GitHub Issues](https://github.com/manit6752025/AXIOM-AI/issues) using the **Accessibility:** prefix. Please report an active barrier using the process above so it can be triaged with the affected task and context.
+Suggestions for improving this statement or KRIYA's accessibility practices are welcome through [GitHub Issues](https://github.com/Irven-Systems/Kriya-AI/issues) using the **Accessibility:** prefix. Please report an active barrier using the process above so it can be triaged with the affected task and context.

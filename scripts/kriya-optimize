@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+import argparse
+from kriya.optimizer.interactive import run_questionnaire
+
+p = argparse.ArgumentParser(description="KRIYA interactive model optimizer")
+p.add_argument("model", help="Hugging Face model ID or local model path")
+args = p.parse_args()
+run_questionnaire(args.model)

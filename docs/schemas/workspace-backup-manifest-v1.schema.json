@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:axiom-ai:workspace-backup-manifest:1",
-  "title": "AXIOM Workspace Backup Manifest v1",
+  "$id": "urn:kriya-ai:workspace-backup-manifest:1",
+  "title": "KRIYA Workspace Backup Manifest v1",
   "type": "object",
   "additionalProperties": false,
   "required": [

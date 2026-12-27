@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from axiom.core.engine_fabric_profiles import EngineFabricProfileError, EngineFabricProfileStore
+from kriya.core.engine_fabric_profiles import EngineFabricProfileError, EngineFabricProfileStore
 
 
 def test_engine_fabric_profiles_persist_only_fixed_connector_metadata(tmp_path) -> None:
@@ -48,7 +48,7 @@ def test_engine_fabric_profiles_validate_backend_model_and_forbid_extra_fields(t
 
 def test_engine_fabric_profiles_support_explicit_deletion_and_reject_invalid_ids(tmp_path) -> None:
     store = EngineFabricProfileStore(tmp_path)
-    profile = store.save(name="Delete this", backend_id="axiom-native", model="tiny-llama")
+    profile = store.save(name="Delete this", backend_id="kriya-native", model="tiny-llama")
     assert store.get(profile["id"]) == profile
     assert store.delete(profile["id"]) == profile
     assert store.get(profile["id"]) is None

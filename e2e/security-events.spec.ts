@@ -143,7 +143,7 @@ test("Diagnostics lists, verifies, reviews, and exports the redacted security ev
   const downloadPromise = page.waitForEvent("download");
   await journal.getByRole("button", { name: "Export redacted JSON" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("axiom-security-events.json");
+  expect(download.suggestedFilename()).toBe("kriya-security-events.json");
   const path = await download.path();
   expect(path).not.toBeNull();
   const exported = await readFile(path as string, "utf8");

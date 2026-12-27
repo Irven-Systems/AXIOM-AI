@@ -6,9 +6,9 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from axiom.api.server import create_app
-from axiom.cli.api import api_app
-from axiom.core.api_examples import build_api_examples, render_api_examples_markdown
+from kriya.api.server import create_app
+from kriya.cli.api import api_app
+from kriya.core.api_examples import build_api_examples, render_api_examples_markdown
 
 
 def _openapi():
@@ -46,13 +46,13 @@ def test_secret_fields_are_redacted_but_environment_reference_names_are_typed() 
     assert chat["request"] is not None
     assert "api_key" not in chat["request"]["example"]
     assert "$.body.api_key" in chat["request"]["redacted_fields"]
-    assert chat["request"]["schema"]["properties"]["api_key"]["x-axiom-redacted"] is True
+    assert chat["request"]["schema"]["properties"]["api_key"]["x-kriya-redacted"] is True
     assert "api_key?: string" in chat["request"]["typescript_type"]
 
     save_profile = next(item for item in report["operations"] if item["path"] == "/api/llm/profiles" and item["method"] == "POST")
     env_reference = save_profile["request"]["schema"]["properties"]["api_key_env"]
     assert "string" in json.dumps(env_reference)
-    assert env_reference.get("x-axiom-redacted") is not True
+    assert env_reference.get("x-kriya-redacted") is not True
     assert "$.body.api_key_env" not in save_profile["request"]["redacted_fields"]
 
     serialized = json.dumps(report, ensure_ascii=False)
@@ -64,7 +64,7 @@ def test_markdown_examples_are_typed_and_explicitly_non_executing() -> None:
     report = build_api_examples(_openapi())
     rendered = render_api_examples_markdown(report)
 
-    assert "# Generated AXIOM API examples" in rendered
+    assert "# Generated KRIYA API examples" in rendered
     assert "TypeScript contract" in rendered
     assert "cURL template" in rendered
     assert "not executed" in rendered
@@ -85,7 +85,7 @@ def test_api_examples_endpoint_returns_generated_contract_without_dispatching_op
 
 
 def test_cli_emits_json_and_markdown_from_the_contract(monkeypatch) -> None:
-    from axiom.api import server
+    from kriya.api import server
 
     minimal = {
         "openapi": "3.1.0",

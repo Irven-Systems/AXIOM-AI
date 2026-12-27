@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Activity, KeyRound, Play, RefreshCcw, ShieldCheck } from "lucide-react";
-import { axiomApi, type LLMProvider, type LLMProviderInfo, type LLMChatResult, type LLMProviderProfile } from "../api/client";
+import { kriyaApi, type LLMProvider, type LLMProviderInfo, type LLMChatResult, type LLMProviderProfile } from "../api/client";
 
 const providerFallback: LLMProviderInfo[] = [
-  { id: "axiom-local", label: "AXIOM Native Engine", kind: "local", requires_api_key: false, supports_model_listing: true, privacy: "local-only", note: "Local trusted safetensors checkpoints." },
+  { id: "kriya-local", label: "KRIYA Native Engine", kind: "local", requires_api_key: false, supports_model_listing: true, privacy: "local-only", note: "Local trusted safetensors checkpoints." },
   { id: "ollama-local", label: "Ollama (local)", kind: "local", requires_api_key: false, supports_model_listing: true, privacy: "local-only", note: "Uses locally installed Ollama models, including GGUF through Ollama." },
   { id: "openai", label: "OpenAI", kind: "cloud", requires_api_key: true, supports_model_listing: true, privacy: "remote-consent-required", note: "Credentials are request-only." },
   { id: "anthropic", label: "Anthropic", kind: "cloud", requires_api_key: true, supports_model_listing: true, privacy: "remote-consent-required", note: "Credentials are request-only." },
@@ -25,7 +25,7 @@ type SavedLLMProfile = {
   updated_at: string;
 };
 
-const SAVED_PROFILE_STORAGE_KEY = "axiom-llm-provider-profiles-v1";
+const SAVED_PROFILE_STORAGE_KEY = "kriya-llm-provider-profiles-v1";
 const MAX_SAVED_PROFILES = 25;
 const MAX_PROFILE_STORE_CHARS = 32_768;
 
@@ -106,7 +106,7 @@ function writeSavedProfiles(profiles: SavedLLMProfile[]): boolean {
 
 export default function LLMClientPanel() {
   const [providers, setProviders] = useState<LLMProviderInfo[]>(providerFallback);
-  const [provider, setProvider] = useState<LLMProvider>("axiom-local");
+  const [provider, setProvider] = useState<LLMProvider>("kriya-local");
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [models, setModels] = useState<string[]>([]);
@@ -134,7 +134,7 @@ export default function LLMClientPanel() {
   const [selectedProfileId, setSelectedProfileId] = useState("");
   const [connectionVerified, setConnectionVerified] = useState(false);
 
-  const local = provider === "axiom-local" || provider === "ollama-local";
+  const local = provider === "kriya-local" || provider === "ollama-local";
   const selected = providers.find((item) => item.id === provider);
   const activeSavedProfile = savedProfiles.find((item) =>
     item.id === selectedProfileId &&
@@ -160,15 +160,15 @@ export default function LLMClientPanel() {
       let nextModels: string[];
       let catalogueNote = "";
       if (selectedProfile) {
-        const verified = await axiomApi.connectLLMProfile(
+        const verified = await kriyaApi.connectLLMProfile(
           selectedProfile.id,
-          targetProvider === "axiom-local" || targetProvider === "ollama-local" ? undefined : apiKey,
+          targetProvider === "kriya-local" || targetProvider === "ollama-local" ? undefined : apiKey,
         );
         nextModels = verified.models;
       } else {
-        const next = await axiomApi.llmModels({
+        const next = await kriyaApi.llmModels({
           provider: targetProvider,
-          api_key: targetProvider === "axiom-local" || targetProvider === "ollama-local" ? undefined : apiKey,
+          api_key: targetProvider === "kriya-local" || targetProvider === "ollama-local" ? undefined : apiKey,
           base_url: targetProvider === "openai-compatible" ? baseUrl : undefined,
         });
         nextModels = next.models;
@@ -190,7 +190,7 @@ export default function LLMClientPanel() {
   useEffect(() => {
     const cachedProfiles = readSavedProfiles();
     setSavedProfiles(cachedProfiles);
-    void axiomApi.llmProfiles().then((report) => {
+    void kriyaApi.llmProfiles().then((report) => {
       const workspaceProfiles: SavedLLMProfile[] = report.profiles.map((item: LLMProviderProfile) => ({
         id: item.id,
         name: item.name,
@@ -205,12 +205,12 @@ export default function LLMClientPanel() {
     }).catch(() => {
       // Keep browser-local cached profiles available when the workspace API is offline.
     });
-    axiomApi.llmProviders().then((value) => setProviders(value.providers)).catch(() => setProviders(providerFallback));
-    void axiomApi.llmModels({ provider: "axiom-local" }).then((next) => {
+    kriyaApi.llmProviders().then((value) => setProviders(value.providers)).catch(() => setProviders(providerFallback));
+    void kriyaApi.llmModels({ provider: "kriya-local" }).then((next) => {
       setModels(next.models);
       setModel(next.models[0] || "");
     }).catch((cause: unknown) => {
-      setError(cause instanceof Error ? cause.message : "Local AXIOM model inventory is unavailable.");
+      setError(cause instanceof Error ? cause.message : "Local KRIYA model inventory is unavailable.");
     });
   }, []);
 
@@ -255,12 +255,12 @@ export default function LLMClientPanel() {
       return;
     }
     try {
-      const saved = await axiomApi.saveLLMProfile({
+      const saved = await kriyaApi.saveLLMProfile({
         name,
         provider,
         model: model.trim(),
         base_url: normalizedBaseUrl || undefined,
-        api_key_env: provider === "axiom-local" || provider === "ollama-local" ? undefined : apiKeyEnv.trim() || undefined,
+        api_key_env: provider === "kriya-local" || provider === "ollama-local" ? undefined : apiKeyEnv.trim() || undefined,
       });
       const profile: SavedLLMProfile = {
         id: saved.profile.id,
@@ -285,7 +285,7 @@ export default function LLMClientPanel() {
         provider,
         model: model.trim(),
         base_url: normalizedBaseUrl,
-        api_key_env: provider === "axiom-local" || provider === "ollama-local" ? null : apiKeyEnv.trim() || null,
+        api_key_env: provider === "kriya-local" || provider === "ollama-local" ? null : apiKeyEnv.trim() || null,
         updated_at: new Date().toISOString(),
       };
       const next = [profile, ...savedProfiles.filter((item) => item.id !== profile.id && item.name.toLowerCase() !== name.toLowerCase())];
@@ -310,7 +310,7 @@ export default function LLMClientPanel() {
     setSelectedProfileId(profile.id);
     setConnectionVerified(false);
     setError(profile.api_key_env
-      ? `Profile loaded. AXIOM will resolve ${profile.api_key_env} on the server for provider requests; the secret value is never returned to the browser.`
+      ? `Profile loaded. KRIYA will resolve ${profile.api_key_env} on the server for provider requests; the secret value is never returned to the browser.`
       : "Profile loaded. Enter a request-only key if required, then connect to verify the selected provider.");
   };
 
@@ -318,7 +318,7 @@ export default function LLMClientPanel() {
     const profile = savedProfiles.find((item) => item.id === selectedProfileId);
     if (!profile) return;
     try {
-      if (/^[0-9a-f]{32}$/i.test(profile.id)) await axiomApi.deleteLLMProfile(profile.id);
+      if (/^[0-9a-f]{32}$/i.test(profile.id)) await kriyaApi.deleteLLMProfile(profile.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The workspace provider profile could not be deleted.");
       return;
@@ -384,7 +384,7 @@ export default function LLMClientPanel() {
         ...priorConversation,
         currentUserMessage,
       ];
-      const nextResult = await axiomApi.llmChat({
+      const nextResult = await kriyaApi.llmChat({
         provider,
         api_key: local || !apiKey.trim() ? undefined : apiKey,
         base_url: provider === "openai-compatible" ? (profileCredentialReady ? activeSavedProfile?.base_url : baseUrl) : undefined,
@@ -402,7 +402,7 @@ export default function LLMClientPanel() {
           seed: seedValue,
           stop_sequences: stopSequences,
         } : {}),
-        precision: provider === "axiom-local" ? precision : undefined,
+        precision: provider === "kriya-local" ? precision : undefined,
       });
       setResult(nextResult);
       setConversation([...priorConversation, currentUserMessage, { role: "assistant" as const, content: nextResult.response }].slice(-62));
@@ -429,11 +429,11 @@ export default function LLMClientPanel() {
         </button>
       </div>
     </div>
-    <p>Use AXIOM Native Engine or local Ollama models (including GGUF via Ollama), or connect to OpenAI, Anthropic, Google Gemini, DeepSeek, Moonshot/Kimi, OpenRouter, or a public OpenAI-compatible endpoint. Local prompts stay on this computer; cloud requests are sent only after confirmation.</p>
+    <p>Use KRIYA Native Engine or local Ollama models (including GGUF via Ollama), or connect to OpenAI, Anthropic, Google Gemini, DeepSeek, Moonshot/Kimi, OpenRouter, or a public OpenAI-compatible endpoint. Local prompts stay on this computer; cloud requests are sent only after confirmation.</p>
     <div className="status-strip" aria-label="Unified LLM client status">
       <div className="status-strip-item">
         <span className={"status-pill " + (connectionVerified ? "success" : "warning")}><i />{connectionVerified ? "CONNECTED · VERIFIED" : local ? "LOCAL · NOT VERIFIED" : "CLOUD · NOT CONNECTED"}</span>
-        <div><b>{selected?.label || provider}</b><span>{connectionVerified ? "The latest model-catalogue request succeeded; AXIOM does not keep a provider socket open." : local ? "Local execution needs no API key. Connect to verify the model inventory." : "Enter a request-only key or select a saved server environment reference, then connect. Cloud chat still requires separate per-request consent."}</span></div>
+        <div><b>{selected?.label || provider}</b><span>{connectionVerified ? "The latest model-catalogue request succeeded; KRIYA does not keep a provider socket open." : local ? "Local execution needs no API key. Connect to verify the model inventory." : "Enter a request-only key or select a saved server environment reference, then connect. Cloud chat still requires separate per-request consent."}</span></div>
       </div>
     </div>
     <section className="panel-surface" aria-label="Saved provider profiles" style={{ padding: 14, marginBottom: 16 }}>
@@ -462,8 +462,8 @@ export default function LLMClientPanel() {
       </div>
       {!local && <label className="field">
         <span className="field-label-row"><span>Server API-key environment reference</span></span>
-        <input aria-label="API-key environment reference" value={apiKeyEnv} onChange={(event) => setApiKeyEnv(event.target.value)} maxLength={128} pattern="[A-Za-z_][A-Za-z0-9_]{0,127}" placeholder="e.g. AXIOM_DEEPSEEK_API_KEY" autoComplete="off" />
-        <small>Optional. Save the variable name only; configure its value in the AXIOM server environment. The value is never sent to or rendered in this browser.</small>
+        <input aria-label="API-key environment reference" value={apiKeyEnv} onChange={(event) => setApiKeyEnv(event.target.value)} maxLength={128} pattern="[A-Za-z_][A-Za-z0-9_]{0,127}" placeholder="e.g. KRIYA_DEEPSEEK_API_KEY" autoComplete="off" />
+        <small>Optional. Save the variable name only; configure its value in the KRIYA server environment. The value is never sent to or rendered in this browser.</small>
       </label>}
       <p className="quiet-note">Profiles store provider metadata and, optionally, an environment-variable name. Secret values, prompts and conversation history are never stored in workspace profiles or browser-local profile cache. Server environment values are resolved only for the outbound request.</p>
     </section>
@@ -478,8 +478,8 @@ export default function LLMClientPanel() {
         </label>
         <label className="field">
           <span className="field-label-row"><span>Model ID</span></span>
-          <input list="axiom-unified-llm-models" value={model} onChange={(event) => setModel(event.target.value)} maxLength={256} required autoComplete="off" placeholder="Load models or enter an exact ID" />
-          <datalist id="axiom-unified-llm-models">{models.map((name) => <option key={name} value={name} />)}</datalist>
+          <input list="kriya-unified-llm-models" value={model} onChange={(event) => setModel(event.target.value)} maxLength={256} required autoComplete="off" placeholder="Load models or enter an exact ID" />
+          <datalist id="kriya-unified-llm-models">{models.map((name) => <option key={name} value={name} />)}</datalist>
           <small>{models.length} model IDs returned by the selected provider; model IDs can also be entered manually.</small>
         </label>
       </div>
@@ -491,9 +491,9 @@ export default function LLMClientPanel() {
       {!local && <label className="field">
         <span className="field-label-row"><span>Provider API key</span><KeyRound size={14} /></span>
         <input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} maxLength={512} required={!profileCredentialReady} autoComplete="new-password" placeholder={profileCredentialReady ? "Optional one-request override; profile uses its server reference" : "Used only for requests in this page session"} />
-        <small>{profileCredentialReady ? `Server-side credential reference: ${activeSavedProfile?.api_key_env}. The actual value remains on the AXIOM server.` : "Not written to localStorage, workspace files, settings, or runtime traces."}</small>
+        <small>{profileCredentialReady ? `Server-side credential reference: ${activeSavedProfile?.api_key_env}. The actual value remains on the KRIYA server.` : "Not written to localStorage, workspace files, settings, or runtime traces."}</small>
       </label>}
-      {provider === "axiom-local" && <label className="field">
+      {provider === "kriya-local" && <label className="field">
         <span className="field-label-row"><span>Native compute precision</span></span>
         <select aria-label="Native compute precision" value={precision} onChange={(event) => setPrecision(event.target.value as typeof precision)}>
           <option value="auto">Auto · preserve checkpoint dtype</option>
@@ -501,7 +501,7 @@ export default function LLMClientPanel() {
           <option value="fp16">FP16 · lower memory for suitable hardware</option>
           <option value="bf16">BF16 · wider dynamic range where supported</option>
         </select>
-        <small>This only affects AXIOM Native Engine. It is floating-point precision, not quantization.</small>
+        <small>This only affects KRIYA Native Engine. It is floating-point precision, not quantization.</small>
       </label>}
       <label className="field">
         <span className="field-label-row"><span>System instruction</span><span>{systemPrompt.length.toLocaleString()} / 12,000</span></span>
@@ -524,7 +524,7 @@ export default function LLMClientPanel() {
           <label className="field"><span className="field-label-row"><span>Repetition penalty</span></span><input type="number" value={repetitionPenalty} onChange={(event) => setRepetitionPenalty(event.target.value)} min={0.1} max={5} step={0.05} required /><small>1.0 disables the penalty.</small></label>
           <label className="field"><span className="field-label-row"><span>Seed (optional)</span></span><input type="number" value={seed} onChange={(event) => setSeed(event.target.value)} min={0} step={1} placeholder="Runtime default" /><small>Repeatability may differ between devices and runtimes.</small></label>
         </div>
-        <label className="field"><span className="field-label-row"><span>Stop sequences</span><span>One per line</span></span><textarea value={stopSequencesText} onChange={(event) => setStopSequencesText(event.target.value)} rows={2} placeholder={"\n---\nEND"} /><small>At most 16 strings of up to 256 characters each. These options apply only to AXIOM Native Engine and local Ollama, not cloud providers.</small></label>
+        <label className="field"><span className="field-label-row"><span>Stop sequences</span><span>One per line</span></span><textarea value={stopSequencesText} onChange={(event) => setStopSequencesText(event.target.value)} rows={2} placeholder={"\n---\nEND"} /><small>At most 16 strings of up to 256 characters each. These options apply only to KRIYA Native Engine and local Ollama, not cloud providers.</small></label>
       </div>}
       {!local && <label className="consent-check">
         <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
@@ -538,7 +538,7 @@ export default function LLMClientPanel() {
     {error && <div className="inline-alert warning" role="alert">{error}</div>}
     {result && <section className="local-inference-result" aria-label="Unified LLM response">
       <div className="surface-head"><div><p className="surface-eyebrow">{result.execution === "local" ? "GENERATED LOCALLY" : "GENERATED BY CLOUD PROVIDER"}</p><h3>{result.model}</h3><small className="quiet-note">{result.provider} · {result.prompt_tokens ?? "?"} input tokens · {result.completion_tokens ?? "?"} output tokens</small>
-          {result.execution === "local" && result.provider === "axiom-local" && result.precision && <small className="quiet-note">Compute precision: {result.precision_selection?.selected ?? result.precision} (requested {result.precision_selection?.requested ?? precision})</small>}</div><button type="button" className="button secondary-button" onClick={() => { setConversation([]); setResult(null); }} disabled={running}>Clear conversation</button></div>
+          {result.execution === "local" && result.provider === "kriya-local" && result.precision && <small className="quiet-note">Compute precision: {result.precision_selection?.selected ?? result.precision} (requested {result.precision_selection?.requested ?? precision})</small>}</div><button type="button" className="button secondary-button" onClick={() => { setConversation([]); setResult(null); }} disabled={running}>Clear conversation</button></div>
       <div className="llm-conversation" aria-label="Current in-memory conversation">
         {conversation.map((message, index) => <div className={"llm-message " + (message.role === "assistant" ? "assistant-message" : "user-message")} key={message.role + "-" + index}>
           <span className="llm-message-role">{message.role === "assistant" ? "ASSISTANT" : "YOU"}</span>
@@ -549,9 +549,9 @@ export default function LLMClientPanel() {
     </section>}
     <div className="agent-bridge-note">
       <div className="surface-eyebrow"><Activity size={13} /> ANDROID AGENT COMPATIBILITY</div>
-      <p>PrivateAgent-style clients can connect to AXIOM's token-protected OpenAI-compatible endpoint when you intentionally expose it on your trusted LAN:</p>
-      <code>axiom mobile-bridge --listen-lan</code>
-      <p>Use http://&lt;AXIOM-PC-LAN-IP&gt;:40509/v1 as the base URL, the one-time token printed by the command as the API key, and a model ID from axiom engine discover --json. Keep the bridge on a trusted network; do not port-forward it.</p>
+      <p>PrivateAgent-style clients can connect to KRIYA's token-protected OpenAI-compatible endpoint when you intentionally expose it on your trusted LAN:</p>
+      <code>kriya mobile-bridge --listen-lan</code>
+      <p>Use http://&lt;KRIYA-PC-LAN-IP&gt;:40509/v1 as the base URL, the one-time token printed by the command as the API key, and a model ID from kriya engine discover --json. Keep the bridge on a trusted network; do not port-forward it.</p>
     </div>
   </section>;
 }

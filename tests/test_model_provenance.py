@@ -4,8 +4,8 @@ import hashlib
 
 import pytest
 
-from axiom.models import provenance
-from axiom.models.provenance import ModelProvenanceError, inspect_model_provenance
+from kriya.models import provenance
+from kriya.models.provenance import ModelProvenanceError, inspect_model_provenance
 
 
 def test_model_provenance_hashes_weights_and_license_evidence_deterministically(tmp_path):
@@ -164,7 +164,7 @@ def test_model_provenance_rejects_files_and_symlinked_roots(tmp_path):
 def test_model_provenance_api_enforces_workspace_paths_and_labels_registry_claims(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     model = tmp_path / "models" / "demo"
     model.mkdir(parents=True)
@@ -235,14 +235,14 @@ def test_model_provenance_cli_rejects_registry_claims_for_a_different_model_path
 
     from typer.testing import CliRunner
 
-    from axiom.cli.main import app
+    from kriya.cli.main import app
 
     model = tmp_path / "models" / "demo"
     model.mkdir(parents=True)
     (model / "model.gguf").write_bytes(b"gguf test bytes")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "axiom.cli.main.ModelRegistry",
+        "kriya.cli.main.ModelRegistry",
         lambda: SimpleNamespace(get=lambda _model_id: SimpleNamespace(source="models/other")),
     )
 
@@ -258,7 +258,7 @@ def test_model_provenance_cli_emits_machine_readable_hash_evidence(tmp_path, mon
 
     from typer.testing import CliRunner
 
-    from axiom.cli.main import app
+    from kriya.cli.main import app
 
     model = tmp_path / "demo"
     model.mkdir()

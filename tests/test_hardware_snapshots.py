@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from axiom.core import hardware_snapshots as snapshots
-from axiom.core.hardware_snapshots import (
+from kriya.core import hardware_snapshots as snapshots
+from kriya.core.hardware_snapshots import (
     HardwareSnapshotError,
     HardwareSnapshotOptInRequired,
     HardwareSnapshotStore,
@@ -33,7 +33,7 @@ def hardware(**extra):
 
 
 def test_history_is_disabled_by_default_and_reads_never_probe_hardware(tmp_path, monkeypatch) -> None:
-    store = HardwareSnapshotStore(tmp_path / ".axiom")
+    store = HardwareSnapshotStore(tmp_path / ".kriya")
     monkeypatch.setattr(snapshots, "detect_hardware", lambda: pytest.fail("history reads must not probe hardware"))
     report = store.list()
     assert report["settings"] == {"enabled": False, "max_snapshots": 20, "max_age_days": 90}
@@ -46,7 +46,7 @@ def test_history_is_disabled_by_default_and_reads_never_probe_hardware(tmp_path,
 
 
 def test_explicit_capture_persists_only_allowlisted_hardware_and_private_file(tmp_path) -> None:
-    store = HardwareSnapshotStore(tmp_path / ".axiom")
+    store = HardwareSnapshotStore(tmp_path / ".kriya")
     store.configure(enabled=True)
     captured = store.capture(hardware())
     record = captured["snapshot"]
@@ -72,7 +72,7 @@ def test_explicit_capture_persists_only_allowlisted_hardware_and_private_file(tm
 
 
 def test_retention_is_bounded_by_count_and_age_and_disable_preserves_records(tmp_path) -> None:
-    store = HardwareSnapshotStore(tmp_path / ".axiom")
+    store = HardwareSnapshotStore(tmp_path / ".kriya")
     store.configure(enabled=True, max_snapshots=1, max_age_days=7)
     first = store.capture(hardware())["snapshot"]
     second = store.capture(hardware(cpu_cores=32))["snapshot"]
@@ -92,7 +92,7 @@ def test_retention_is_bounded_by_count_and_age_and_disable_preserves_records(tmp
 
 
 def test_clear_removes_records_and_preserves_opt_in_setting(tmp_path) -> None:
-    store = HardwareSnapshotStore(tmp_path / ".axiom")
+    store = HardwareSnapshotStore(tmp_path / ".kriya")
     store.configure(enabled=True)
     store.capture(hardware())
     result = store.clear()
@@ -111,13 +111,13 @@ def test_clear_removes_records_and_preserves_opt_in_setting(tmp_path) -> None:
     ],
 )
 def test_retention_bounds_reject_invalid_values(tmp_path, kwargs) -> None:
-    store = HardwareSnapshotStore(tmp_path / ".axiom")
+    store = HardwareSnapshotStore(tmp_path / ".kriya")
     with pytest.raises(HardwareSnapshotError):
         store.configure(enabled=True, **kwargs)
 
 
 def test_store_rejects_tampered_and_unknown_snapshot_fields(tmp_path) -> None:
-    store = HardwareSnapshotStore(tmp_path / ".axiom")
+    store = HardwareSnapshotStore(tmp_path / ".kriya")
     store.configure(enabled=True)
     store.capture(hardware())
     payload = json.loads(store.path.read_text(encoding="utf-8"))

@@ -9,9 +9,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from axiom.api import engine as engine_api
-from axiom.cli.engine import engine_app
-from axiom.core.engine import estimate_native_quantization
+from kriya.api import engine as engine_api
+from kriya.cli.engine import engine_app
+from kriya.core.engine import estimate_native_quantization
 
 
 GIB = 1024 ** 3
@@ -63,7 +63,7 @@ def test_memory_estimator_exact_parameters_weight_formats_workspace_margin_and_r
     tmp_path: Path, monkeypatch,
 ) -> None:
     model = _model(tmp_path)
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(tmp_path))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(tmp_path))
 
     report = estimate_native_quantization(
         str(model), context_length=16, batch_size=1,
@@ -135,7 +135,7 @@ def test_memory_estimator_mistral_sliding_cache_and_prefill_temporary_formula(tm
         tmp_path, "tiny-mistral", model_type="mistral", sliding_window=3,
     )
 
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(tmp_path))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(tmp_path))
 
     report = estimate_native_quantization(
         str(model), context_length=24, batch_size=2,
@@ -164,7 +164,7 @@ def test_memory_estimator_accounts_for_tied_embeddings_and_optional_projection_b
         tie_word_embeddings=True, attention_bias=True, mlp_bias=True,
     )
 
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(tmp_path))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(tmp_path))
 
     report = estimate_native_quantization(str(model), context_length=16, batch_size=1)
 
@@ -176,7 +176,7 @@ def test_memory_estimator_accounts_for_tied_embeddings_and_optional_projection_b
 
 def test_memory_estimator_api_rejects_boolean_context_batch_and_budgets(tmp_path: Path, monkeypatch) -> None:
     model = _model(tmp_path)
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(tmp_path))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(tmp_path))
     base = {"model_path": str(model), "ram_budget_gib": 8}
     invalid_payloads = (
         {**base, "context_length": True},
@@ -203,7 +203,7 @@ def test_memory_estimator_reports_no_native_candidate_when_every_candidate_excee
         vocab_size=32000,
         max_position_embeddings=8192,
     )
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(tmp_path))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(tmp_path))
     report = estimate_native_quantization(
         str(model),
         context_length=4096,
@@ -222,7 +222,7 @@ def test_memory_estimator_reports_no_native_candidate_when_every_candidate_excee
 
 def test_memory_estimator_counts_qwen3_query_and_key_norm_parameters(tmp_path: Path, monkeypatch) -> None:
     model = _model(tmp_path, "tiny-qwen3", model_type="qwen3")
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(tmp_path))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(tmp_path))
 
     report = estimate_native_quantization(
         str(model),

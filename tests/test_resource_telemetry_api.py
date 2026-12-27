@@ -4,8 +4,8 @@ from datetime import UTC, datetime
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import engine as engine_api
-from axiom.core.resource_telemetry import ResourceTelemetryStore
+from kriya.api import engine as engine_api
+from kriya.core.resource_telemetry import ResourceTelemetryStore
 
 
 def telemetry_sample():
@@ -26,7 +26,7 @@ def telemetry_sample():
 
 
 def test_resource_telemetry_api_has_explicit_opt_in_record_export_and_clear_lifecycle(tmp_path, monkeypatch) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     monkeypatch.setattr(engine_api, "ResourceTelemetryStore", lambda: store)
     telemetry_calls = []
     monkeypatch.setattr(engine_api, "runtime_telemetry", lambda: telemetry_calls.append(True) or telemetry_sample())
@@ -62,7 +62,7 @@ def test_resource_telemetry_api_has_explicit_opt_in_record_export_and_clear_life
 
 
 def test_resource_telemetry_api_rejects_invalid_retention_settings_and_extra_fields(tmp_path, monkeypatch) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     monkeypatch.setattr(engine_api, "ResourceTelemetryStore", lambda: store)
     app = FastAPI()
     app.include_router(engine_api.router)
@@ -86,7 +86,7 @@ def test_resource_telemetry_api_rejects_invalid_retention_settings_and_extra_fie
 
 
 def test_resource_telemetry_history_accepts_valid_http_query_limits(tmp_path, monkeypatch) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     monkeypatch.setattr(engine_api, "ResourceTelemetryStore", lambda: store)
     app = FastAPI()
     app.include_router(engine_api.router)

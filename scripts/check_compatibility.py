@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the Python, Node, and operating-system versions AXIOM currently validates.
+"""Check the Python, Node, and operating-system versions KRIYA currently validates.
 
 This dependency-free check is suitable for CI and for local diagnosis. It does
 not install packages, contact a network, or modify the environment.
@@ -125,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
-        print(f"AXIOM runtime compatibility: {report['status'].upper()}")
+        print(f"KRIYA runtime compatibility: {report['status'].upper()}")
         for name, check in report["checks"].items():
             print(f"{name}: {check['status']} ({check['actual']})")
         print(report["scope_note"])

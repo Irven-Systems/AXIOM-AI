@@ -5,16 +5,16 @@ from types import SimpleNamespace
 
 from typer.testing import CliRunner
 
-import axiom.cli.main as cli_main
-from axiom.core import hardware_snapshots as snapshots_core
-from axiom.core.hardware_snapshots import HardwareSnapshotStore
+import kriya.cli.main as cli_main
+from kriya.core import hardware_snapshots as snapshots_core
+from kriya.core.hardware_snapshots import HardwareSnapshotStore
 
 runner = CliRunner()
 
 
 def test_system_hardware_snapshot_commands_manage_opt_in_capture_and_history(tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    store = HardwareSnapshotStore(tmp_path / ".axiom")
+    store = HardwareSnapshotStore(tmp_path / ".kriya")
     monkeypatch.setattr(cli_main, "HardwareSnapshotStore", lambda: store)
     monkeypatch.setattr(snapshots_core, "detect_hardware", lambda: SimpleNamespace(
         os_name="Linux", architecture="x86_64", cpu_cores=12, ram_gb=48.0,

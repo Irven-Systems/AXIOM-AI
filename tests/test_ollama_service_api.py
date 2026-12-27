@@ -5,8 +5,8 @@ import json
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import inference
-from axiom.core.ollama_service import OllamaServiceError
+from kriya.api import inference
+from kriya.core.ollama_service import OllamaServiceError
 
 
 def _client(client=("testclient", 50000)) -> TestClient:
@@ -20,7 +20,7 @@ def test_status_uses_managed_runtime_report(monkeypatch):
         "backend": "ollama", "endpoint": "http://127.0.0.1:11434",
         "runtime_installed": True, "status": "offline", "models": [],
         "error": "offline", "checked_at": "2026-10-24T00:00:00+00:00",
-        "service_managed_by_axiom": False, "service_can_start": True,
+        "service_managed_by_kriya": False, "service_can_start": True,
         "service_can_stop": False, "service_control_scope": "loopback_only",
         "service_message": "ready",
     }
@@ -85,7 +85,7 @@ def test_model_pull_rejects_remote_urls_before_queueing(monkeypatch):
 
 
 def test_runtime_management_rejects_nonlocal_clients_by_default(monkeypatch):
-    monkeypatch.delenv("AXIOM_ALLOW_REMOTE_RUNTIME_MANAGEMENT", raising=False)
+    monkeypatch.delenv("KRIYA_ALLOW_REMOTE_RUNTIME_MANAGEMENT", raising=False)
     monkeypatch.setattr(inference, "start_service", lambda: (_ for _ in ()).throw(AssertionError("must be blocked")))
 
     response = _client(client=("192.168.1.42", 50000)).post("/api/inference/service/start", json={})

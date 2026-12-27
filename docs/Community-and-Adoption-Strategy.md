@@ -1,10 +1,10 @@
-# AXIOM-AI: community, adoption, and engineering improvement strategy
+# KRIYA-AI: community, adoption, and engineering improvement strategy
 
 **Status:** Proposed strategy for the `latest/development` branch. The recommendations below are work to do, not claims that the work is already complete.
 
 ## Executive summary
 
-AXIOM should turn its local-first AI tooling into a product that users can trust, reproduce, evaluate, and contribute to. The central product promise is practical: **know what fits before you train**. The strongest next step is to prove that promise with transparent measured benchmarks, broaden the accuracy of hardware estimates, deepen integrations without hiding their trade-offs, and make community feedback part of the engineering workflow.
+KRIYA should turn its local-first AI tooling into a product that users can trust, reproduce, evaluate, and contribute to. The central product promise is practical: **know what fits before you train**. The strongest next step is to prove that promise with transparent measured benchmarks, broaden the accuracy of hardware estimates, deepen integrations without hiding their trade-offs, and make community feedback part of the engineering workflow.
 
 This strategy separates two different jobs:
 
@@ -92,7 +92,7 @@ Use layered verification:
 A practical initial outreach plan:
 
 1. Publish one reproducible benchmark report and one focused case study, including failed runs and caveats.
-2. Share technical findings in relevant Reddit communities and on X when appropriate; disclose that the project team maintains AXIOM and invite independent replication rather than presenting self-reported results as independent endorsements.
+2. Share technical findings in relevant Reddit communities and on X when appropriate; disclose that the project team maintains KRIYA and invite independent replication rather than presenting self-reported results as independent endorsements.
 3. Turn recurring questions into documentation and examples; maintain a public record of benchmark methodology and known limitations.
 4. Use GitHub Discussions for design questions and user workflows, Issues for reproducible defects and feature requests, and pull requests for implementation.
 5. Provide a contributor quick start, clear coding/test expectations, architecture notes, and scoped good-first issues.

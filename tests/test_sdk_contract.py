@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.api.server import API_CONTRACT_VERSION, create_app
+from kriya.api.server import API_CONTRACT_VERSION, create_app
 from scripts.verify_sdk_contract import SDKContractError, verify_sdk_contract
 
 
@@ -18,7 +18,7 @@ def test_sdk_operations_match_live_openapi_contract():
 
 def test_sdk_operation_manifest_paths_and_methods_exist_in_openapi():
     root = Path(__file__).resolve().parents[1]
-    manifest = json.loads((root / "sdk/openapi/axiom-v1-operations.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / "sdk/openapi/kriya-v1-operations.json").read_text(encoding="utf-8"))
     paths = create_app().openapi()["paths"]
     for operation in manifest["operations"]:
         assert operation["path"] in paths
@@ -54,7 +54,7 @@ def test_sdk_release_pipeline_is_manual_oidc_verified_and_installs_built_artifac
     ]
     assert package["repository"] == {
         "type": "git",
-        "url": "https://github.com/manit6752025/AXIOM-AI",
+        "url": "https://github.com/Irven-Systems/Kriya-AI",
     }
 
     jobs = workflow["jobs"]
@@ -69,12 +69,12 @@ def test_sdk_release_pipeline_is_manual_oidc_verified_and_installs_built_artifac
     assert typescript_build["working-directory"] == "sdk/typescript"
     assert "npm test" in typescript_build["run"]
     assert "npm pack --pack-destination ../../dist/typescript" in typescript_build["run"]
-    assert "axiom-sdk-wheel-check" in joined_validate
-    assert "axiom-sdk-tarball-check" in joined_validate
+    assert "kriya-sdk-wheel-check" in joined_validate
+    assert "kriya-sdk-tarball-check" in joined_validate
     assert "npm install" in joined_validate
     assert any(
         step.get("uses") == "actions/upload-artifact@v7"
-        and step.get("with", {}).get("name") == "axiom-sdk-release-artifacts"
+        and step.get("with", {}).get("name") == "kriya-sdk-release-artifacts"
         and step.get("with", {}).get("path") == "dist/"
         for step in validate["steps"]
     )
@@ -113,10 +113,10 @@ def test_sdk_release_pipeline_is_manual_oidc_verified_and_installs_built_artifac
 
     python_verify = jobs["verify-python-install"]
     assert python_verify["needs"] == "publish-python"
-    assert "axiom-ai-sdk==1.0.0" in "\\n".join(step.get("run", "") for step in python_verify["steps"])
+    assert "kriya-ai-sdk==1.0.0" in "\\n".join(step.get("run", "") for step in python_verify["steps"])
     npm_verify = jobs["verify-typescript-install"]
     assert npm_verify["needs"] == "publish-typescript"
-    assert "@axiom-ai/sdk@1.0.0" in "\\n".join(step.get("run", "") for step in npm_verify["steps"])
+    assert "@kriya-ai/sdk@1.0.0" in "\\n".join(step.get("run", "") for step in npm_verify["steps"])
 
 
 
@@ -140,5 +140,5 @@ def test_sdk_quality_workflow_installs_packed_typescript_archive():
     assert 'test -f "$RUNNER_TEMP/$tarball"' in script
     assert "npm install --prefix" in script
     assert "$RUNNER_TEMP/$tarball" in script
-    assert 'from "@axiom-ai/sdk"' in script
+    assert 'from "@kriya-ai/sdk"' in script
     assert "API_CONTRACT_VERSION" in script

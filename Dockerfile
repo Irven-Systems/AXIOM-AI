@@ -1,27 +1,27 @@
 FROM python:3.11-slim
 
-LABEL org.opencontainers.image.title="AXIOM AI" \
+LABEL org.opencontainers.image.title="KRIYA AI" \
       org.opencontainers.image.description="Local-first AI CLI, Control Center, and workspace API." \
       org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.source="https://github.com/manit6752025/AXIOM-AI"
+      org.opencontainers.image.source="https://github.com/Irven-Systems/Kriya-AI"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-ARG AXIOM_EXTRAS=""
+ARG KRIYA_EXTRAS=""
 
 WORKDIR /app
 COPY pyproject.toml README.md ./
-COPY axiom ./axiom
+COPY kriya ./kriya
 
 RUN set -eu; \
-    if [ -n "$AXIOM_EXTRAS" ]; then \
-      python -m pip install --no-cache-dir ".[$AXIOM_EXTRAS]"; \
+    if [ -n "$KRIYA_EXTRAS" ]; then \
+      python -m pip install --no-cache-dir ".[$KRIYA_EXTRAS]"; \
     else \
       python -m pip install --no-cache-dir .; \
     fi; \
-    useradd --system --uid 10001 --create-home --home-dir /home/axiom axiom; \
+    useradd --system --uid 10001 --create-home --home-dir /home/kriya kriya; \
     install -d -o 10001 -g 10001 /workspace
 
 WORKDIR /workspace
@@ -33,4 +33,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 # The service binds inside the container. Publish the host port to 127.0.0.1
 # unless you have deliberately reviewed and secured LAN access.
-CMD ["axiom", "daemon", "--host", "0.0.0.0", "--port", "8765", "--allow-network"]
+CMD ["kriya", "daemon", "--host", "0.0.0.0", "--port", "8765", "--allow-network"]

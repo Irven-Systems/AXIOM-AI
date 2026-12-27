@@ -110,7 +110,7 @@
       "id": "runtime",
       "label": "Runtime",
       "specs": [
-        "e2e/axiom-engine.spec.ts",
+        "e2e/kriya-engine.spec.ts",
         "e2e/inference.spec.ts",
         "e2e/engine-fabric.spec.ts",
         "e2e/embeddings.spec.ts",

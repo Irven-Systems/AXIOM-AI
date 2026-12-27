@@ -11,10 +11,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api.security import router as security_router
-from axiom.core.security_audit import audit_security_posture, _package_integrity_check
-from axiom.core.tool_permissions import ToolPermissionStore
-from axiom.core.security_events import SecurityEventStore
+from kriya.api.security import router as security_router
+from kriya.core.security_audit import audit_security_posture, _package_integrity_check
+from kriya.core.tool_permissions import ToolPermissionStore
+from kriya.core.security_events import SecurityEventStore
 
 READ_TOKEN = "read_" + "r" * 40
 WRITE_TOKEN = "write_" + "w" * 40
@@ -22,7 +22,7 @@ WRITE_TOKEN = "write_" + "w" * 40
 
 def _project(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
-    config = path / "axiom.yaml"
+    config = path / "kriya.yaml"
     config.write_text("project:\n  name: secure-test\n", encoding="utf-8")
     if os.name == "posix":
         config.chmod(0o600)
@@ -37,7 +37,7 @@ def test_audit_reports_missing_api_scope_tokens_without_exposing_values(tmp_path
     secret = "NEVER-RETURN-THIS-API-SECRET"
     report = audit_security_posture(
         _project(tmp_path / "project"),
-        environ={"AXIOM_API_READ_TOKEN": secret},
+        environ={"KRIYA_API_READ_TOKEN": secret},
     )
 
     assert _check(report, "security.api.scopes")["status"] == "fail"
@@ -46,9 +46,9 @@ def test_audit_reports_missing_api_scope_tokens_without_exposing_values(tmp_path
 
 def test_audit_accepts_distinct_tokens_and_reports_only_presence(tmp_path: Path):
     env = {
-        "AXIOM_API_READ_TOKEN": READ_TOKEN,
-        "AXIOM_API_WRITE_TOKEN": WRITE_TOKEN,
-        "AXIOM_OPENAI_API_TOKEN": "OPENAI_SECRET_SENTINEL",
+        "KRIYA_API_READ_TOKEN": READ_TOKEN,
+        "KRIYA_API_WRITE_TOKEN": WRITE_TOKEN,
+        "KRIYA_OPENAI_API_TOKEN": "OPENAI_SECRET_SENTINEL",
     }
     report = audit_security_posture(_project(tmp_path / "project"), environ=env)
 
@@ -56,7 +56,7 @@ def test_audit_accepts_distinct_tokens_and_reports_only_presence(tmp_path: Path)
     assert _check(report, "security.api.scopes")["status"] == "pass"
     assert _check(report, "security.api.openai_token")["status"] == "pass"
     serialized = json.dumps(report)
-    for secret in (*env.values(), "AXIOM_API_READ_TOKEN"):
+    for secret in (*env.values(), "KRIYA_API_READ_TOKEN"):
         assert secret not in serialized
 
 
@@ -72,7 +72,7 @@ def test_audit_accepts_distinct_tokens_and_reports_only_presence(tmp_path: Path)
 def test_audit_rejects_unsafe_or_non_origin_cors_values(tmp_path: Path, origin: str):
     report = audit_security_posture(
         _project(tmp_path / "project"),
-        environ={"AXIOM_CORS_ORIGINS": origin},
+        environ={"KRIYA_CORS_ORIGINS": origin},
     )
     assert _check(report, "security.cors.origins")["status"] == "fail"
 
@@ -80,7 +80,7 @@ def test_audit_rejects_unsafe_or_non_origin_cors_values(tmp_path: Path, origin: 
 def test_audit_warns_for_remote_https_origin_without_scope_auth(tmp_path: Path):
     report = audit_security_posture(
         _project(tmp_path / "project"),
-        environ={"AXIOM_CORS_ORIGINS": "https://trusted.example.com"},
+        environ={"KRIYA_CORS_ORIGINS": "https://trusted.example.com"},
     )
     check = _check(report, "security.cors.origins")
     assert check["status"] == "warn"
@@ -101,8 +101,8 @@ def test_audit_flags_unauthenticated_non_loopback_daemon_profile(tmp_path: Path)
 
 def test_audit_checks_mcp_policy_and_reports_explicit_grants(tmp_path: Path):
     root = _project(tmp_path / "project")
-    store = ToolPermissionStore(root / ".axiom")
-    store.save_profile("review", ["axiom_info"])
+    store = ToolPermissionStore(root / ".kriya")
+    store.save_profile("review", ["kriya_info"])
     store.set_active("review")
 
     report = audit_security_posture(root, environ={})
@@ -115,7 +115,7 @@ def test_audit_flags_group_writable_mcp_metadata_directory(tmp_path: Path):
     if os.name != "posix":
         pytest.skip("POSIX permission bits are not available on this platform")
     root = _project(tmp_path / "project")
-    metadata = root / ".axiom"
+    metadata = root / ".kriya"
     metadata.mkdir()
     metadata.chmod(0o770)
 
@@ -126,9 +126,9 @@ def test_audit_flags_group_writable_mcp_metadata_directory(tmp_path: Path):
 def test_security_audit_api_returns_redacted_read_only_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _project(tmp_path)
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("AXIOM_API_READ_TOKEN", raising=False)
-    monkeypatch.delenv("AXIOM_API_WRITE_TOKEN", raising=False)
-    monkeypatch.delenv("AXIOM_OPENAI_API_TOKEN", raising=False)
+    monkeypatch.delenv("KRIYA_API_READ_TOKEN", raising=False)
+    monkeypatch.delenv("KRIYA_API_WRITE_TOKEN", raising=False)
+    monkeypatch.delenv("KRIYA_OPENAI_API_TOKEN", raising=False)
     app = FastAPI()
     app.include_router(security_router)
 
@@ -139,7 +139,7 @@ def test_security_audit_api_returns_redacted_read_only_report(tmp_path: Path, mo
     assert payload["schema_version"] == 1
     assert payload["workspace"]["name"] == tmp_path.name
     assert any(item["id"] == "security.network.daemon_bind" for item in payload["checks"])
-    assert not (tmp_path / ".axiom").exists()
+    assert not (tmp_path / ".kriya").exists()
 
 
 def test_installed_package_audit_verifies_record_hashes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -164,9 +164,9 @@ def test_installed_package_audit_verifies_record_hashes(tmp_path: Path, monkeypa
         files=[FakePackageFile("typer.py")],
         locate_file=lambda value: package_root if str(value) == "" else package_root / str(value),
     )
-    monkeypatch.setattr("axiom.core.security_audit.importlib.metadata.distribution", lambda _name: fake_distribution)
+    monkeypatch.setattr("kriya.core.security_audit.importlib.metadata.distribution", lambda _name: fake_distribution)
     monkeypatch.setattr(
-        "axiom.core.security_audit.importlib.util.find_spec",
+        "kriya.core.security_audit.importlib.util.find_spec",
         lambda _name: SimpleNamespace(origin=str(package_file), submodule_search_locations=None),
     )
 
@@ -202,9 +202,9 @@ def test_installed_package_audit_flags_workspace_module_shadowing(tmp_path: Path
         files=[FakePackageFile("typer.py")],
         locate_file=lambda value: package_root if str(value) == "" else package_root / str(value),
     )
-    monkeypatch.setattr("axiom.core.security_audit.importlib.metadata.distribution", lambda _name: fake_distribution)
+    monkeypatch.setattr("kriya.core.security_audit.importlib.metadata.distribution", lambda _name: fake_distribution)
     monkeypatch.setattr(
-        "axiom.core.security_audit.importlib.util.find_spec",
+        "kriya.core.security_audit.importlib.util.find_spec",
         lambda _name: SimpleNamespace(origin=str(root / "typer.py"), submodule_search_locations=None),
     )
 

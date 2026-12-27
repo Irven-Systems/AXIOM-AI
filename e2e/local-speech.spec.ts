@@ -16,7 +16,7 @@ test("Runtime speech workflows remain opt-in and keep results local", async ({ p
       execution: { device: "cpu", threads: 4, language: "en" },
       privacy: {
         local_process_only: true, network_used: false, audio_returned: false,
-        audio_persisted_by_axiom: false, transcript_persisted_by_axiom: false,
+        audio_persisted_by_kriya: false, transcript_persisted_by_kriya: false,
         model_downloaded: false,
       },
       scope_note: "Local whisper.cpp only.",
@@ -36,8 +36,8 @@ test("Runtime speech workflows remain opt-in and keep results local", async ({ p
       },
       execution: { device: "cpu", speaker_id: 0 },
       privacy: {
-        local_process_only: true, network_used: false, text_persisted_by_axiom: false,
-        audio_persisted_by_axiom: false, model_downloaded: false,
+        local_process_only: true, network_used: false, text_persisted_by_kriya: false,
+        audio_persisted_by_kriya: false, model_downloaded: false,
       },
       scope_note: "Local Piper only.",
     } });
@@ -65,7 +65,7 @@ test("Runtime speech workflows remain opt-in and keep results local", async ({ p
   }]);
 
   await page.getByLabel("Piper voice model file").fill("/models/en_US-local.onnx");
-  await page.getByLabel("Text to speak").fill("Hello from local AXIOM.");
+  await page.getByLabel("Text to speak").fill("Hello from local KRIYA.");
   await page.getByLabel("Speaker ID").fill("0");
   await page.getByRole("button", { name: "Synthesize speech" }).click();
   await expect(page.getByText("SPEECH GENERATED", { exact: true })).toBeVisible();
@@ -73,7 +73,7 @@ test("Runtime speech workflows remain opt-in and keep results local", async ({ p
   expect(audioSource).toBe("data:audio/wav;base64,UklGRg==");
   expect(syntheses).toEqual([{
     model_path: "/models/en_US-local.onnx",
-    text: "Hello from local AXIOM.",
+    text: "Hello from local KRIYA.",
     speaker_id: 0,
     use_accelerator: false,
   }]);

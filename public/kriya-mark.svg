@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="690 255 285 215" width="285" height="215" role="img" aria-label="Kriya mark">
+  <defs>
+    <filter id="white-mark" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="
+        0 0 0 0 1
+        0 0 0 0 1
+        0 0 0 0 1
+        0.3333 0.3333 0.3333 0 0" />
+    </filter>
+  </defs>
+  <image href="./kriya-logo.png" x="0" y="0" width="2172" height="724" filter="url(#white-mark)" />
+</svg>

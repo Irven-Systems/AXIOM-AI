@@ -1,8 +1,8 @@
-# AXIOM Security Advisory — Runtime Bundle Path Escapes
+# KRIYA Security Advisory — Runtime Bundle Path Escapes
 
 **Advisory date:** 2026-10-08  
 **Patched date:** 2026-10-08  
-**Affected area:** `axiom.optimizer.model.create_runtime_bundle`
+**Affected area:** `kriya.optimizer.model.create_runtime_bundle`
 **Severity:** Medium  
 **Status:** Patched
 

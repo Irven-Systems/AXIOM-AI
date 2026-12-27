@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-import axiom.core.fine_tuning as fine_tuning
+import kriya.core.fine_tuning as fine_tuning
 
 
 def test_training_version_comparison_normalizes_short_versions() -> None:

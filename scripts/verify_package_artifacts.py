@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build-output verifier for AXIOM's cross-platform wheel and source archive."""
+"""Build-output verifier for KRIYA's cross-platform wheel and source archive."""
 from __future__ import annotations
 
 import argparse
@@ -19,7 +19,7 @@ from typing import Any
 MAX_ARCHIVE_MEMBERS = 25_000
 MAX_MEMBER_BYTES = 512 * 1024 * 1024
 MAX_TOTAL_BYTES = 1536 * 1024 * 1024
-EXPECTED_ENTRY_POINT = "axiom = axiom.cli.main:main"
+EXPECTED_ENTRY_POINT = "kriya = kriya.cli.main:main"
 
 
 class PackageArtifactError(ValueError):
@@ -48,11 +48,11 @@ def _check_case_collisions(names: list[str]) -> None:
 
 
 def _check_required_payload(paths: set[str], label: str) -> None:
-    required = {"axiom/__init__.py", "axiom/webui/index.html"}
+    required = {"kriya/__init__.py", "kriya/webui/index.html"}
     missing = sorted(required - paths)
     if missing:
         raise PackageArtifactError(f"{label} is missing required application files: {', '.join(missing)}")
-    assets = [path for path in paths if path.startswith("axiom/webui/assets/")]
+    assets = [path for path in paths if path.startswith("kriya/webui/assets/")]
     if not any(path.endswith(".js") for path in assets) or not any(path.endswith(".css") for path in assets):
         raise PackageArtifactError(f"{label} is missing the built Control Center JavaScript or CSS assets.")
 
@@ -95,12 +95,12 @@ def _verify_wheel(path: Path, project: dict[str, Any]) -> dict[str, Any]:
                 raise PackageArtifactError("Wheel Python compatibility metadata does not match pyproject.toml.")
             wheel_metadata = archive.read(prefix + "/WHEEL").decode("utf-8")
             if "Root-Is-Purelib: true" not in wheel_metadata:
-                raise PackageArtifactError("The current AXIOM wheel must be a platform-independent pure-Python wheel.")
+                raise PackageArtifactError("The current KRIYA wheel must be a platform-independent pure-Python wheel.")
             entries_name = prefix + "/entry_points.txt"
             config = ConfigParser()
             config.read_string(archive.read(entries_name).decode("utf-8"))
-            if config.get("console_scripts", "axiom", fallback="").strip() != "axiom.cli.main:main":
-                raise PackageArtifactError("Wheel is missing the supported axiom CLI entry point.")
+            if config.get("console_scripts", "kriya", fallback="").strip() != "kriya.cli.main:main":
+                raise PackageArtifactError("Wheel is missing the supported kriya CLI entry point.")
             _check_required_payload(files, "Wheel")
             return {
                 "filename": path.name,
@@ -192,9 +192,9 @@ def verify_package_artifacts(dist: Path, *, install_wheel: bool = False) -> dict
         )
         # Leave the checkout so an editable/source-tree import cannot satisfy
         # the check in place of the installed wheel.
-        with tempfile.TemporaryDirectory(prefix="axiom-wheel-import-") as working_directory:
+        with tempfile.TemporaryDirectory(prefix="kriya-wheel-import-") as working_directory:
             subprocess.run(
-                [sys.executable, "-I", "-c", "import axiom; assert axiom.__file__"],
+                [sys.executable, "-I", "-c", "import kriya; assert kriya.__file__"],
                 check=True,
                 cwd=working_directory,
             )
@@ -213,7 +213,7 @@ def verify_package_artifacts(dist: Path, *, install_wheel: bool = False) -> dict
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, default=Path("dist"))
-    parser.add_argument("--install-wheel", action="store_true", help="Install the verified wheel without dependencies and import axiom.")
+    parser.add_argument("--install-wheel", action="store_true", help="Install the verified wheel without dependencies and import kriya.")
     parser.add_argument("--json", action="store_true", help="Emit a machine-readable verification report.")
     args = parser.parse_args()
     try:
@@ -224,7 +224,7 @@ def main() -> int:
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
-        print(f"Verified AXIOM {report['version']} wheel + sdist; bundled Control Center assets and CLI entry point are present.")
+        print(f"Verified KRIYA {report['version']} wheel + sdist; bundled Control Center assets and CLI entry point are present.")
     return 0
 
 

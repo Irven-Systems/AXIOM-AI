@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Activity, Cpu, Play, RefreshCcw, Square } from "lucide-react";
-import { axiomApi, type FineTuningJob, type FineTuningRuntime } from "../api/client";
+import { kriyaApi, type FineTuningJob, type FineTuningRuntime } from "../api/client";
 
 const activeStates = new Set(["queued", "running", "cancelling", "finalizing"]);
 
@@ -29,7 +29,7 @@ export default function LocalFineTuningPanel() {
   const loadJobHistory = async (offset = 0, append = false) => {
     setJobHistoryLoading(true);
     try {
-      const page = await axiomApi.fineTuningJobsPage({ limit: 10, offset });
+      const page = await kriyaApi.fineTuningJobsPage({ limit: 10, offset });
       setJobHistory((current) => append ? [...current, ...page.jobs] : page.jobs);
       setJobHistoryTotal(page.total);
       setJobHistoryHasMore(page.has_more);
@@ -45,8 +45,8 @@ export default function LocalFineTuningPanel() {
     setError("");
     try {
       const [available, saved] = await Promise.all([
-        axiomApi.fineTuningRuntime(),
-        axiomApi.fineTuningJobsPage({ limit: 10 }),
+        kriyaApi.fineTuningRuntime(),
+        kriyaApi.fineTuningJobsPage({ limit: 10 }),
       ]);
       setRuntime(available);
       setJobHistory(saved.jobs);
@@ -65,7 +65,7 @@ export default function LocalFineTuningPanel() {
   useEffect(() => {
     if (!job || !activeStates.has(job.status)) return;
     const timer = window.setInterval(() => {
-      axiomApi.fineTuningJob(job.id).then((updated) => {
+      kriyaApi.fineTuningJob(job.id).then((updated) => {
         setJob(updated);
         setJobHistory((current) => current.map((item) => item.id === updated.id ? updated : item));
       }).catch((cause: unknown) => {
@@ -80,7 +80,7 @@ export default function LocalFineTuningPanel() {
     setStarting(true);
     setError("");
     try {
-      const created = await axiomApi.startFineTuningJob({
+      const created = await kriyaApi.startFineTuningJob({
         model_path: modelPath.trim(),
         dataset_path: datasetPath.trim(),
         output_dir: outputDir.trim(),
@@ -107,7 +107,7 @@ export default function LocalFineTuningPanel() {
     setCancelling(true);
     setError("");
     try {
-      const updated = await axiomApi.cancelFineTuningJob(job.id);
+      const updated = await kriyaApi.cancelFineTuningJob(job.id);
       setJob(updated);
       setJobHistory((current) => current.map((item) => item.id === updated.id ? updated : item));
     } catch (cause) {
@@ -129,7 +129,7 @@ export default function LocalFineTuningPanel() {
       <div><p className="surface-eyebrow">ACTUAL TRAINING · LOCAL MODEL FILES ONLY</p><h2>Local LoRA fine-tuning</h2></div>
       <button type="button" className="button secondary-button" onClick={() => void refresh()} disabled={loading || starting}><RefreshCcw size={14} /> {loading ? "Checking" : "Refresh"}</button>
     </div>
-    <p>Runs real causal-language-model fine-tuning with a PEFT LoRA adapter. Base weights must already be in a local Transformers model folder; AXIOM will not download weights or execute remote model code. Training can consume substantial memory and may take time.</p>
+    <p>Runs real causal-language-model fine-tuning with a PEFT LoRA adapter. Base weights must already be in a local Transformers model folder; KRIYA will not download weights or execute remote model code. Training can consume substantial memory and may take time.</p>
     <div className="status-strip" aria-label="Fine-tuning dependencies">
       <div className="status-strip-item">
         <span className={`status-pill ${runtime?.can_start ? "success" : "warning"}`}><i />{loading ? "CHECKING" : runtime?.can_start ? "RUNTIME READY" : "SETUP REQUIRED"}</span>
@@ -142,14 +142,14 @@ export default function LocalFineTuningPanel() {
         <label className="field"><span className="field-label-row"><span>Local base model directory</span></span><input value={modelPath} onChange={(event) => setModelPath(event.target.value)} required maxLength={4096} placeholder="/home/user/models/my-transformers-model" /><small>Folder must contain config.json and local model/tokenizer files.</small></label>
         <label className="field"><span className="field-label-row"><span>JSONL training dataset</span></span><input value={datasetPath} onChange={(event) => setDatasetPath(event.target.value)} required maxLength={4096} placeholder="/home/user/data/train.jsonl" /><small>UTF-8 JSONL, up to 50 MiB / 10,000 rows; default text field is text.</small></label>
       </div>
-      <label className="field"><span className="field-label-row"><span>Adapter output directory</span></span><input value={outputDir} onChange={(event) => setOutputDir(event.target.value)} required maxLength={4096} placeholder="/home/user/runs/my-lora-adapter" /><small>Choose a new path, an empty path, or an AXIOM checkpoint-only folder to resume. Existing model/data files are never overwritten.</small></label>
+      <label className="field"><span className="field-label-row"><span>Adapter output directory</span></span><input value={outputDir} onChange={(event) => setOutputDir(event.target.value)} required maxLength={4096} placeholder="/home/user/runs/my-lora-adapter" /><small>Choose a new path, an empty path, or an KRIYA checkpoint-only folder to resume. Existing model/data files are never overwritten.</small></label>
       <div className="two-column-grid">
         <label className="field"><span className="field-label-row"><span>Text field</span></span><input value={textField} onChange={(event) => setTextField(event.target.value)} required maxLength={64} /><small>Can also read prompt/completion or messages records.</small></label>
         <label className="field"><span className="field-label-row"><span>Maximum optimization steps</span></span><input type="number" min={1} max={1000} step={1} value={maxSteps} onChange={(event) => setMaxSteps(event.target.value)} required /></label>
         <label className="field"><span className="field-label-row"><span>Sequence length</span></span><input type="number" min={32} max={2048} step={1} value={sequenceLength} onChange={(event) => setSequenceLength(event.target.value)} required /></label>
         <label className="field"><span className="field-label-row"><span>LoRA rank</span></span><input type="number" min={1} max={64} step={1} value={loraRank} onChange={(event) => setLoraRank(event.target.value)} required /></label>
         <label className="field"><span className="field-label-row"><span>Learning rate</span></span><input type="number" min={0.000001} max={0.01} step={0.000001} value={learningRate} onChange={(event) => setLearningRate(event.target.value)} required /></label>
-        <label className="field"><span className="field-label-row"><span>Checkpoint interval (steps)</span></span><input type="number" min={0} max={1000} step={1} value={checkpointInterval} onChange={(event) => setCheckpointInterval(event.target.value)} required /><small>0 disables checkpoints. AXIOM atomically retains the latest three checkpoints.</small></label>
+        <label className="field"><span className="field-label-row"><span>Checkpoint interval (steps)</span></span><input type="number" min={0} max={1000} step={1} value={checkpointInterval} onChange={(event) => setCheckpointInterval(event.target.value)} required /><small>0 disables checkpoints. KRIYA atomically retains the latest three checkpoints.</small></label>
         <label className="field"><span className="field-label-row"><span>Output path policy</span></span><select value={outputPolicy} onChange={(event) => setOutputPolicy(event.target.value as "new" | "empty" | "resume")}><option value="new">New path only</option><option value="empty">New or empty (default)</option><option value="resume">Resume latest checkpoint</option></select><small>Resume requires the same model, dataset, and training settings, plus a non-zero checkpoint interval.</small></label>
       </div>
       <div className="integration-form-actions">
@@ -173,7 +173,7 @@ export default function LocalFineTuningPanel() {
     {job && <section className="local-finetuning-job" role="region" aria-label="Fine-tuning job status">
       <div className="surface-head"><div><p className="surface-eyebrow">JOB {job.id.slice(0, 12)}</p><h3>Fine-tuning job</h3></div><span className={`status-pill ${job.status === "completed" ? "success" : job.status === "failed" ? "warning" : "neutral"}`}><i />{job.status.toUpperCase()}</span></div>
       {job.status === "cancelling" && <p className="quiet-note">Stopping at the next safe training boundary.</p>}
-      {job.status === "finalizing" && <p className="quiet-note">Training steps are complete; AXIOM is writing adapter files. Cancellation is no longer available.</p>}
+      {job.status === "finalizing" && <p className="quiet-note">Training steps are complete; KRIYA is writing adapter files. Cancellation is no longer available.</p>}
       {job.status === "cancelled" && <p className="quiet-note">Training stopped before adapter finalization. Any verified checkpoint can be resumed with the same inputs and settings.</p>}
       <div className="plan-result-grid"><div><small>Steps</small><b>{job.completed_steps}/{job.config.max_steps}</b></div><div><small>Latest loss</small><b>{typeof job.loss === "number" ? job.loss.toFixed(5) : "—"}</b></div><div><small>Output</small><b>{job.config.output_dir.split("/").filter(Boolean).at(-1) || job.config.output_dir}</b></div>{job.checkpoint && <div><small>Checkpoints</small><b>{job.checkpoint.latest_step ? `Step ${job.checkpoint.latest_step} · ${job.checkpoint.retained} retained` : "Not yet saved"}</b></div>}</div>
       {job.error && <div className="inline-alert warning" role="alert">{job.error}</div>}

@@ -3,8 +3,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import prompt_templates
-from axiom.core.prompt_templates import PromptTemplateStore
+from kriya.api import prompt_templates
+from kriya.core.prompt_templates import PromptTemplateStore
 
 
 def _client(monkeypatch, tmp_path):

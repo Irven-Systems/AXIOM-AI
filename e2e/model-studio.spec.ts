@@ -12,7 +12,7 @@ test("Model Studio searches GGUF files and submits a bounded local install job",
     if (route.request().method() === "POST") return route.fulfill({ status: 202, json: {
       schema_version: 1, id: "b".repeat(32), status: "queued", operation: "install_gguf",
       created_at: "2026-10-21T00:00:00Z", updated_at: "2026-10-21T00:00:00Z",
-      config: { operation: "install_gguf", repo_id: "example/tiny-gguf", filename: "tiny-Q4_K_M.gguf", model_name: "axiom-tiny", register_ollama: true },
+      config: { operation: "install_gguf", repo_id: "example/tiny-gguf", filename: "tiny-Q4_K_M.gguf", model_name: "kriya-tiny", register_ollama: true },
       progress_bytes: 0, total_bytes: null, logs: ["Job queued."], error: null, result: null,
     }});
     return route.fulfill({ json: { jobs: [] } });
@@ -35,7 +35,7 @@ test("Model Studio searches GGUF files and submits a bounded local install job",
   await expect(page.getByText("example/tiny-gguf", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Choose GGUF file" }).click();
   await expect(page.getByLabel("GGUF file", { exact: true })).toContainText("tiny-Q4_K_M.gguf");
-  await page.getByLabel("Local model name").fill("axiom-tiny");
+  await page.getByLabel("Local model name").fill("kriya-tiny");
   await page.getByRole("button", { name: "Download GGUF and register" }).click();
   await expect(page.getByRole("region", { name: "Model Studio job status" })).toContainText("QUEUED");
 });
@@ -63,12 +63,12 @@ test("Model Studio requires explicit consent before sending prompts to a remote 
 });
 
 
-test("Model Studio installs GGUF directly into AXIOM Native Engine trusted storage", async ({ page }) => {
+test("Model Studio installs GGUF directly into KRIYA Native Engine trusted storage", async ({ page }) => {
   await ensureAuthenticated(page);
   await page.route("**/api/models/studio/status", route => route.fulfill({ json: {
     schema_version: 1, ollama_installed: false, ollama_endpoint: "http://127.0.0.1:11434",
     download_limit_bytes: 21474836480, gguf_directory: "/local/models/gguf",
-    native_model_root: "/local/axiom/models", native_model_download_limit_bytes: 171798691840,
+    native_model_root: "/local/kriya/models", native_model_download_limit_bytes: 171798691840,
     native_model_file_limit_bytes: 21474836480, native_pull_available: true,
     catalogue: "Hugging Face public model API", network_search_is_explicit: true,
   }}));
@@ -99,15 +99,15 @@ test("Model Studio installs GGUF directly into AXIOM Native Engine trusted stora
   await page.getByLabel("Allow Hugging Face metadata lookup").check();
   await page.getByRole("button", { name: "Search GGUF catalogue" }).click();
   await page.getByRole("button", { name: "Choose GGUF file" }).click();
-  await page.getByLabel("Local model name").fill("axiom-tiny");
-  await page.getByLabel("Install directly into AXIOM Native Engine").check();
-  await expect(page.getByRole("button", { name: "Install for AXIOM Native Engine" })).toBeEnabled();
-  await page.getByRole("button", { name: "Install for AXIOM Native Engine" }).click();
+  await page.getByLabel("Local model name").fill("kriya-tiny");
+  await page.getByLabel("Install directly into KRIYA Native Engine").check();
+  await expect(page.getByRole("button", { name: "Install for KRIYA Native Engine" })).toBeEnabled();
+  await page.getByRole("button", { name: "Install for KRIYA Native Engine" }).click();
   await expect.poll(() => submitted).toMatchObject({
     operation: "install_gguf",
     repo_id: "example/tiny-gguf",
     filename: "tiny-Q4_K_M.gguf",
-    model_name: "axiom-tiny",
+    model_name: "kriya-tiny",
     register_ollama: false,
     install_native: true,
   });

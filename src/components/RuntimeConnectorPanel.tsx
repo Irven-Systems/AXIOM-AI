@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, CircleHelp, RefreshCcw, XCircle } from "lucide-react";
-import { axiomApi, type RuntimeConnectorReport } from "../api/client";
+import { kriyaApi, type RuntimeConnectorReport } from "../api/client";
 
 export default function RuntimeConnectorPanel() {
   const [report, setReport] = useState<RuntimeConnectorReport | null>(null);
@@ -11,7 +11,7 @@ export default function RuntimeConnectorPanel() {
     setLoading(true);
     setError("");
     try {
-      setReport(await axiomApi.runtimeConnectors());
+      setReport(await kriyaApi.runtimeConnectors());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Runtime connector inventory is unavailable.");
     } finally {

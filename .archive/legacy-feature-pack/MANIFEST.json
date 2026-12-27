@@ -1,7 +1,7 @@
 {
-  "name": "AXIOM-AI roadmap feature pack",
+  "name": "KRIYA-AI roadmap feature pack",
   "generated_at": "2026-10-20",
-  "repository": "NetCore-Technologies/AXIOM-AI",
+  "repository": "NetCore-Technologies/KRIYA-AI",
   "repository_branch": "main",
   "roadmap_blob_sha": "873b35c1eade5c6c401add7c982436b5d423f806",
   "scope": "Local-only reviewable code overlay; no remote writes",
@@ -32,27 +32,27 @@
       "sha256": "fd4614fb8ecfe096fbd066ea1ca37780f856fbaeaf638c2892f05773c1ead4e3"
     },
     {
-      "path": "overlay/axiom/api/diagnostics.py",
+      "path": "overlay/kriya/api/diagnostics.py",
       "bytes": 1890,
       "sha256": "bbd7f7ba5807b8c1d71a804b65f384d85c41d560dd7b36503b910b1761678991"
     },
     {
-      "path": "overlay/axiom/cli/roadmap.py",
+      "path": "overlay/kriya/cli/roadmap.py",
       "bytes": 1975,
       "sha256": "7a6b321d3fe663d5dbd42e15980e5fd08ff543dc74e7331c91c526dc3464adb9"
     },
     {
-      "path": "overlay/axiom/cli/support_bundle.py",
+      "path": "overlay/kriya/cli/support_bundle.py",
       "bytes": 3524,
       "sha256": "b54bb7456d45f525930cefcdcc94ec95466c94cd4da7cbb9fc1a90c9a1dab064"
     },
     {
-      "path": "overlay/axiom/core/diagnostics.py",
+      "path": "overlay/kriya/core/diagnostics.py",
       "bytes": 15917,
       "sha256": "875eb49f09f564634b72464e70fb7a49ec8ed8058b21e483553c71ee738ee66d"
     },
     {
-      "path": "overlay/axiom/core/roadmap.py",
+      "path": "overlay/kriya/core/roadmap.py",
       "bytes": 4562,
       "sha256": "d35255b236fae3e3122f6b42c14843424831fca2c99350c3a16052c96bfa9fc7"
     },

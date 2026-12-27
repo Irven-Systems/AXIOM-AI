@@ -1,6 +1,6 @@
 import json
 
-from axiom.datasets.profiler import profile_jsonl
+from kriya.datasets.profiler import profile_jsonl
 
 
 def test_profile_counts_rows_duplicates_and_types(tmp_path):

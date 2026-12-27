@@ -3,9 +3,9 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import inference
-from axiom.core.inference import InferenceRuntimeError
-from axiom.core.runtime_traces import clear_runtime_traces, list_runtime_traces
+from kriya.api import inference
+from kriya.core.inference import InferenceRuntimeError
+from kriya.core.runtime_traces import clear_runtime_traces, list_runtime_traces
 
 
 def _client() -> TestClient:

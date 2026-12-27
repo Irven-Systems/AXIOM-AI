@@ -3,7 +3,7 @@ import json
 
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 
 runner = CliRunner()

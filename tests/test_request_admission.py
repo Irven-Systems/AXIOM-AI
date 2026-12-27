@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from axiom.core.request_admission import (
+from kriya.core.request_admission import (
     BoundedRequestAdmission,
     RequestAdmissionCancelled,
     RequestAdmissionQueueFull,

@@ -21,11 +21,11 @@ def test_accelerator_workflow_requires_manual_dispatch_and_real_device_probes():
     assert choices == {"cuda", "cuda-github-hosted-t4", "rocm", "mps", "xpu"}
 
     expected = {
-        "cuda": ("cuda", ["self-hosted", "Linux", "X64", "axiom-cuda"], "torch.version.cuda", "torch.cuda.is_available()"),
-        "cuda-github-hosted-t4": ("cuda", "axiom-cuda-t4", "torch.version.cuda", "torch.cuda.is_available()"),
-        "rocm": ("rocm", ["self-hosted", "Linux", "X64", "axiom-rocm"], "torch.version.hip", "torch.cuda.is_available()"),
-        "mps": ("mps", ["self-hosted", "macOS", "ARM64", "axiom-mps"], "torch.backends.mps.is_built()", "torch.backends.mps.is_available()"),
-        "xpu": ("xpu", ["self-hosted", "Linux", "X64", "axiom-xpu"], "torch.xpu", "torch.xpu.is_available()"),
+        "cuda": ("cuda", ["self-hosted", "Linux", "X64", "kriya-cuda"], "torch.version.cuda", "torch.cuda.is_available()"),
+        "cuda-github-hosted-t4": ("cuda", "kriya-cuda-t4", "torch.version.cuda", "torch.cuda.is_available()"),
+        "rocm": ("rocm", ["self-hosted", "Linux", "X64", "kriya-rocm"], "torch.version.hip", "torch.cuda.is_available()"),
+        "mps": ("mps", ["self-hosted", "macOS", "ARM64", "kriya-mps"], "torch.backends.mps.is_built()", "torch.backends.mps.is_available()"),
+        "xpu": ("xpu", ["self-hosted", "Linux", "X64", "kriya-xpu"], "torch.xpu", "torch.xpu.is_available()"),
     }
     jobs = workflow["jobs"]
     for job in jobs.values():
@@ -45,7 +45,7 @@ def test_accelerator_workflow_requires_manual_dispatch_and_real_device_probes():
     for device, (backend, runner, runtime_probe, availability_probe) in expected.items():
         job = jobs[device]
         assert job["if"] == f"inputs.device == '{device}'"
-        assert job["env"]["AXIOM_ACCELERATOR_DEVICE"] == backend
+        assert job["env"]["KRIYA_ACCELERATOR_DEVICE"] == backend
         assert job["runs-on"] == runner
         run_steps = "\n".join(step.get("run", "") for step in job["steps"])
         assert runtime_probe in run_steps
@@ -57,7 +57,7 @@ def test_accelerator_workflow_requires_manual_dispatch_and_real_device_probes():
     assert 'assert "T4" in name' in hosted_probe
     assert "compute_cap" not in hosted_probe
 
-    assert "axiom-cuda-t4" in docs
+    assert "kriya-cuda-t4" in docs
     assert "Metal/MPS" in docs
     assert "paravirtual" in docs
     assert "self-hosted" in docs
@@ -88,7 +88,7 @@ def test_accelerator_validation_preflight_python_is_syntactically_valid():
         for step in steps
     )
     install_step = next(
-        step for step in steps if "Install AXIOM test dependencies" in step.get("name", "")
+        step for step in steps if "Install KRIYA test dependencies" in step.get("name", "")
     )
     assert '".[test]"' in install_step["run"]
     assert "safetensors>=0.4" in install_step["run"]

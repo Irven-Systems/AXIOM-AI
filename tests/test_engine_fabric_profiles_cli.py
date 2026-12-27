@@ -4,8 +4,8 @@ import json
 
 from typer.testing import CliRunner
 
-import axiom.cli.engine as engine_cli
-from axiom.core.engine_fabric_profiles import EngineFabricProfileStore
+import kriya.cli.engine as engine_cli
+from kriya.core.engine_fabric_profiles import EngineFabricProfileStore
 
 runner = CliRunner()
 

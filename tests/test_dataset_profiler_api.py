@@ -1,6 +1,6 @@
 from http import HTTPStatus
 
-from axiom.daemon_api import route
+from kriya.daemon_api import route
 
 
 def test_dataset_profile_api_returns_report_without_raw_values(tmp_path, monkeypatch):

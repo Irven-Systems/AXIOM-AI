@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { axiomApi, type HardwareSnapshotHistory } from "../api/client";
+import { kriyaApi, type HardwareSnapshotHistory } from "../api/client";
 
 function memoryLabel(bytes: number | null): string {
   return bytes === null ? "Not reported" : `${(bytes / (1024 ** 3)).toFixed(2)} GB`;
@@ -17,7 +17,7 @@ export default function HardwareSnapshotPanel() {
     setBusy(true);
     setError("");
     try {
-      const result = await axiomApi.hardwareSnapshots();
+      const result = await kriyaApi.hardwareSnapshots();
       setHistory(result);
       setMaxSnapshots(result.settings.max_snapshots);
       setMaxAgeDays(result.settings.max_age_days);
@@ -30,7 +30,7 @@ export default function HardwareSnapshotPanel() {
 
   useEffect(() => {
     let active = true;
-    void axiomApi.hardwareSnapshots()
+    void kriyaApi.hardwareSnapshots()
       .then((result) => {
         if (!active) return;
         setHistory(result);
@@ -46,7 +46,7 @@ export default function HardwareSnapshotPanel() {
   const saveSettings = async (enabled: boolean) => {
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await axiomApi.updateHardwareSnapshotSettings({ enabled, max_snapshots: maxSnapshots, max_age_days: maxAgeDays });
+      const result = await kriyaApi.updateHardwareSnapshotSettings({ enabled, max_snapshots: maxSnapshots, max_age_days: maxAgeDays });
       setHistory(result);
       setNotice(enabled ? "Hardware snapshot history enabled." : "Hardware snapshot capture disabled. Existing records were preserved.");
     } catch (cause) {
@@ -57,7 +57,7 @@ export default function HardwareSnapshotPanel() {
   const capture = async () => {
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await axiomApi.captureHardwareSnapshot();
+      const result = await kriyaApi.captureHardwareSnapshot();
       setHistory(result.history);
       setNotice("Hardware snapshot captured and retained locally.");
     } catch (cause) {
@@ -69,7 +69,7 @@ export default function HardwareSnapshotPanel() {
     if (!window.confirm("Delete all retained hardware snapshots from this workspace?")) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await axiomApi.clearHardwareSnapshots();
+      const result = await kriyaApi.clearHardwareSnapshots();
       setHistory(result);
       setNotice("Hardware snapshot history cleared.");
     } catch (cause) {

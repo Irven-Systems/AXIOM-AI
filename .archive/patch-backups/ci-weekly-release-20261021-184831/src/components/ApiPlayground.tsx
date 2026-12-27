@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  axiomApi,
+  kriyaApi,
   playgroundEndpoints,
   type PlaygroundEndpoint,
 } from "../api/client";
@@ -60,7 +60,7 @@ export default function ApiPlayground() {
     setHasResponse(false);
 
     try {
-      const result = await axiomApi.playgroundRead(selected);
+      const result = await kriyaApi.playgroundRead(selected);
       setResponse(result);
       setHasResponse(true);
     } catch (cause) {
@@ -81,7 +81,7 @@ export default function ApiPlayground() {
           const started = performance.now();
 
           try {
-            const value = await axiomApi.playgroundRead(item.path);
+            const value = await kriyaApi.playgroundRead(item.path);
             return {
               path: item.path,
               label: item.label,

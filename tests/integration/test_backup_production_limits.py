@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core import workspace_backup
-from axiom.core.workspace_backup import create_workspace_backup, restore_workspace_backup
+from kriya.core import workspace_backup
+from kriya.core.workspace_backup import create_workspace_backup, restore_workspace_backup
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("AXIOM_RUN_BACKUP_PRODUCTION_STRESS") != "1",
+    os.environ.get("KRIYA_RUN_BACKUP_PRODUCTION_STRESS") != "1",
     reason="Runs only on the manually dispatched large-storage validation runner.",
 )
 
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(
 def test_workspace_backup_round_trips_full_100_gib_production_limit():
     """Stream, hash, archive and restore 100 GiB without materializing sparse zero data."""
     repository_root = Path.cwd().resolve()
-    temporary_root = Path(tempfile.mkdtemp(prefix=".axiom-backup-production-stress-", dir=repository_root))
+    temporary_root = Path(tempfile.mkdtemp(prefix=".kriya-backup-production-stress-", dir=repository_root))
     workspace = temporary_root / "workspace"
     staging = temporary_root / "restored"
     archive_path = temporary_root / "workspace.zip"

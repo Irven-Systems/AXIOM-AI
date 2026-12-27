@@ -1,15 +1,15 @@
-# AXIOM SDKs
+# KRIYA SDKs
 
-AXIOM publishes independently installable clients for its versioned local API.
+KRIYA publishes independently installable clients for its versioned local API.
 
 | Language | Package | Runtime | Install |
 | --- | --- | --- | --- |
-| Python | `axiom-ai-sdk` | Python 3.11+, standard library only | `python -m pip install axiom-ai-sdk` |
-| TypeScript | `@axiom-ai/sdk` | Node.js 18+ or modern browsers, Fetch API | `npm install @axiom-ai/sdk` |
+| Python | `kriya-ai-sdk` | Python 3.11+, standard library only | `python -m pip install kriya-ai-sdk` |
+| TypeScript | `@kriya-ai/sdk` | Node.js 18+ or modern browsers, Fetch API | `npm install @kriya-ai/sdk` |
 
 The package source lives in `sdk/python` and `sdk/typescript`. They are
 versioned independently from the Control Center bundle, but currently target
-the AXIOM API contract v1.
+the KRIYA API contract v1.
 
 ## Common client guarantees
 
@@ -34,9 +34,9 @@ method and a streaming `ReadableStream` method.
 
 ## API compatibility
 
-`GET /api/meta` reports `api_contract_version` separately from the AXIOM
+`GET /api/meta` reports `api_contract_version` separately from the KRIYA
 application version. The SDK operation registry at
-`sdk/openapi/axiom-v1-operations.json` is checked against the live FastAPI
+`sdk/openapi/kriya-v1-operations.json` is checked against the live FastAPI
 OpenAPI schema. The verifier also ensures that each listed public operation is
 implemented in both packages:
 
@@ -68,11 +68,11 @@ TypeScript build/tests, and package builds before any publish job starts. It
 accepts `both`, `python`, or `typescript`; ordinary pushes never publish.
 
 Before publishing, configure a PyPI Trusted Publisher for repository
-`manit6752025/AXIOM-AI`, workflow `sdk-release.yml`, environment `pypi`.
+`manit6752025/KRIYA-AI`, workflow `sdk-release.yml`, environment `pypi`.
 Create the GitHub `pypi` deployment environment. For npm, configure the
 `npm` deployment environment and add a package-scoped publish token as the
 `NPM_TOKEN` repository/environment secret. The workflow uses npm provenance
-and publishes `@axiom-ai/sdk` with public access.
+and publishes `@kriya-ai/sdk` with public access.
 
 The workflow does not run until a maintainer explicitly dispatches it, and
 registry credentials are never committed to the repository. The packages

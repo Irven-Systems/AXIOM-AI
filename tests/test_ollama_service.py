@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from axiom.core import ollama_service as service
+from kriya.core import ollama_service as service
 
 
 def _offline_report() -> dict:
@@ -23,7 +23,7 @@ def test_service_status_exposes_control_capabilities_without_process_paths(monke
 
     report = service.service_status()
 
-    assert report["service_managed_by_axiom"] is False
+    assert report["service_managed_by_kriya"] is False
     assert report["service_can_start"] is True
     assert report["service_can_stop"] is False
     assert report["service_control_scope"] == "loopback_only"
@@ -37,7 +37,7 @@ def test_service_status_marks_owned_process_as_stoppable(monkeypatch):
 
     report = service.service_status()
 
-    assert report["service_managed_by_axiom"] is True
+    assert report["service_managed_by_kriya"] is True
     assert report["service_can_start"] is False
     assert report["service_can_stop"] is True
 
@@ -52,7 +52,7 @@ def test_start_refuses_when_ollama_executable_is_missing(monkeypatch):
         service.start_service()
 
 
-def test_stop_refuses_to_signal_a_process_not_owned_by_axiom(monkeypatch):
+def test_stop_refuses_to_signal_a_process_not_owned_by_kriya(monkeypatch):
     monkeypatch.setattr(service, "_managed_state", lambda: None)
     monkeypatch.setattr(service.os, "kill", lambda *_args, **_kwargs: pytest.fail("must not signal an unowned process"))
 
@@ -126,7 +126,7 @@ def test_start_terminates_process_if_ownership_state_cannot_be_saved(monkeypatch
             return 0
 
     process = FakeProcess()
-    monkeypatch.setattr(service, "service_status", lambda: {**_offline_report(), "service_managed_by_axiom": False, "service_can_start": True})
+    monkeypatch.setattr(service, "service_status", lambda: {**_offline_report(), "service_managed_by_kriya": False, "service_can_start": True})
     monkeypatch.setattr(service.shutil, "which", lambda _name: "/usr/bin/ollama")
     monkeypatch.setattr(service.subprocess, "Popen", lambda *_args, **_kwargs: process)
     monkeypatch.setattr(service, "_process_info", lambda _pid: {
@@ -155,7 +155,7 @@ def test_start_reaps_process_if_process_identity_cannot_be_verified(monkeypatch)
             return 0
 
     process = FakeProcess()
-    monkeypatch.setattr(service, "service_status", lambda: {**_offline_report(), "service_managed_by_axiom": False, "service_can_start": True})
+    monkeypatch.setattr(service, "service_status", lambda: {**_offline_report(), "service_managed_by_kriya": False, "service_can_start": True})
     monkeypatch.setattr(service.shutil, "which", lambda _name: "/usr/bin/ollama")
     monkeypatch.setattr(service.subprocess, "Popen", lambda *_args, **_kwargs: process)
     monkeypatch.setattr(service, "_process_info", lambda _pid: None)

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing AXIOM release tag to build for testing (official releases use AXIOM Release)
+        description: Existing KRIYA release tag to build for testing (official releases use KRIYA Release)
         required: true
         type: string
 
@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: bash scripts/build_webui.sh
 
-      - name: Install AXIOM and PyInstaller
+      - name: Install KRIYA and PyInstaller
         shell: bash
         run: |
           set -euo pipefail
@@ -59,14 +59,14 @@ jobs:
       - name: Verify web UI is packaged
         shell: bash
         run: |
-          python -c "import axiom, pathlib; p = pathlib.Path(axiom.__file__).parent / 'webui' / 'index.html'; assert p.exists(), p"
+          python -c "import kriya, pathlib; p = pathlib.Path(kriya.__file__).parent / 'webui' / 'index.html'; assert p.exists(), p"
 
-      - name: Build standalone AXIOM CLI
+      - name: Build standalone KRIYA CLI
         shell: bash
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/axiom_entry.py" <<'PY'
-          from axiom.cli.main import app
+          cat > "$RUNNER_TEMP/kriya_entry.py" <<'PY'
+          from kriya.cli.main import app
 
           if __name__ == "__main__":
               app()
@@ -75,14 +75,14 @@ jobs:
             --noconfirm \
             --clean \
             --onefile \
-            --name axiom \
-            --collect-all axiom \
+            --name kriya \
+            --collect-all kriya \
             --distpath "$RUNNER_TEMP/pyinstaller-dist" \
             --workpath "$RUNNER_TEMP/pyinstaller-work" \
             --specpath "$RUNNER_TEMP/pyinstaller-spec" \
-            "$RUNNER_TEMP/axiom_entry.py"
-          test -x "$RUNNER_TEMP/pyinstaller-dist/axiom"
-          "$RUNNER_TEMP/pyinstaller-dist/axiom" --help >/dev/null
+            "$RUNNER_TEMP/kriya_entry.py"
+          test -x "$RUNNER_TEMP/pyinstaller-dist/kriya"
+          "$RUNNER_TEMP/pyinstaller-dist/kriya" --help >/dev/null
 
       - name: Package DMG and tarball
         shell: bash
@@ -92,41 +92,41 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${RELEASE_TAG#v}"
-          STAGE="$RUNNER_TEMP/axiom-macos-stage"
-          OUT="$RUNNER_TEMP/axiom-macos-output"
+          STAGE="$RUNNER_TEMP/kriya-macos-stage"
+          OUT="$RUNNER_TEMP/kriya-macos-output"
           mkdir -p "$STAGE" "$OUT"
-          cp "$RUNNER_TEMP/pyinstaller-dist/axiom" "$STAGE/axiom"
-          chmod 755 "$STAGE/axiom"
+          cp "$RUNNER_TEMP/pyinstaller-dist/kriya" "$STAGE/kriya"
+          chmod 755 "$STAGE/kriya"
           cat > "$STAGE/README-macos.txt" <<'TXT'
-          AXIOM AI — macOS CLI package
+          KRIYA AI — macOS CLI package
 
           Architecture: see the package file name (arm64 or x64).
 
-          The package contains the standalone `axiom` command. Open Terminal and run:
-              ./axiom --help
+          The package contains the standalone `kriya` command. Open Terminal and run:
+              ./kriya --help
 
-          To install for the current user, run `install-axiom.command` from this folder.
+          To install for the current user, run `install-kriya.command` from this folder.
 
           This community-built package is not Apple Developer ID signed or notarized.
           macOS may display a Gatekeeper warning. Review the source and checksums before use.
           TXT
-          cat > "$STAGE/install-axiom.command" <<'INSTALL'
+          cat > "$STAGE/install-kriya.command" <<'INSTALL'
           #!/bin/bash
           set -euo pipefail
           HERE="$(cd "$(dirname "$0")" && pwd)"
           DEST="$HOME/.local/bin"
           mkdir -p "$DEST"
-          install -m 755 "$HERE/axiom" "$DEST/axiom"
-          echo "Installed AXIOM CLI to $DEST/axiom"
+          install -m 755 "$HERE/kriya" "$DEST/kriya"
+          echo "Installed KRIYA CLI to $DEST/kriya"
           echo 'Ensure $HOME/.local/bin is included in your PATH.'
           read -r -p 'Press Enter to close...' _ || true
           INSTALL
-          chmod 755 "$STAGE/install-axiom.command"
-          DMG="$OUT/AXIOM-AI-${VERSION}-macos-${PACKAGE_ARCH}.dmg"
-          TAR="$OUT/AXIOM-AI-${VERSION}-macos-${PACKAGE_ARCH}.tar.gz"
+          chmod 755 "$STAGE/install-kriya.command"
+          DMG="$OUT/KRIYA-AI-${VERSION}-macos-${PACKAGE_ARCH}.dmg"
+          TAR="$OUT/KRIYA-AI-${VERSION}-macos-${PACKAGE_ARCH}.tar.gz"
           SUM="$OUT/SHA256SUMS-macos-${PACKAGE_ARCH}.txt"
-          tar -czf "$TAR" -C "$STAGE" axiom README-macos.txt install-axiom.command
-          hdiutil create -quiet -volname "AXIOM AI ${VERSION} ${PACKAGE_ARCH}" \
+          tar -czf "$TAR" -C "$STAGE" kriya README-macos.txt install-kriya.command
+          hdiutil create -quiet -volname "KRIYA AI ${VERSION} ${PACKAGE_ARCH}" \
             -srcfolder "$STAGE" -ov -format UDZO "$DMG"
           (cd "$OUT" && shasum -a 256 "$(basename "$DMG")" "$(basename "$TAR")" > "$(basename "$SUM")")
           ls -lh "$DMG" "$TAR" "$SUM"
@@ -136,8 +136,8 @@ jobs:
         with:
           name: macos-${{ matrix.arch }}
           path: |
-            ${{ runner.temp }}/axiom-macos-output/*.dmg
-            ${{ runner.temp }}/axiom-macos-output/*.tar.gz
-            ${{ runner.temp }}/axiom-macos-output/SHA256SUMS-macos-*.txt
+            ${{ runner.temp }}/kriya-macos-output/*.dmg
+            ${{ runner.temp }}/kriya-macos-output/*.tar.gz
+            ${{ runner.temp }}/kriya-macos-output/SHA256SUMS-macos-*.txt
           if-no-files-found: error
           retention-days: 14

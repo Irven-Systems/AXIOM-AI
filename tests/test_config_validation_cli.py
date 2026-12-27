@@ -5,7 +5,7 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 
 runner = CliRunner()
@@ -44,7 +44,7 @@ def test_config_validate_reports_missing_file_with_stable_code_and_no_write(tmp_
 
 
 def test_config_validate_reports_malformed_yaml_without_echoing_values(tmp_path):
-    path = tmp_path / "axiom.yaml"
+    path = tmp_path / "kriya.yaml"
     original = "model: [PRIVATE_CONFIG_VALUE\n"
     path.write_text(original, encoding="utf-8")
 
@@ -59,7 +59,7 @@ def test_config_validate_reports_malformed_yaml_without_echoing_values(tmp_path)
 
 
 def test_config_validate_rejects_oversized_file_with_bounded_no_write_read(tmp_path):
-    path = tmp_path / "axiom.yaml"
+    path = tmp_path / "kriya.yaml"
     original = b"x: " + (b"a" * (256 * 1024 + 64))
     path.write_bytes(original)
 
@@ -108,7 +108,7 @@ def test_config_validate_rejects_non_file_paths_with_stable_code(tmp_path):
 
 @pytest.mark.parametrize("contents", ["- one\n- two\n", "true\n", ""])
 def test_config_validate_rejects_non_mapping_yaml(tmp_path, contents):
-    path = tmp_path / "axiom.yaml"
+    path = tmp_path / "kriya.yaml"
     path.write_text(contents, encoding="utf-8")
     original = path.read_bytes()
 
@@ -123,7 +123,7 @@ def test_config_validate_rejects_non_mapping_yaml(tmp_path, contents):
 
 @pytest.mark.parametrize("section_value", ["[]", "null", '"not-a-mapping"'])
 def test_config_validate_rejects_wrong_shaped_known_sections(tmp_path, section_value):
-    path = tmp_path / "axiom.yaml"
+    path = tmp_path / "kriya.yaml"
     original = f"model: {section_value}\n"
     path.write_text(original, encoding="utf-8")
 
@@ -137,7 +137,7 @@ def test_config_validate_rejects_wrong_shaped_known_sections(tmp_path, section_v
 
 
 def test_config_validate_accepts_mapping_without_changing_the_file(tmp_path):
-    path = tmp_path / "axiom.yaml"
+    path = tmp_path / "kriya.yaml"
     original = "project:\n  name: local-demo\nmodel:\n  path: ./models/qwen\n"
     path.write_text(original, encoding="utf-8")
 

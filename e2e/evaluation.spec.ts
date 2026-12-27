@@ -134,7 +134,7 @@ test("evaluation form submits selected fields and displays persisted aggregate r
       comparison: null,
       status: "complete",
       execution_status: "precomputed_outputs_only",
-      output_manifest: { format: "application/vnd.axiom.evaluation-report+json;version=1", sha256: "b".repeat(64), bytes: 500 },
+      output_manifest: { format: "application/vnd.kriya.evaluation-report+json;version=1", sha256: "b".repeat(64), bytes: 500 },
       report: evaluationReport,
     };
     runs = [run];
@@ -171,7 +171,7 @@ test("evaluation form submits selected fields and displays persisted aggregate r
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Export evaluation offline evaluation report as JSON" }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("axiom-evaluation-evaluation-1.json");
+  expect(download.suggestedFilename()).toBe("kriya-evaluation-evaluation-1.json");
   const exported = JSON.parse(await readFile((await download.path()) as string, "utf8"));
   expect(exported).toMatchObject({
     id: "evaluation-1",
@@ -408,7 +408,7 @@ test("evaluation compares repeated experiment results and reports sample-size li
     comparisonPayload = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({ json: { comparison: {
       schema_version: 1,
-      comparison_type: "axiom-repeated-offline-evaluation",
+      comparison_type: "kriya-repeated-offline-evaluation",
       metric: "exact_match",
       corpus: { comparison_corpus_sha256: "a".repeat(64), reference_field: "reference",
         split_field: null, selected_split: null, slice_field: null, sample_count: 3 },
@@ -468,7 +468,7 @@ test("evaluation distinguishes undefined zero-variance Welch results from insuff
   await page.route("**/api/evaluation/experiment-comparisons", (route) =>
     route.fulfill({ json: { comparison: {
       schema_version: 1,
-      comparison_type: "axiom-repeated-offline-evaluation",
+      comparison_type: "kriya-repeated-offline-evaluation",
       metric: "exact_match",
       corpus: { comparison_corpus_sha256: "a".repeat(64), reference_field: "reference",
         split_field: null, selected_split: null, sample_count: 4 },

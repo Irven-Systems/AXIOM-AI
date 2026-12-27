@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.prompt_templates import (
+from kriya.core.prompt_templates import (
     PromptTemplateConflict,
     PromptTemplateError,
     PromptTemplateStore,
@@ -128,7 +128,7 @@ def test_prompt_template_delete_requires_current_version_and_symlinks_are_reject
 
     workspace = tmp_path / "linked-workspace"
     workspace.mkdir()
-    metadata = workspace / ".axiom"
+    metadata = workspace / ".kriya"
     metadata.mkdir()
     source = tmp_path / "real.json"
     source.write_text('{"schema_version":1,"templates":[]}', encoding="utf-8")

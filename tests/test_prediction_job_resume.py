@@ -5,14 +5,14 @@ import os
 
 import pytest
 
-from axiom.core import prediction_jobs
+from kriya.core import prediction_jobs
 
 
 def _checkpoint(root, payload: bytes, *, rows: int = 1):
     data = root / "data"
     data.mkdir(parents=True, exist_ok=True)
     job_id = "a" * 32
-    name = f".axiom-prediction-99999999-{job_id}-{'b' * 32}.tmp"
+    name = f".kriya-prediction-99999999-{job_id}-{'b' * 32}.tmp"
     path = data / name
     path.write_bytes(payload)
     identity = os.stat(path)
@@ -152,7 +152,7 @@ def test_prediction_v1_job_history_migrates_as_non_resumable(tmp_path):
         "runner_pid": 99999999,
         "runner_identity": None,
     }
-    state_dir = tmp_path / ".axiom"
+    state_dir = tmp_path / ".kriya"
     state_dir.mkdir()
     (state_dir / "prediction_jobs.json").write_text(
         json.dumps({"schema_version": 1, "jobs": [legacy]}, indent=2),
@@ -252,7 +252,7 @@ def test_resume_prediction_job_revalidates_assets_and_schedules_checkpoint_worke
         "resumption_count": 0,
     })
     record["generation_fingerprint"] = prediction_jobs._prediction_generation_fingerprint(record)
-    state_dir = root / ".axiom"
+    state_dir = root / ".kriya"
     state_dir.mkdir()
     monkeypatch.setattr(prediction_jobs, "_JOBS", {})
     monkeypatch.setattr(prediction_jobs, "resolve_workspace_input", lambda path, workspace, label: model)
@@ -349,7 +349,7 @@ def test_resume_prediction_job_refuses_dataset_fingerprint_changes(tmp_path, mon
         "resumption_count": 0,
     })
     record["generation_fingerprint"] = prediction_jobs._prediction_generation_fingerprint(record)
-    (root / ".axiom").mkdir()
+    (root / ".kriya").mkdir()
     monkeypatch.setattr(prediction_jobs, "_JOBS", {})
     monkeypatch.setattr(prediction_jobs, "resolve_workspace_input", lambda path, workspace, label: model)
     monkeypatch.setattr(prediction_jobs, "validate_local_model_tree", lambda path: None)
@@ -399,7 +399,7 @@ def test_dead_prediction_worker_is_recovered_as_interrupted_with_checkpoint_reta
         "resumption_count": 0,
     })
     record["generation_fingerprint"] = prediction_jobs._prediction_generation_fingerprint(record)
-    (tmp_path / ".axiom").mkdir()
+    (tmp_path / ".kriya").mkdir()
     prediction_jobs._persist_job_record(tmp_path, record)
     monkeypatch.setattr(prediction_jobs, "_process_is_alive", lambda pid: False)
 
@@ -416,8 +416,8 @@ def test_dead_prediction_worker_is_recovered_as_interrupted_with_checkpoint_reta
 def test_mcp_prediction_resume_requires_its_own_explicit_permission(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from axiom.core.tool_permissions import TOOL_DESCRIPTIONS, TOOL_SCOPES
-    from axiom.mcp import server as mcp_server
+    from kriya.core.tool_permissions import TOOL_DESCRIPTIONS, TOOL_SCOPES
+    from kriya.mcp import server as mcp_server
 
     required = {}
     job = {
@@ -434,14 +434,14 @@ def test_mcp_prediction_resume_requires_its_own_explicit_permission(tmp_path, mo
     monkeypatch.setattr(mcp_server, "_mcp_workspace_root", lambda: tmp_path)
     monkeypatch.setattr(mcp_server, "resume_prediction_job", lambda job_id, root: job)
 
-    result = mcp_server.axiom_prediction_job_resume("f" * 32)
+    result = mcp_server.kriya_prediction_job_resume("f" * 32)
 
     assert result["resumed"] is True
     assert result["job"]["resumption_count"] == 1
-    assert required["name"] == "axiom_prediction_job_resume"
-    assert "execution" in TOOL_SCOPES["axiom_prediction_job_resume"]
-    assert "write" in TOOL_SCOPES["axiom_prediction_job_resume"]
-    assert "axiom_prediction_job_resume" in TOOL_DESCRIPTIONS
+    assert required["name"] == "kriya_prediction_job_resume"
+    assert "execution" in TOOL_SCOPES["kriya_prediction_job_resume"]
+    assert "write" in TOOL_SCOPES["kriya_prediction_job_resume"]
+    assert "kriya_prediction_job_resume" in TOOL_DESCRIPTIONS
     assert result["scope"]["partial_output_published"] is False
     assert result["scope"]["generation_configuration_fingerprint_verified"] is True
 
@@ -487,7 +487,7 @@ def test_prediction_job_recovery_after_real_owner_process_termination(tmp_path):
             "resumption_count": 0,
         })
         record["generation_fingerprint"] = prediction_jobs._prediction_generation_fingerprint(record)
-        (tmp_path / ".axiom").mkdir()
+        (tmp_path / ".kriya").mkdir()
         prediction_jobs._persist_job_record(tmp_path, record)
         assert worker.poll() is None
         worker.terminate()

@@ -1,5 +1,5 @@
 const MAX_DOWNLOAD_FILENAME_LENGTH = 180;
-const FALLBACK_DOWNLOAD_FILENAME = "axiom-export.bin";
+const FALLBACK_DOWNLOAD_FILENAME = "kriya-export.bin";
 
 /** Keep only a safe leaf name before assigning the browser download attribute. */
 export function sanitizeDownloadFilename(requestedFilename: string): string {

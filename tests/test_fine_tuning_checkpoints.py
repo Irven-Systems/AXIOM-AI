@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core import fine_tuning_checkpoints as checkpoints
+from kriya.core import fine_tuning_checkpoints as checkpoints
 
 
 class FakeModel:

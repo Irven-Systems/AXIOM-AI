@@ -10,7 +10,7 @@ test("Diagnostics downloads the privacy-safe support bundle from the API", async
       status: 200,
       contentType: "application/zip",
       headers: { "Cache-Control": "no-store" },
-      body: Buffer.from("PK\\x03\\x04AXIOM support bundle fixture"),
+      body: Buffer.from("PK\\x03\\x04KRIYA support bundle fixture"),
     });
   });
   await page.goto("/?page=diagnostics");
@@ -20,6 +20,6 @@ test("Diagnostics downloads the privacy-safe support bundle from the API", async
   await downloadButton.click();
   const download = await downloadPromise;
   expect(requested).toBe(true);
-  expect(download.suggestedFilename()).toBe("axiom-support-bundle.zip");
+  expect(download.suggestedFilename()).toBe("kriya-support-bundle.zip");
   await expect(page.getByText("Privacy-safe support bundle downloaded. Review it before sharing.")).toBeVisible();
 });

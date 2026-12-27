@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from axiom.core.workflows import WorkflowStore
+from kriya.core.workflows import WorkflowStore
 
 
 def _record(workflow_id: str, name: str, node_type: str = "dataset.profile") -> dict:
@@ -15,7 +15,7 @@ def _record(workflow_id: str, name: str, node_type: str = "dataset.profile") -> 
 
 
 def test_workflow_store_pages_newest_first_with_stable_cursor(tmp_path) -> None:
-    store = WorkflowStore(tmp_path / ".axiom")
+    store = WorkflowStore(tmp_path / ".kriya")
     store.save(_record("first", "First audit"))
     store.save(_record("second", "Second training"))
     store.save(_record("third", "Third audit"))
@@ -35,7 +35,7 @@ def test_workflow_store_pages_newest_first_with_stable_cursor(tmp_path) -> None:
 
 
 def test_workflow_store_search_applies_before_cursor_and_counts_filtered_items(tmp_path) -> None:
-    store = WorkflowStore(tmp_path / ".axiom")
+    store = WorkflowStore(tmp_path / ".kriya")
     store.save(_record("first", "First audit"))
     store.save(_record("second", "Second training", "training.plan"))
     store.save(_record("third", "Third audit"))
@@ -51,7 +51,7 @@ def test_workflow_store_search_applies_before_cursor_and_counts_filtered_items(t
 
 
 def test_workflow_store_rejects_cursor_that_is_not_in_filtered_set(tmp_path) -> None:
-    store = WorkflowStore(tmp_path / ".axiom")
+    store = WorkflowStore(tmp_path / ".kriya")
     store.save(_record("first", "First audit"))
     store.save(_record("second", "Second training"))
 

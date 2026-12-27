@@ -112,7 +112,7 @@ def _is_external_passthrough(function: ast.FunctionDef | ast.AsyncFunctionDef) -
 
 def test_registered_read_only_cli_commands_have_json_contracts() -> None:
     missing: list[str] = []
-    for path in sorted((ROOT / "axiom" / "cli").rglob("*.py")):
+    for path in sorted((ROOT / "kriya" / "cli").rglob("*.py")):
         source = path.read_text(encoding="utf-8")
         module = ast.parse(source, filename=str(path))
         for function in ast.walk(module):

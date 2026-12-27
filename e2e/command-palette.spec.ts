@@ -75,7 +75,7 @@ test("command palette announces result count and active keyboard selection", asy
   await search.press("Home");
   await expect(page.locator(`[id="${await search.getAttribute("aria-activedescendant")}"]`)).toHaveAttribute("aria-posinset", "1");
 
-  await search.fill("no-result-axiom-command-xyz");
+  await search.fill("no-result-kriya-command-xyz");
   await expect(search).not.toHaveAttribute("aria-activedescendant");
   await expect(announcement).toContainText("No pages or actions match");
   await search.press("Escape");

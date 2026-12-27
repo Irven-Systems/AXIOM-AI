@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, BookOpen, Cpu, ExternalLink, FileCog, Globe, HardDrive, Search, Sparkles } from "lucide-react";
-import { axiomApi, type ModelStudioFile, type ModelStudioJob, type ModelStudioModel, type ModelStudioStatus } from "../api/client";
+import { kriyaApi, type ModelStudioFile, type ModelStudioJob, type ModelStudioModel, type ModelStudioStatus } from "../api/client";
 
 const activeStates = new Set(["queued", "running", "cancelling"]);
 const tasks = [
@@ -29,7 +29,7 @@ export default function ModelStudioPanel() {
   const [repo, setRepo] = useState("");
   const [files, setFiles] = useState<ModelStudioFile[]>([]);
   const [filename, setFilename] = useState("");
-  const [modelName, setModelName] = useState("axiom-local-model");
+  const [modelName, setModelName] = useState("kriya-local-model");
   const [registerOllama, setRegisterOllama] = useState(true);
   const [installNative, setInstallNative] = useState(false);
   const [ollamaTag, setOllamaTag] = useState("");
@@ -61,7 +61,7 @@ export default function ModelStudioPanel() {
   const loadJobHistory = async (offset = 0, append = false) => {
     setJobHistoryLoading(true);
     try {
-      const page = await axiomApi.modelStudioJobsPage({
+      const page = await kriyaApi.modelStudioJobsPage({
         limit: 10,
         offset,
         search: jobHistorySearch,
@@ -80,7 +80,7 @@ export default function ModelStudioPanel() {
 
   const refreshStatus = async () => {
     try {
-      const result = await axiomApi.modelStudioStatus();
+      const result = await kriyaApi.modelStudioStatus();
       setStatus(result);
       void loadJobHistory();
     } catch (cause) {
@@ -91,7 +91,7 @@ export default function ModelStudioPanel() {
   useEffect(() => {
     if (!job || !activeStates.has(job.status)) return;
     const timer = window.setInterval(() => {
-      axiomApi.modelStudioJob(job.id).then((updated) => {
+      kriyaApi.modelStudioJob(job.id).then((updated) => {
         setJob(updated);
         setJobHistory((current) => current.map((item) => item.id === updated.id ? updated : item));
       }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Could not refresh model job status."));
@@ -106,15 +106,15 @@ export default function ModelStudioPanel() {
   };
   const search = async () => {
     setSearching(true); setError(""); setRepo(""); setFiles([]); setFilename("");
-    try { setResults((await axiomApi.modelStudioSearch(query.trim(), 12, catalogueConsent)).results); }
+    try { setResults((await kriyaApi.modelStudioSearch(query.trim(), 12, catalogueConsent)).results); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "GGUF catalogue search failed."); }
     finally { setSearching(false); }
   };
   const browseFiles = async (model: ModelStudioModel) => {
     setRepo(model.id); setFiles([]); setFilename(""); setError("");
-    setModelName(`axiom-${model.id.split("/").at(-1)?.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 48) || "local-model"}`);
+    setModelName(`kriya-${model.id.split("/").at(-1)?.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 48) || "local-model"}`);
     try {
-      const inventory = await axiomApi.modelStudioFiles(model.id);
+      const inventory = await kriyaApi.modelStudioFiles(model.id);
       setFiles(inventory.files);
       const preferredOrder = ramBand === "4 GB"
         ? ["Q2_K", "Q3_K_M", "Q4_K_M", "Q4_K"]
@@ -131,7 +131,7 @@ export default function ModelStudioPanel() {
   const startJob = async (config: Record<string, unknown>) => {
     setBusy(true); setError("");
     try {
-      const started = await axiomApi.startModelStudioJob(config as never);
+      const started = await kriyaApi.startModelStudioJob(config as never);
       setJob(started);
       setJobHistory((current) => [started, ...current.filter((item) => item.id !== started.id)]);
       setJobHistoryTotal((current) => current + 1);
@@ -145,7 +145,7 @@ export default function ModelStudioPanel() {
     setBusy(true);
     setError("");
     try {
-      const updated = await axiomApi.cancelModelStudioJob(job.id);
+      const updated = await kriyaApi.cancelModelStudioJob(job.id);
       setJob(updated);
       setJobHistory((current) => current.map((item) => item.id === updated.id ? updated : item));
     } catch (cause) {
@@ -157,7 +157,7 @@ export default function ModelStudioPanel() {
   const testRemoteConnection = async () => {
     setRemoteBusy(true); setRemoteError(""); setRemoteResponse("");
     try {
-      const result = await axiomApi.testRemoteModelConnection({ base_url: remoteBaseUrl.trim(), api_key: remoteApiKey });
+      const result = await kriyaApi.testRemoteModelConnection({ base_url: remoteBaseUrl.trim(), api_key: remoteApiKey });
       setRemoteModels(result.models);
       if (!remoteModel && result.models.length) setRemoteModel(result.models[0]);
       if (!result.models.length) setRemoteError("The endpoint connected, but its /models response did not contain model IDs. You can enter the provider's model ID manually.");
@@ -167,7 +167,7 @@ export default function ModelStudioPanel() {
   const sendRemotePrompt = async () => {
     setRemoteBusy(true); setRemoteError(""); setRemoteResponse("");
     try {
-      const result = await axiomApi.remoteModelChat({ base_url: remoteBaseUrl.trim(), api_key: remoteApiKey, model: remoteModel.trim(), prompt: remotePrompt, max_tokens: 256, temperature: 0.7 });
+      const result = await kriyaApi.remoteModelChat({ base_url: remoteBaseUrl.trim(), api_key: remoteApiKey, model: remoteModel.trim(), prompt: remotePrompt, max_tokens: 256, temperature: 0.7 });
       setRemoteResponse(result.response);
     } catch (cause) { setRemoteError(cause instanceof Error ? cause.message : "Remote model request failed."); }
     finally { setRemoteBusy(false); }
@@ -179,7 +179,7 @@ export default function ModelStudioPanel() {
 
   return <section className="surface model-studio-panel" aria-label="Model Studio">
     <div className="surface-head"><div><p className="surface-eyebrow">MODEL CATALOGUE · LOCAL INSTALLATION</p><h2>Model Studio</h2></div><button type="button" className="button secondary-button" onClick={() => void refreshStatus()}><Sparkles size={14} /> Refresh status</button></div>
-    <p>Search and install GGUF models, pull compatible public Hugging Face safetensors checkpoints directly into AXIOM Native Engine, pull an Ollama library tag, or convert local Transformers weights into GGUF. Native pulls validate the architecture and file inventory before downloading weights.</p>
+    <p>Search and install GGUF models, pull compatible public Hugging Face safetensors checkpoints directly into KRIYA Native Engine, pull an Ollama library tag, or convert local Transformers weights into GGUF. Native pulls validate the architecture and file inventory before downloading weights.</p>
     <div className="model-studio-status-grid">
       <div><span><Cpu size={15} /> Runtime</span><b>{status?.ollama_installed ? "Ollama found" : "Ollama not found"}</b><small>{status?.ollama_endpoint || "Checking local runtime"}</small></div>
       <div><span><HardDrive size={15} /> Download limit</span><b>20 GiB per file</b><small>Free-space checked before download when size metadata is available.</small></div>
@@ -199,14 +199,14 @@ export default function ModelStudioPanel() {
         {results.length === 0 && !searching && <p className="quiet-note">Try “Qwen GGUF”, “coder GGUF”, or choose a different use case above.</p>}
       </div>
       <div className="model-studio-column">
-        <div className="model-studio-section-head"><span className="model-studio-step">02</span><div><h3>Install a selected GGUF</h3><p>Download a public GGUF into AXIOM's native model root or register it with local Ollama. AXIOM-native inference dequantizes GGUF tensors to floating-point; source Q4/Q5/Q8 quantization does not mean low-bit execution or low-bit memory usage.</p></div></div>
-        {repo ? <div className="model-studio-selected"><b>{repo}</b><label className="field"><span className="field-label-row"><span>GGUF file / quantization</span></span><select aria-label="GGUF file" value={filename} onChange={(event) => setFilename(event.target.value)}>{files.map((file) => <option key={file.filename} value={file.filename}>{file.filename} · {file.quantization} · {formatBytes(file.size_bytes)}</option>)}</select></label><label className="field"><span className="field-label-row"><span>Local model name</span></span><input aria-label="Local model name" value={modelName} onChange={(event) => setModelName(event.target.value)} maxLength={120} /></label><label className="model-studio-checkbox"><input type="checkbox" checked={registerOllama} onChange={(event) => { const checked = event.target.checked; setRegisterOllama(checked); if (checked) setInstallNative(false); }} /><span><b>Register with Ollama after download</b><small>Creates a local Ollama model from the GGUF file so Ollama commands can use it.</small></span></label><label className="model-studio-checkbox"><input type="checkbox" aria-label="Install directly into AXIOM Native Engine" checked={installNative} onChange={(event) => { const checked = event.target.checked; setInstallNative(checked); if (checked) setRegisterOllama(false); }} /><span><b>Install directly into AXIOM Native Engine</b><small>Places the GGUF in AXIOM's trusted native-model root so it appears in the Runtime panel without Ollama. AXIOM validates architecture/tokenizer support when loading.</small></span></label><button type="button" className="button primary-button" disabled={busy || activeJob || !filename || !modelName.trim()} onClick={() => void startJob({operation:"install_gguf",repo_id:repo,filename,model_name:modelName.trim(),register_ollama:registerOllama && !installNative,install_native:installNative})}><ArrowDownToLine size={15} /> {installNative ? "Install for AXIOM Native Engine" : registerOllama ? "Download GGUF and register" : "Download GGUF file"}</button></div> : <div className="model-studio-placeholder"><HardDrive size={20} /><b>No GGUF selected yet</b><span>Search the catalogue and select “Choose GGUF file” to see available quantizations and file sizes.</span></div>}
+        <div className="model-studio-section-head"><span className="model-studio-step">02</span><div><h3>Install a selected GGUF</h3><p>Download a public GGUF into KRIYA's native model root or register it with local Ollama. KRIYA-native inference dequantizes GGUF tensors to floating-point; source Q4/Q5/Q8 quantization does not mean low-bit execution or low-bit memory usage.</p></div></div>
+        {repo ? <div className="model-studio-selected"><b>{repo}</b><label className="field"><span className="field-label-row"><span>GGUF file / quantization</span></span><select aria-label="GGUF file" value={filename} onChange={(event) => setFilename(event.target.value)}>{files.map((file) => <option key={file.filename} value={file.filename}>{file.filename} · {file.quantization} · {formatBytes(file.size_bytes)}</option>)}</select></label><label className="field"><span className="field-label-row"><span>Local model name</span></span><input aria-label="Local model name" value={modelName} onChange={(event) => setModelName(event.target.value)} maxLength={120} /></label><label className="model-studio-checkbox"><input type="checkbox" checked={registerOllama} onChange={(event) => { const checked = event.target.checked; setRegisterOllama(checked); if (checked) setInstallNative(false); }} /><span><b>Register with Ollama after download</b><small>Creates a local Ollama model from the GGUF file so Ollama commands can use it.</small></span></label><label className="model-studio-checkbox"><input type="checkbox" aria-label="Install directly into KRIYA Native Engine" checked={installNative} onChange={(event) => { const checked = event.target.checked; setInstallNative(checked); if (checked) setRegisterOllama(false); }} /><span><b>Install directly into KRIYA Native Engine</b><small>Places the GGUF in KRIYA's trusted native-model root so it appears in the Runtime panel without Ollama. KRIYA validates architecture/tokenizer support when loading.</small></span></label><button type="button" className="button primary-button" disabled={busy || activeJob || !filename || !modelName.trim()} onClick={() => void startJob({operation:"install_gguf",repo_id:repo,filename,model_name:modelName.trim(),register_ollama:registerOllama && !installNative,install_native:installNative})}><ArrowDownToLine size={15} /> {installNative ? "Install for KRIYA Native Engine" : registerOllama ? "Download GGUF and register" : "Download GGUF file"}</button></div> : <div className="model-studio-placeholder"><HardDrive size={20} /><b>No GGUF selected yet</b><span>Search the catalogue and select “Choose GGUF file” to see available quantizations and file sizes.</span></div>}
         <div className="model-studio-divider" />
         <div className="model-studio-section-head"><span className="model-studio-step">03</span><div><h3>Pull from Ollama Library</h3><p>Use a model tag from the <a href="https://ollama.com/search" target="_blank" rel="noreferrer">official Ollama model library <ExternalLink size={12} /></a>.</p></div></div>
         <label className="field"><span className="field-label-row"><span>Ollama model tag</span></span><input aria-label="Ollama model tag" value={ollamaTag} onChange={(event) => setOllamaTag(event.target.value)} placeholder="e.g. qwen3.5:0.8b" maxLength={120} /></label>
         <button type="button" className="button secondary-button" disabled={busy || activeJob || !ollamaTag.trim()} onClick={() => void startJob({operation:"pull",model_name:ollamaTag.trim()})}><ArrowDownToLine size={15} /> Pull Ollama model</button>
         <div className="model-studio-divider" />
-        <div className="model-studio-section-head"><span className="model-studio-step">04</span><div><h3>Pull a model for AXIOM Native Engine</h3><p>Downloads compatible Llama, Mistral, or Qwen2 text checkpoints in safetensors format. AXIOM validates config.json and the Hub file inventory before downloading weights; model Python code is never fetched or executed.</p></div></div>
+        <div className="model-studio-section-head"><span className="model-studio-step">04</span><div><h3>Pull a model for KRIYA Native Engine</h3><p>Downloads compatible Llama, Mistral, or Qwen2 text checkpoints in safetensors format. KRIYA validates config.json and the Hub file inventory before downloading weights; model Python code is never fetched or executed.</p></div></div>
         <label className="field"><span className="field-label-row"><span>Public Hugging Face repository ID</span></span><input aria-label="Native Hugging Face repository ID" value={nativeRepo} onChange={(event) => setNativeRepo(event.target.value)} maxLength={192} placeholder="Qwen/Qwen2.5-0.5B-Instruct" /><small>Example: Qwen/Qwen2.5-0.5B-Instruct. Gated/private repos and quantized GGUF/EXL2/GPTQ/AWQ files are not accepted by this native path.</small></label>
         <button type="button" className="button primary-button" disabled={busy || activeJob || !nativeRepo.trim()} onClick={() => void startJob({operation:"pull_native",repo_id:nativeRepo.trim()})}><ArrowDownToLine size={15} /> Pull native checkpoint</button>
       </div>
@@ -237,12 +237,12 @@ export default function ModelStudioPanel() {
       {job.total_bytes && job.total_bytes > 0 && <div className="model-studio-progress"><span style={{ width: `${Math.min(100, (job.progress_bytes / job.total_bytes) * 100)}%` }} /></div>}
       {activeJob && <div className="integration-form-actions"><span className="quiet-note">{job.status === "cancelling" ? "Cancellation requested. The worker is stopping at a safe boundary…" : "This operation has a four-hour hard deadline and can be cancelled safely."}</span><button type="button" className="button secondary-button" onClick={() => void cancelJob()} disabled={busy || job.status === "cancelling"}>Cancel operation</button></div>}
       {job.status === "timed_out" && <div className="inline-alert warning" role="alert">The operation exceeded its time limit. Temporary download/conversion files were cleaned up where safe.</div>}
-      {job.error && <div className="inline-alert warning" role="alert">{job.error}</div>}{savedPath && <p className="quiet-note"><HardDrive size={14} /> Saved locally: <code>{savedPath}</code></p>}{savedModelName && isRegisteredWithOllama && <p className="quiet-note">Use it for local inference: <code>axiom infer run {savedModelName} --prompt "Hello"</code></p>}
+      {job.error && <div className="inline-alert warning" role="alert">{job.error}</div>}{savedPath && <p className="quiet-note"><HardDrive size={14} /> Saved locally: <code>{savedPath}</code></p>}{savedModelName && isRegisteredWithOllama && <p className="quiet-note">Use it for local inference: <code>kriya infer run {savedModelName} --prompt "Hello"</code></p>}
       <pre className="model-studio-log" data-testid="model-studio-log">{job.logs.join("\n")}</pre>
     </section>}
     <div className="model-studio-remote">
       <div className="model-studio-section-head"><span className="model-studio-step">06</span><div><h3>Connect to an online model provider</h3><p>For OpenAI-compatible public HTTPS endpoints (for example a hosted provider or gateway). This is separate from local inference.</p></div></div>
-      <div className="two-column-grid"><label className="field"><span className="field-label-row"><span>Provider API base URL</span></span><input type="url" aria-label="Remote provider base URL" value={remoteBaseUrl} onChange={(event) => { setRemoteBaseUrl(event.target.value); setRemoteModels([]); }} placeholder="https://provider.example/api/v1" /><small>Use the provider's documented HTTPS base URL ending in /v1.</small></label><label className="field"><span className="field-label-row"><span>Provider API key</span></span><input type="password" aria-label="Remote provider API key" value={remoteApiKey} onChange={(event) => { setRemoteApiKey(event.target.value); setRemoteModels([]); }} autoComplete="off" placeholder="Paste key for this session only" /><small>Held in this page's memory only. AXIOM does not save it in the workspace or local storage.</small></label></div>
+      <div className="two-column-grid"><label className="field"><span className="field-label-row"><span>Provider API base URL</span></span><input type="url" aria-label="Remote provider base URL" value={remoteBaseUrl} onChange={(event) => { setRemoteBaseUrl(event.target.value); setRemoteModels([]); }} placeholder="https://provider.example/api/v1" /><small>Use the provider's documented HTTPS base URL ending in /v1.</small></label><label className="field"><span className="field-label-row"><span>Provider API key</span></span><input type="password" aria-label="Remote provider API key" value={remoteApiKey} onChange={(event) => { setRemoteApiKey(event.target.value); setRemoteModels([]); }} autoComplete="off" placeholder="Paste key for this session only" /><small>Held in this page's memory only. KRIYA does not save it in the workspace or local storage.</small></label></div>
       <div className="integration-form-actions"><button type="button" className="button secondary-button" disabled={remoteBusy || !remoteBaseUrl.trim() || !remoteApiKey.trim()} onClick={() => void testRemoteConnection()}><Globe size={15} /> {remoteBusy ? "Connecting…" : "Test connection and list models"}</button></div>
       {remoteModels.length > 0 && <><label className="field"><span className="field-label-row"><span>Remote model ID</span></span><select aria-label="Remote model ID" value={remoteModel} onChange={(event) => setRemoteModel(event.target.value)}>{remoteModels.map((id) => <option key={id} value={id}>{id}</option>)}</select></label></>}
       {remoteModels.length === 0 && <label className="field"><span className="field-label-row"><span>Remote model ID (optional/manual)</span></span><input aria-label="Manual remote model ID" value={remoteModel} onChange={(event) => setRemoteModel(event.target.value)} maxLength={256} placeholder="Model ID from your provider" /></label>}
@@ -250,7 +250,7 @@ export default function ModelStudioPanel() {
       <label className="model-studio-checkbox"><input type="checkbox" checked={remoteAcknowledged} onChange={(event) => setRemoteAcknowledged(event.target.checked)} /><span><b>I understand this prompt will leave my computer</b><small>The selected remote provider receives the prompt and may process it according to its own terms/privacy policy. Do not include secrets or private training data.</small></span></label>
       <button type="button" className="button primary-button" disabled={remoteBusy || !remoteAcknowledged || !remoteBaseUrl.trim() || !remoteApiKey.trim() || !remoteModel.trim() || !remotePrompt.trim()} onClick={() => void sendRemotePrompt()}><Globe size={15} /> Send prompt to online model</button>
       {remoteError && <div className="inline-alert warning" role="alert">{remoteError}</div>}
-      {remoteResponse && <div className="model-studio-remote-response"><b>Remote response</b><pre>{remoteResponse}</pre><small>Response was returned to this page; AXIOM did not save it as a local model or add it to training history.</small></div>}
+      {remoteResponse && <div className="model-studio-remote-response"><b>Remote response</b><pre>{remoteResponse}</pre><small>Response was returned to this page; KRIYA did not save it as a local model or add it to training history.</small></div>}
     </div>
     <p className="quiet-note">External access is used only after explicit search/download or remote-model actions. Local inference remains loopback-only. Remote prompts are sent only after the explicit consent checkbox and are not persisted by this feature. GGUF downloads are limited to 20 GiB per file. Native safetensors pulls are limited to 20 GiB per file and 160 GiB per checkpoint; always review repository licenses and model cards.</p>
   </section>;

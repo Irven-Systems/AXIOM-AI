@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "axiom-all"
+name = "kriya-all"
 version = "0.3.0-beta.8"
 description = "Local-first CLI and daemon for inspecting models, datasets, and hardware-aware AI plans."
 readme = "README.md"
@@ -21,7 +21,7 @@ classifiers = [
 
 dependencies = [
     "click>=8.5,<8.6",
-    # Typer 0.26+ vendors Click; keep the external Click integration consistent until AXIOM migrates its completion code.
+    # Typer 0.26+ vendors Click; keep the external Click integration consistent until KRIYA migrates its completion code.
     "typer>=0.12,<0.30",
     "pydantic>=2.7",
     "rich>=13.7",
@@ -65,17 +65,17 @@ security-audit = [
 ]
 
 [project.scripts]
-axiom = "axiom.cli.main:main"
+kriya = "kriya.cli.main:main"
 
 [project.urls]
-Homepage = "https://manit6752025.github.io/AXIOM-AI/"
-Repository = "https://github.com/manit6752025/AXIOM-AI"
-Documentation = "https://github.com/manit6752025/AXIOM-AI/wiki/Home"
-Issues = "https://github.com/manit6752025/AXIOM-AI/issues"
-Changelog = "https://github.com/manit6752025/AXIOM-AI/blob/latest/development/docs/CHANGELOG.md"
+Homepage = "https://irven-systems.github.io/Kriya-AI/"
+Repository = "https://github.com/Irven-Systems/Kriya-AI"
+Documentation = "https://github.com/Irven-Systems/Kriya-AI/wiki/Home"
+Issues = "https://github.com/Irven-Systems/Kriya-AI/issues"
+Changelog = "https://github.com/Irven-Systems/Kriya-AI/blob/latest/development/docs/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
-include = ["axiom*"]
+include = ["kriya*"]
 
 [tool.setuptools.package-data]
-axiom = ["assets/*.svg", "webui/*", "webui/**/*"]
+kriya = ["assets/*.svg", "assets/*.png", "webui/*", "webui/**/*"]

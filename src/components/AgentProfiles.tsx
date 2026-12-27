@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Plus, RefreshCcw, Save, ShieldCheck, Trash2 } from "lucide-react";
-import { axiomApi, type AgentProfile, type AgentProfileReport } from "../api/client";
+import { kriyaApi, type AgentProfile, type AgentProfileReport } from "../api/client";
 
 export default function AgentProfiles() {
   const [report, setReport] = useState<AgentProfileReport | null>(null);
@@ -19,7 +19,7 @@ export default function AgentProfiles() {
     setLoading(true);
     setError("");
     try {
-      const result = await axiomApi.agentProfiles();
+      const result = await kriyaApi.agentProfiles();
       setReport(result);
       const nextId = preferredId && result.profiles.some((profile) => profile.id === preferredId)
         ? preferredId
@@ -54,7 +54,7 @@ export default function AgentProfiles() {
     setError("");
     setNotice("");
     try {
-      const result = await axiomApi.updateAgentProfile(selected.id, draftCapabilities);
+      const result = await kriyaApi.updateAgentProfile(selected.id, draftCapabilities);
       setReport((current) => current ? { ...current, profiles: current.profiles.map((item) => item.id === result.profile.id ? result.profile : item) } : current);
       setDraftCapabilities(result.profile.task_capabilities);
       setNotice(`Saved ${result.profile.name} at profile version ${result.profile.version}.`);
@@ -73,7 +73,7 @@ export default function AgentProfiles() {
     setError("");
     setNotice("");
     try {
-      const result = await axiomApi.createAgentProfile({ name, task_capabilities: [] });
+      const result = await kriyaApi.createAgentProfile({ name, task_capabilities: [] });
       setNewName("");
       await refresh(result.profile.id);
       setNotice(`Created default-deny profile ${result.profile.name}.`);
@@ -90,7 +90,7 @@ export default function AgentProfiles() {
     setError("");
     setNotice("");
     try {
-      await axiomApi.deleteAgentProfile(profile.id);
+      await kriyaApi.deleteAgentProfile(profile.id);
       await refresh("default");
       setNotice(`Deleted ${profile.name}.`);
     } catch (cause) {

@@ -1,20 +1,20 @@
 # Workspace knowledge bases and safe ingestion
 
-AXIOM provides workspace-scoped knowledge bases that hold private copies of
+KRIYA provides workspace-scoped knowledge bases that hold private copies of
 local documents for later retrieval workflows. A knowledge base is stored
-under the active workspace's .axiom/knowledge directory. Its index contains
+under the active workspace's .kriya/knowledge directory. Its index contains
 metadata only; ingested text is stored separately in generated, random-ID files.
 Different workspaces have separate indexes and document stores.
 
 ## Create and ingest
 
 ~~~bash
-axiom knowledge base create "Engineering notes" --description "Local design documents"
-axiom knowledge base list
-axiom knowledge ingest BASE_ID documents/guide.md
-axiom knowledge documents BASE_ID
-axiom knowledge remove-document BASE_ID DOCUMENT_ID --yes
-axiom knowledge base remove BASE_ID --yes
+kriya knowledge base create "Engineering notes" --description "Local design documents"
+kriya knowledge base list
+kriya knowledge ingest BASE_ID documents/guide.md
+kriya knowledge documents BASE_ID
+kriya knowledge remove-document BASE_ID DOCUMENT_ID --yes
+kriya knowledge base remove BASE_ID --yes
 ~~~
 
 The Control Center's Runtime page has the same create/select/ingest/list/remove
@@ -29,7 +29,7 @@ documents, each workspace to 64 knowledge bases, and the workspace knowledge
 store to 1 GiB of ingested content. The index is limited to 4 MiB.
 
 A path must be relative to the active workspace. Absolute paths, parent
-traversal, empty path components, symlinks, hidden AXIOM-managed paths, and
+traversal, empty path components, symlinks, hidden KRIYA-managed paths, and
 unsupported file types are rejected. Empty text, NUL bytes, invalid UTF-8,
 and unsupported control characters are rejected. Files are opened as regular
 files without following a final symlink. Content is normalized to LF line
@@ -37,18 +37,18 @@ endings and recorded with a SHA-256 digest and character count.
 
 ## Privacy and deletion
 
-Ingestion copies content into the active workspace's private AXIOM storage.
+Ingestion copies content into the active workspace's private KRIYA storage.
 The source path is retained as workspace-relative metadata; the source file is
 never modified. Content does not go to a network service, logs, runtime traces,
-or API list responses. When a document or knowledge base is removed, AXIOM
+or API list responses. When a document or knowledge base is removed, KRIYA
 deletes only its own generated copy. The original workspace files remain.
 
 ## Bounded lexical and hybrid retrieval
 
 ~~~bash
-axiom knowledge search BASE_ID --query "local inference" --json
-axiom knowledge search BASE_ID --query "local inference" --source-prefix documents/engineering
-axiom knowledge search BASE_ID --query "local inference" --model-path ./models/my-encoder --vector-weight 0.35 --device cpu --json
+kriya knowledge search BASE_ID --query "local inference" --json
+kriya knowledge search BASE_ID --query "local inference" --source-prefix documents/engineering
+kriya knowledge search BASE_ID --query "local inference" --model-path ./models/my-encoder --vector-weight 0.35 --device cpu --json
 ~~~
 
 Search uses deterministic BM25 lexical scoring, paragraph-aware character
@@ -64,7 +64,7 @@ change source documents or persist its results. Returned snippets are limited
 to 320 characters and carry source path, format, content SHA-256, document ID,
 chunk number, and start/end character offsets so callers can verify provenance.
 BM25 and cosine-derived fusion scores are ranking signals, not calibrated
-relevance probabilities. This is retrieval, not answer synthesis; AXIOM does
+relevance probabilities. This is retrieval, not answer synthesis; KRIYA does
 not claim that the returned snippets constitute a complete answer.
 
 
@@ -78,7 +78,7 @@ document-level Recall@5, mean reciprocal rank@5, and nDCG@5; duplicate chunks
 from one document count only at that document's first rank. The regression
 thresholds are Recall@5 ≥ 0.95, MRR@5 ≥ 0.80, and nDCG@5 ≥ 0.80.
 
-This is a repeatable quality gate over AXIOM's current operator-document corpus,
+This is a repeatable quality gate over KRIYA's current operator-document corpus,
 not a universal relevance guarantee or external user-corpus benchmark. Before
 changing the chunker or ranker, preserve the fixed query/relevance pairs and
 review metric changes; extend the corpus with representative documents and

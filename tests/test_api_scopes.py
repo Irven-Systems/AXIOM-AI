@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-import axiom.api.server as server_module
-from axiom.api.server import _required_api_scope, create_app
+import kriya.api.server as server_module
+from kriya.api.server import _required_api_scope, create_app
 
 
 READ_TOKEN = "read_" + "r" * 40
@@ -30,24 +30,24 @@ def test_scope_classifier_defaults_mutations_to_write() -> None:
 
 
 def test_api_scope_configuration_requires_two_distinct_strong_tokens(monkeypatch) -> None:
-    monkeypatch.setenv("AXIOM_API_READ_TOKEN", READ_TOKEN)
-    monkeypatch.delenv("AXIOM_API_WRITE_TOKEN", raising=False)
+    monkeypatch.setenv("KRIYA_API_READ_TOKEN", READ_TOKEN)
+    monkeypatch.delenv("KRIYA_API_WRITE_TOKEN", raising=False)
     with pytest.raises(RuntimeError, match="must be configured together"):
         create_app()
 
-    monkeypatch.setenv("AXIOM_API_WRITE_TOKEN", "short")
+    monkeypatch.setenv("KRIYA_API_WRITE_TOKEN", "short")
     with pytest.raises(RuntimeError, match="32"):
         create_app()
 
-    monkeypatch.setenv("AXIOM_API_WRITE_TOKEN", READ_TOKEN)
+    monkeypatch.setenv("KRIYA_API_WRITE_TOKEN", READ_TOKEN)
     with pytest.raises(RuntimeError, match="must be different"):
         create_app()
 
 
 def test_read_token_can_inspect_validate_and_dry_run_but_not_mutate(tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("AXIOM_API_READ_TOKEN", READ_TOKEN)
-    monkeypatch.setenv("AXIOM_API_WRITE_TOKEN", WRITE_TOKEN)
+    monkeypatch.setenv("KRIYA_API_READ_TOKEN", READ_TOKEN)
+    monkeypatch.setenv("KRIYA_API_WRITE_TOKEN", WRITE_TOKEN)
 
     read_headers = {"Authorization": f"Bearer {READ_TOKEN}"}
     write_headers = {"Authorization": f"Bearer {WRITE_TOKEN}"}
@@ -151,8 +151,8 @@ def test_read_token_can_inspect_validate_and_dry_run_but_not_mutate(tmp_path, mo
 
 def test_same_origin_control_center_remains_available_with_scopes_enabled(tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("AXIOM_API_READ_TOKEN", READ_TOKEN)
-    monkeypatch.setenv("AXIOM_API_WRITE_TOKEN", WRITE_TOKEN)
+    monkeypatch.setenv("KRIYA_API_READ_TOKEN", READ_TOKEN)
+    monkeypatch.setenv("KRIYA_API_WRITE_TOKEN", WRITE_TOKEN)
 
     with TestClient(create_app()) as client:
         response = client.get(
@@ -167,10 +167,10 @@ def test_same_origin_control_center_remains_available_with_scopes_enabled(tmp_pa
 
 def test_ui_build_fingerprint_is_public_and_not_cacheable(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    webui = tmp_path / "axiom" / "webui"
+    webui = tmp_path / "kriya" / "webui"
     webui.mkdir(parents=True)
-    (webui / "index.html").write_text("<html>AXIOM</html>", encoding="utf-8")
-    monkeypatch.setattr(server_module, "__file__", str(tmp_path / "axiom" / "api" / "server.py"))
+    (webui / "index.html").write_text("<html>KRIYA</html>", encoding="utf-8")
+    monkeypatch.setattr(server_module, "__file__", str(tmp_path / "kriya" / "api" / "server.py"))
     with TestClient(create_app()) as client:
         response = client.get("/api/ui/build")
     assert response.status_code == 200, response.text
@@ -181,10 +181,10 @@ def test_ui_build_fingerprint_is_public_and_not_cacheable(tmp_path, monkeypatch)
 
 def test_ui_build_fingerprint_and_app_shell_are_safe_to_revalidate(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    webui = tmp_path / "axiom" / "webui"
+    webui = tmp_path / "kriya" / "webui"
     webui.mkdir(parents=True)
-    (webui / "index.html").write_text("<html>AXIOM</html>", encoding="utf-8")
-    monkeypatch.setattr(server_module, "__file__", str(tmp_path / "axiom" / "api" / "server.py"))
+    (webui / "index.html").write_text("<html>KRIYA</html>", encoding="utf-8")
+    monkeypatch.setattr(server_module, "__file__", str(tmp_path / "kriya" / "api" / "server.py"))
     with TestClient(create_app()) as client:
         fingerprint = client.get("/api/ui/build")
         app_shell = client.get("/ui/")

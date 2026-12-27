@@ -1,23 +1,23 @@
-# AXIOM container images
+# KRIYA container images
 
-AXIOM publishes images to GitHub Container Registry (GHCR) from verified commits. The workflow runs the release smoke checks, full Python tests, ESLint, the production UI build, and Playwright browser tests before publishing. It builds the core image for Linux AMD64 and ARM64; the inference, training, and combined full-extras variants are Linux AMD64.
+KRIYA publishes images to GitHub Container Registry (GHCR) from verified commits. The workflow runs the release smoke checks, full Python tests, ESLint, the production UI build, and Playwright browser tests before publishing. It builds the core image for Linux AMD64 and ARM64; the inference, training, and combined full-extras variants are Linux AMD64.
 
 ## Published packages
 
 | Image | Purpose | Platforms |
 | --- | --- | --- |
-| `ghcr.io/manit6752025/axiom-ai` | CLI, Control Center, daemon and workspace API; no optional PyTorch extras | Linux AMD64, ARM64 |
-| `ghcr.io/manit6752025/axiom-ai-inference` | Core app plus the `native-inference` Python extras | Linux AMD64 |
-| `ghcr.io/manit6752025/axiom-ai-training` | Core app plus the `training` Python extras | Linux AMD64 |
-| `ghcr.io/manit6752025/axiom-ai-full` | Core app plus both `native-inference` and `training` extras | Linux AMD64 |
+| `ghcr.io/irven-systems/kriya-ai` | CLI, Control Center, daemon and workspace API; no optional PyTorch extras | Linux AMD64, ARM64 |
+| `ghcr.io/irven-systems/kriya-ai-inference` | Core app plus the `native-inference` Python extras | Linux AMD64 |
+| `ghcr.io/irven-systems/kriya-ai-training` | Core app plus the `training` Python extras | Linux AMD64 |
+| `ghcr.io/irven-systems/kriya-ai-full` | Core app plus both `native-inference` and `training` extras | Linux AMD64 |
 
 Each package receives `sha-<commit>` tags. Verified development pushes also update `latest-development`, nightly integration pushes update `nightly`, main pushes update `latest`, and version tags are published as-is. The source repository label links the packages back to this repository.
 
 ## Run the core image
 
 ```bash
-docker pull ghcr.io/manit6752025/axiom-ai:latest
-docker run --rm -p 127.0.0.1:8765:8765 ghcr.io/manit6752025/axiom-ai:latest
+docker pull ghcr.io/irven-systems/kriya-ai:latest
+docker run --rm -p 127.0.0.1:8765:8765 ghcr.io/irven-systems/kriya-ai:latest
 ```
 
 Open [http://127.0.0.1:8765/ui/](http://127.0.0.1:8765/ui/) for the Control Center, or check [http://127.0.0.1:8765/health](http://127.0.0.1:8765/health). Compose configuration is provided in `compose.yaml`.
@@ -26,16 +26,16 @@ Open [http://127.0.0.1:8765/ui/](http://127.0.0.1:8765/ui/) for the Control Cent
 
 ```bash
 # Development build
-docker pull ghcr.io/manit6752025/axiom-ai:latest-development
+docker pull ghcr.io/irven-systems/kriya-ai:latest-development
 
 # Native local inference
-docker pull ghcr.io/manit6752025/axiom-ai-inference:latest-development
+docker pull ghcr.io/irven-systems/kriya-ai-inference:latest-development
 
 # Training dependencies
-docker pull ghcr.io/manit6752025/axiom-ai-training:latest-development
+docker pull ghcr.io/irven-systems/kriya-ai-training:latest-development
 
 # Full inference + fine-tuning dependencies
-docker pull ghcr.io/manit6752025/axiom-ai-full:latest-development
+docker pull ghcr.io/irven-systems/kriya-ai-full:latest-development
 ```
 
 For a tagged release, replace the tag with the exact release tag, such as `v0.3.0-beta.6`. Model weights are not bundled in any image. GPU device access and drivers remain host/runtime-specific; this does not guarantee CUDA or ROCm support in every container environment.

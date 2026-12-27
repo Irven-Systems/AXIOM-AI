@@ -5,13 +5,13 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from axiom.core.workspaces import WorkspaceCatalogError, WorkspaceRegistry
+from kriya.core.workspaces import WorkspaceCatalogError, WorkspaceRegistry
 
 
 def test_workspace_registry_preserves_default_and_isolates_new_roots(tmp_path: Path):
     default = tmp_path / "project"
     default.mkdir()
-    legacy = default / ".axiom"
+    legacy = default / ".kriya"
     legacy.mkdir()
     (legacy / "models.json").write_text("[]\n", encoding="utf-8")
 
@@ -65,7 +65,7 @@ def test_workspace_registry_rejects_staging_directories_outside_managed_root(tmp
         workspaces_root=tmp_path / "managed",
         default_root=default,
     )
-    outside = tmp_path / ".axiom-restore-outside"
+    outside = tmp_path / ".kriya-restore-outside"
     outside.mkdir()
     with pytest.raises(WorkspaceCatalogError, match="direct child"):
         manager.create_from_staging_directory("Invalid restore", outside)
@@ -100,11 +100,11 @@ def test_workspace_catalog_rejects_symlinked_managed_root(tmp_path: Path):
 def test_workspace_api_scopes_model_registries_per_request(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     default = tmp_path / "project"
     default.mkdir()
-    monkeypatch.setenv("AXIOM_WORKSPACES_HOME", str(tmp_path / "catalog"))
-    monkeypatch.setenv("AXIOM_WORKSPACES_DIR", str(tmp_path / "managed"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_HOME", str(tmp_path / "catalog"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_DIR", str(tmp_path / "managed"))
     monkeypatch.chdir(default)
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     client = TestClient(create_app())
     initial = client.get("/api/workspaces")
@@ -118,13 +118,13 @@ def test_workspace_api_scopes_model_registries_per_request(tmp_path: Path, monke
     assert added.status_code == 201
     second = client.post(
         "/api/workspace/models",
-        headers={"X-AXIOM-Workspace-ID": second_id},
+        headers={"X-KRIYA-Workspace-ID": second_id},
         json={"name": "Private model", "source": "models/private"},
     )
     assert second.status_code == 201
 
     default_models = client.get("/api/workspace/models")
-    isolated_models = client.get("/api/workspace/models", headers={"X-AXIOM-Workspace-ID": second_id})
+    isolated_models = client.get("/api/workspace/models", headers={"X-KRIYA-Workspace-ID": second_id})
     assert [item["name"] for item in default_models.json()["models"]] == ["Default model"]
     assert [item["name"] for item in isolated_models.json()["models"]] == ["Private model"]
 
@@ -137,14 +137,14 @@ def test_workspace_api_scopes_model_registries_per_request(tmp_path: Path, monke
 def test_workspace_api_rejects_unknown_workspace_header(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     default = tmp_path / "project"
     default.mkdir()
-    monkeypatch.setenv("AXIOM_WORKSPACES_HOME", str(tmp_path / "catalog"))
-    monkeypatch.setenv("AXIOM_WORKSPACES_DIR", str(tmp_path / "managed"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_HOME", str(tmp_path / "catalog"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_DIR", str(tmp_path / "managed"))
     monkeypatch.chdir(default)
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     client = TestClient(create_app())
-    response = client.get("/api/workspace/models", headers={"X-AXIOM-Workspace-ID": "ws-" + "0" * 32})
+    response = client.get("/api/workspace/models", headers={"X-KRIYA-Workspace-ID": "ws-" + "0" * 32})
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "workspace_not_found"
 
@@ -153,11 +153,11 @@ def test_workspace_api_rejects_unknown_workspace_header(tmp_path: Path, monkeypa
 def test_workflow_deployment_publishes_a_separate_non_executable_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     default = tmp_path / "project"
     default.mkdir()
-    monkeypatch.setenv("AXIOM_WORKSPACES_HOME", str(tmp_path / "catalog"))
-    monkeypatch.setenv("AXIOM_WORKSPACES_DIR", str(tmp_path / "managed"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_HOME", str(tmp_path / "catalog"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_DIR", str(tmp_path / "managed"))
     monkeypatch.chdir(default)
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     client = TestClient(create_app())
     source_workspace_id = client.get("/api/workspaces").json()["active_workspace_id"]
@@ -192,7 +192,7 @@ def test_workflow_deployment_publishes_a_separate_non_executable_copy(tmp_path: 
     assert payload["workflow"]["versions"] == []
 
     source_list = client.get("/api/workflows")
-    target_list = client.get("/api/workflows", headers={"X-AXIOM-Workspace-ID": target_workspace_id})
+    target_list = client.get("/api/workflows", headers={"X-KRIYA-Workspace-ID": target_workspace_id})
     assert [item["id"] for item in source_list.json()["workflows"]] == [source_workflow["id"]]
     assert [item["id"] for item in target_list.json()["workflows"]] == [payload["workflow"]["id"]]
 
@@ -200,11 +200,11 @@ def test_workflow_deployment_publishes_a_separate_non_executable_copy(tmp_path: 
 def test_workflow_deployment_rejects_same_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     default = tmp_path / "project"
     default.mkdir()
-    monkeypatch.setenv("AXIOM_WORKSPACES_HOME", str(tmp_path / "catalog"))
-    monkeypatch.setenv("AXIOM_WORKSPACES_DIR", str(tmp_path / "managed"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_HOME", str(tmp_path / "catalog"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_DIR", str(tmp_path / "managed"))
     monkeypatch.chdir(default)
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     client = TestClient(create_app())
     workspace_id = client.get("/api/workspaces").json()["active_workspace_id"]
@@ -221,15 +221,15 @@ def test_workflow_deployment_rejects_same_workspace(tmp_path: Path, monkeypatch:
 
 
 def test_model_studio_storage_isolated_for_managed_workspaces(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    from axiom.core.model_studio import native_model_root, studio_home
-    from axiom.core.workspace_context import reset_workspace_context, set_workspace_context
+    from kriya.core.model_studio import native_model_root, studio_home
+    from kriya.core.workspace_context import reset_workspace_context, set_workspace_context
 
-    monkeypatch.delenv("AXIOM_MODEL_STUDIO_HOME", raising=False)
+    monkeypatch.delenv("KRIYA_MODEL_STUDIO_HOME", raising=False)
     workspace_root = tmp_path / "managed-workspace"
     workspace_root.mkdir()
     token = set_workspace_context(workspace_root, "ws-" + "a" * 32)
     try:
-        assert studio_home() == workspace_root / ".axiom" / "model-studio"
+        assert studio_home() == workspace_root / ".kriya" / "model-studio"
         assert native_model_root() == workspace_root / "models" / "native"
     finally:
         reset_workspace_context(token)

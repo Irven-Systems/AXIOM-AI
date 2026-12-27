@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from axiom.core import inference
+from kriya.core import inference
 
 
 def test_benchmark_runs_warmups_then_measured_concurrent_waves_without_returning_text(monkeypatch) -> None:

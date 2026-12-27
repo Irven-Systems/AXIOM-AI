@@ -1,4 +1,4 @@
-# AXIOM Pull Request
+# KRIYA Pull Request
 
 ## Summary
 
@@ -77,4 +77,4 @@ Add screenshots, logs, benchmarks, design notes or other useful context.
 
 ---
 
-**AXIOM — Build AI. Own AI.**
+**KRIYA — Build AI. Own AI.**

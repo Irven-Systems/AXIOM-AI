@@ -1,7 +1,7 @@
 # Workspace diagnostics and support bundles
 
-AXIOM's Diagnostics page and CLI use the same read-only workspace checks. The
-checks cover workspace discovery, `axiom.yaml` parsing, unsafe symlink entries,
+KRIYA's Diagnostics page and CLI use the same read-only workspace checks. The
+checks cover workspace discovery, `kriya.yaml` parsing, unsafe symlink entries,
 filesystem read/write access, free disk space, Python compatibility, and the
 required Python package imports and installed distribution versions. Dependency
 minimums are checked against the runtime requirements in `pyproject.toml`.
@@ -12,19 +12,19 @@ GUI, scripts, and tests can interpret them without parsing human-oriented text.
 ## Commands
 
 ```bash
-axiom doctor
-axiom doctor --json
-axiom doctor --strict --json
-axiom status --json
-axiom roadmap audit
-axiom roadmap audit --json
-axiom support-bundle --output ./axiom-support-bundle.zip
-axiom support-bundle --output ./axiom-support-bundle.zip --force --json
+kriya doctor
+kriya doctor --json
+kriya doctor --strict --json
+kriya status --json
+kriya roadmap audit
+kriya roadmap audit --json
+kriya support-bundle --output ./kriya-support-bundle.zip
+kriya support-bundle --output ./kriya-support-bundle.zip --force --json
 ```
 
-`AXIOM_WORKSPACE=/path/to/project` selects a workspace. `--workspace` explicitly
+`KRIYA_WORKSPACE=/path/to/project` selects a workspace. `--workspace` explicitly
 overrides it for `doctor` and `support-bundle`. Discovery otherwise selects the
-nearest parent containing a regular `axiom.yaml`, then the current directory.
+nearest parent containing a regular `kriya.yaml`, then the current directory.
 Caller-provided workspace symlinks are rejected.
 
 The doctor checks the active Python interpreter rather than another Python
@@ -35,9 +35,9 @@ reported separately in the JSON `workspace.summary` fields
 `missing_dependencies` and `outdated_dependencies`. Dependency versions are
 also recorded in the support bundle's environment manifest.
 
-On POSIX systems, `axiom.yaml` must not be group- or other-writable. This is a
+On POSIX systems, `kriya.yaml` must not be group- or other-writable. This is a
 tamper-resistance check: diagnostics do not read, print, or export configuration
-values. Use `axiom doctor --strict --json` in CI when workspace warnings should
+values. Use `kriya doctor --strict --json` in CI when workspace warnings should
 also produce a non-zero exit status; ordinary `--json` keeps warnings
 informational for projects that have not created every optional directory.
 Both JSON modes include the top-level `status`, `strict`, and effective
@@ -48,7 +48,7 @@ always produce a non-zero code; warnings do so only in strict mode.
 
 ## Roadmap audit
 
-`axiom roadmap audit` and the Control Center Roadmap page read the scoped
+`kriya roadmap audit` and the Control Center Roadmap page read the scoped
 roadmap from `docs/ROADMAP.md` (with support for a legacy root-level
 `ROADMAP.md`). The declared deliverable count is authoritative: the audit
 validates every ID from R001 through the declared final ID, including uniqueness
@@ -86,7 +86,7 @@ or bundle generation step writes into the workspace.
 ## Scope and status
 
 This feature pack adds a diagnostics API and GUI section, a live roadmap view,
-and CLI diagnostics/audit/support commands using AXIOM's current Control Center
+and CLI diagnostics/audit/support commands using KRIYA's current Control Center
 components and CSS. It does not execute repairs automatically or alter CSS.
 A successful local unit test run does not replace the full repository test
 suite, browser E2E tests, or platform package checks. Roadmap status should only
@@ -101,19 +101,19 @@ The Module Explorer only routes into pages that exist in the current GUI. CLI-on
 
 ## Security posture audit
 
-The Diagnostics page, `GET /api/security/audit`, and `axiom security audit`
+The Diagnostics page, `GET /api/security/audit`, and `kriya security audit`
 share the same read-only security findings. The checks cover project-config
-permissions and symlink paths, `.axiom/tool_permissions.json` permissions,
+permissions and symlink paths, `.kriya/tool_permissions.json` permissions,
 active MCP tool grants, API read/write token configuration, the optional
 OpenAI-compatible bearer token, and exact CORS origin safety.
 
 Use:
 
 ```bash
-axiom security audit
-axiom security audit --json
-axiom security audit --strict --json
-axiom security audit --daemon-host 0.0.0.0 --allow-network --json
+kriya security audit
+kriya security audit --json
+kriya security audit --strict --json
+kriya security audit --daemon-host 0.0.0.0 --allow-network --json
 ```
 
 The default daemon profile is loopback-only. The final example evaluates a
@@ -123,7 +123,7 @@ change a listener. Credential values are never returned. The API reports
 whether scopes are configured, not the tokens themselves.
 
 This audit does not scan operating-system listening sockets, inspect host
-firewall rules, or infer the bind address of servers started outside AXIOM's
+firewall rules, or infer the bind address of servers started outside KRIYA's
 built-in launchers. CORS is not authentication; keep remote origins restricted
 to trusted HTTPS applications and configure API token scopes before exposing
 the FastAPI API beyond loopback.
@@ -131,7 +131,7 @@ the FastAPI API beyond loopback.
 
 ## Dependency and release-artifact checks
 
-`axiom doctor` checks that the required runtime packages are importable and
+`kriya doctor` checks that the required runtime packages are importable and
 that installed versions meet the minimum versions declared by
 `pyproject.toml`. JSON diagnostics distinguish missing distributions from
 outdated versions. This is a compatibility and local-install check, not a
@@ -150,9 +150,9 @@ Inspect a locally built wheel or source archive without extracting or running
 it:
 
 ```bash
-axiom security artifact inspect ./dist/axiom_all-0.3.0-py3-none-any.whl
-axiom security artifact inspect ./dist/axiom_all-0.3.0-py3-none-any.whl --json
-axiom security artifact inspect ./dist/axiom-all-0.3.0.tar.gz --strict --json
+kriya security artifact inspect ./dist/kriya_all-0.3.0-py3-none-any.whl
+kriya security artifact inspect ./dist/kriya_all-0.3.0-py3-none-any.whl --json
+kriya security artifact inspect ./dist/kriya-all-0.3.0.tar.gz --strict --json
 ```
 
 For wheels, the inspector checks required Core Metadata/WHEEL files, filename

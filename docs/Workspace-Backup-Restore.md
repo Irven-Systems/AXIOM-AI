@@ -1,8 +1,8 @@
 # Full workspace backup and restore
 
-AXIOM's full workspace backup is different from the privacy-preserving support
+KRIYA's full workspace backup is different from the privacy-preserving support
 bundle and the metadata-only transfer archive. It captures regular project
-files from the selected workspace, including configuration, the `.axiom`
+files from the selected workspace, including configuration, the `.kriya`
 metadata directory, datasets, local models, checkpoints, and generated
 artifacts.
 
@@ -17,7 +17,7 @@ to another service.
 Create a new archive outside the workspace:
 
 ```bash
-axiom workspace backup create \
+kriya workspace backup create \
   --workspace ./my-project \
   --output ./my-project-backup.zip \
   --json
@@ -26,7 +26,7 @@ axiom workspace backup create \
 Restore into a new workspace:
 
 ```bash
-axiom workspace backup restore ./my-project-backup.zip \
+kriya workspace backup restore ./my-project-backup.zip \
   --name "Restored project" \
   --json
 ```
@@ -48,7 +48,7 @@ successful restore; the current workspace remains active.
 - `GET /api/workspaces/{workspace_id}/backup` streams a ZIP64 archive for a
   registered workspace. The response is `application/zip`, has
   `Cache-Control: no-store`, and includes the backup manifest SHA-256 in
-  `X-Axiom-Backup-Manifest-SHA256`.
+  `X-Kriya-Backup-Manifest-SHA256`.
 - `POST /api/workspaces/backup/restore?name=...` accepts an
   `application/zip` body and restores into a new managed workspace.
 

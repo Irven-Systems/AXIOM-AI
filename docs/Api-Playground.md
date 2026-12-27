@@ -5,7 +5,7 @@ The Control Center's API Playground is a browser UI for examining a curated list
 ## Safety contract
 
 - The client uses a compile-time allowlist; arbitrary URLs, methods, and request bodies cannot be supplied by the page.
-- Requests use AXIOM's shared API client, which adds a correlation ID and aborts after 15 seconds.
+- Requests use KRIYA's shared API client, which adds a correlation ID and aborts after 15 seconds.
 - Inventory endpoints are requested with a small fixed page size.
 - Rendered response text is capped at 100,000 characters. Prefer the bounded/paginated endpoints for large inventories.
 - No new data is persisted by the Playground. Responses remain in the current component state and may contain local workspace metadata; review them before copying or sharing.

@@ -43,7 +43,7 @@ def tiny_local_transformer_checkpoints(tmp_path, monkeypatch):
     model_root.mkdir()
     vocab = [
         "[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]",
-        "axiom", "local", "runtime", "embedding", "retrieval",
+        "kriya", "local", "runtime", "embedding", "retrieval",
         "query", "document", "ranking", "support", "backup",
         "plugin", "model", "text", "semantic", "safe",
     ]

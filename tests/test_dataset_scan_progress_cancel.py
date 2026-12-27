@@ -6,11 +6,11 @@ import threading
 
 import pytest
 
-from axiom.datasets.cleaner import clean_jsonl
-from axiom.datasets.cleaning_preview import preview_jsonl_cleaning
-from axiom.datasets.manifest import create_dataset_manifest
-from axiom.datasets.profiler import profile_jsonl
-from axiom.datasets.progress import DatasetScanCancelled
+from kriya.datasets.cleaner import clean_jsonl
+from kriya.datasets.cleaning_preview import preview_jsonl_cleaning
+from kriya.datasets.manifest import create_dataset_manifest
+from kriya.datasets.profiler import profile_jsonl
+from kriya.datasets.progress import DatasetScanCancelled
 
 
 def _dataset_bytes(rows: int = 600) -> bytes:

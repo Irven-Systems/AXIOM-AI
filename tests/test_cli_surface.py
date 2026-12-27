@@ -3,7 +3,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-import axiom.cli.main as cli_main
+import kriya.cli.main as cli_main
 
 app = cli_main.app
 
@@ -31,9 +31,9 @@ def test_help_surfaces_first_run_commands_and_guide_if_available(
     guide_result = runner.invoke(app, ["guide"])
 
     assert guide_result.exit_code == 0, guide_result.stdout
-    assert "AXIOM" in guide_result.stdout
+    assert "KRIYA" in guide_result.stdout
     assert "local" in guide_result.stdout.lower()
-    assert "axiom init" in guide_result.stdout or "axiom project" in guide_result.stdout
+    assert "kriya init" in guide_result.stdout or "kriya project" in guide_result.stdout
     assert "http://" not in guide_result.stdout.lower()
     assert "https://" not in guide_result.stdout.lower()
 
@@ -54,11 +54,11 @@ def test_shell_completion_can_be_viewed_for_supported_shells_without_installing(
 
     markers = {
         # Click renamed its Bash completion variable between releases.
-        "bash": ("_AXIOM_COMPLETE=complete_bash", "_AXIOM_COMPLETE=bash_complete"),
-        "zsh": ("#compdef axiom",),
+        "bash": ("_KRIYA_COMPLETE=complete_bash", "_KRIYA_COMPLETE=bash_complete"),
+        "zsh": ("#compdef kriya",),
         # Click versions generate Fish shell functions and completion variables
         # with different names; either stable marker confirms a real script.
-        "fish": ("function _axiom_completion", "_AXIOM_COMPLETE=fish_complete", "_AXIOM_COMPLETE=complete_fish", "__fish_complete_path"),
+        "fish": ("function _kriya_completion", "_KRIYA_COMPLETE=fish_complete", "_KRIYA_COMPLETE=complete_fish", "__fish_complete_path"),
         "powershell": ("Register-ArgumentCompleter",),
     }
     for shell, accepted_markers in markers.items():
@@ -88,7 +88,7 @@ def test_init_creates_a_project_that_project_commands_can_use(
     assert init_result.exit_code == 0, init_result.stdout
     project_root = tmp_path / "first-project"
     assert project_root.is_dir()
-    assert (project_root / "axiom.yaml").is_file()
+    assert (project_root / "kriya.yaml").is_file()
     assert (project_root / "README.md").is_file()
     for directory in (
         "data/raw",
@@ -115,7 +115,7 @@ def test_init_creates_a_project_that_project_commands_can_use(
     assert summary == {
         "schema_version": 1,
         "path": str(project_root),
-        "config": {"path": "axiom.yaml", "exists": True},
+        "config": {"path": "kriya.yaml", "exists": True},
         "readme": {"path": "README.md", "exists": True},
     }
     assert validate_result.exit_code == 0, validate_result.stdout
@@ -123,27 +123,27 @@ def test_init_creates_a_project_that_project_commands_can_use(
 
 
 def test_gui_port_uses_environment_default_and_explicit_flag_precedence(monkeypatch):
-    monkeypatch.setenv("AXIOM_GUI_PORT", "40123")
+    monkeypatch.setenv("KRIYA_GUI_PORT", "40123")
     assert cli_main._resolve_gui_port(None) == 40123
     assert cli_main._resolve_gui_port(40234) == 40234
 
 
 def test_gui_port_rejects_invalid_environment_configuration(monkeypatch):
-    monkeypatch.setenv("AXIOM_GUI_PORT", "not-a-port")
+    monkeypatch.setenv("KRIYA_GUI_PORT", "not-a-port")
     try:
         cli_main._resolve_gui_port(None)
     except ValueError as exc:
-        assert "AXIOM_GUI_PORT" in str(exc)
+        assert "KRIYA_GUI_PORT" in str(exc)
     else:
-        raise AssertionError("Invalid AXIOM_GUI_PORT must be rejected")
+        raise AssertionError("Invalid KRIYA_GUI_PORT must be rejected")
 
-    monkeypatch.setenv("AXIOM_GUI_PORT", "65536")
+    monkeypatch.setenv("KRIYA_GUI_PORT", "65536")
     try:
         cli_main._resolve_gui_port(None)
     except ValueError as exc:
         assert "0 to 65535" in str(exc)
     else:
-        raise AssertionError("Out-of-range AXIOM_GUI_PORT must be rejected")
+        raise AssertionError("Out-of-range KRIYA_GUI_PORT must be rejected")
 
 
 def test_unified_llm_cli_exposes_min_p_for_local_generation():
@@ -161,7 +161,7 @@ def test_engine_fabric_cli_advertises_native_backend_and_sampler_contract():
     benchmark = engine.commands["route-benchmark"]
 
     backend_parameter = next(parameter for parameter in route_chat.params if "--backend" in getattr(parameter, "opts", ()))
-    assert "axiom-native" in (backend_parameter.help or "")
+    assert "kriya-native" in (backend_parameter.help or "")
     for command in (route_chat, engine.commands["auto-chat"], benchmark):
         flags = {
             option
@@ -171,7 +171,7 @@ def test_engine_fabric_cli_advertises_native_backend_and_sampler_contract():
         for option in ("--top-p", "--top-k", "--min-p", "--repeat-penalty", "--seed", "--stop-sequence"):
             assert option in flags
     benchmark_backend = next(parameter for parameter in benchmark.params if "--backend" in getattr(parameter, "opts", ()))
-    assert "axiom-native" in (benchmark_backend.help or "")
+    assert "kriya-native" in (benchmark_backend.help or "")
 
 
 def test_global_cli_output_options_are_exposed_before_subcommands():
@@ -191,7 +191,7 @@ def test_quiet_mode_suppresses_normal_command_output():
 def test_verbose_mode_keeps_normal_command_output():
     result = runner.invoke(app, ["--verbose", "version"])
     assert result.exit_code == 0, result.output
-    assert "AXIOM" in result.output
+    assert "KRIYA" in result.output
 
 
 def test_json_errors_emit_stable_machine_readable_envelope():
@@ -203,7 +203,7 @@ def test_json_errors_emit_stable_machine_readable_envelope():
     assert payload == {
         "schema_version": 1,
         "error": {
-            "code": "AXIOM_CLI_ERROR",
+            "code": "KRIYA_CLI_ERROR",
             "message": "Unsupported shell. Choose bash, zsh, fish, or powershell.",
             "exit_code": 1,
         },
@@ -226,14 +226,14 @@ def test_json_error_option_can_be_combined_with_quiet_mode():
     result = runner.invoke(app, ["--quiet", "--json-errors", "completion", "tcsh"])
     assert result.exit_code == 1
     payload = json.loads(result.output)
-    assert payload["error"]["code"] == "AXIOM_CLI_ERROR"
+    assert payload["error"]["code"] == "KRIYA_CLI_ERROR"
 
 
 
 def _write_frontend_fixture(root: Path, installed_typescript: str) -> None:
     (root / "scripts").mkdir(parents=True)
     (root / "scripts" / "copy_webui.mjs").write_text("// fixture\\n", encoding="utf-8")
-    (root / "package.json").write_text('{"name":"axiom-ui"}', encoding="utf-8")
+    (root / "package.json").write_text('{"name":"kriya-ui"}', encoding="utf-8")
     lock = {
         "lockfileVersion": 3,
         "packages": {
@@ -343,11 +343,11 @@ def test_gui_refresh_skips_reinstall_when_dependencies_match_the_lockfile(
     ]
 
 
-def test_gui_help_uses_the_public_axiom_executable_name():
-    result = runner.invoke(app, ["gui", "--help"], prog_name="axiom")
+def test_gui_help_uses_the_public_kriya_executable_name():
+    result = runner.invoke(app, ["gui", "--help"], prog_name="kriya")
     assert result.exit_code == 0, result.output
-    assert "Usage: axiom gui" in result.output
-    assert "python -m axiom.cli.main" not in result.output
+    assert "Usage: kriya gui" in result.output
+    assert "python -m kriya.cli.main" not in result.output
 
 
 def test_console_entrypoint_pins_the_public_program_name(monkeypatch):
@@ -358,4 +358,4 @@ def test_console_entrypoint_pins_the_public_program_name(monkeypatch):
 
     monkeypatch.setattr(cli_main, "app", fake_app)
     cli_main.main()
-    assert received == {"prog_name": "axiom"}
+    assert received == {"prog_name": "kriya"}

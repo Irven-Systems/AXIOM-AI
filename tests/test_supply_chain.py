@@ -12,10 +12,10 @@ from types import SimpleNamespace
 import pytest
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
-from axiom.core import supply_chain
-from axiom.core.supply_chain import (
+from kriya.core import supply_chain
+from kriya.core.supply_chain import (
     SupplyChainError,
     audit_dependency_vulnerabilities,
     generate_spdx_sbom,
@@ -35,7 +35,7 @@ def test_spdx_sbom_contains_package_urls_versions_and_installed_dependency_relat
     generated = datetime(2026, 11, 21, 0, 0, tzinfo=UTC)
     report = generate_spdx_sbom(
         distributions=[
-            distribution("AXIOM_Core", "1.2.3", ["FastAPI>=0.100", "missing-extra>=1"]),
+            distribution("KRIYA_Core", "1.2.3", ["FastAPI>=0.100", "missing-extra>=1"]),
             distribution("fastapi", "0.115.0", ["starlette>=0.40"]),
             distribution("starlette", "0.41.0"),
         ],
@@ -48,12 +48,12 @@ def test_spdx_sbom_contains_package_urls_versions_and_installed_dependency_relat
     annotation = report["annotations"][0]["comment"]
     assert "content_sha256=" in annotation
     packages = {item["name"]: item for item in report["packages"]}
-    assert packages["AXIOM_Core"]["externalRefs"][0]["referenceLocator"] == "pkg:pypi/axiom-core@1.2.3"
+    assert packages["KRIYA_Core"]["externalRefs"][0]["referenceLocator"] == "pkg:pypi/kriya-core@1.2.3"
     assert packages["fastapi"]["versionInfo"] == "0.115.0"
     assert all(item["filesAnalyzed"] is False for item in packages.values())
     assert all(item["licenseDeclared"] == "NOASSERTION" for item in packages.values())
     links = {(item["spdxElementId"], item["relatedSpdxElement"], item["relationshipType"]) for item in report["relationships"]}
-    assert (packages["AXIOM_Core"]["SPDXID"], packages["fastapi"]["SPDXID"], "DEPENDS_ON") in links
+    assert (packages["KRIYA_Core"]["SPDXID"], packages["fastapi"]["SPDXID"], "DEPENDS_ON") in links
     assert (packages["fastapi"]["SPDXID"], packages["starlette"]["SPDXID"], "DEPENDS_ON") in links
     assert not any("missing-extra" in str(item) for item in report["relationships"])
     assert "network_access_performed=false" in annotation
@@ -67,7 +67,7 @@ def test_spdx_sbom_validates_against_the_official_23_json_schema():
     schema = json.loads((root / "docs/schemas/spdx-2.3.1.schema.json").read_text(encoding="utf-8"))
     report = generate_spdx_sbom(
         distributions=[
-            distribution("axiom-core", "1.2.3", ["fastapi>=0.100"]),
+            distribution("kriya-core", "1.2.3", ["fastapi>=0.100"]),
             distribution("fastapi", "0.115.0"),
         ],
         generated_at=datetime(2026, 11, 22, 0, 0, tzinfo=UTC),
@@ -75,7 +75,7 @@ def test_spdx_sbom_validates_against_the_official_23_json_schema():
     validator = jsonschema.Draft201909Validator(schema)
     errors = sorted(validator.iter_errors(report), key=lambda item: tuple(str(part) for part in item.absolute_path))
     assert not errors, [error.message for error in errors]
-    assert "axiom" not in report
+    assert "kriya" not in report
 
 
 def test_spdx_sbom_is_stable_for_the_same_packages_and_timestamp():
@@ -184,14 +184,14 @@ def test_security_api_exports_spdx_and_requires_strict_network_authorization(mon
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from axiom.api.security import router as security_router
+    from kriya.api.security import router as security_router
 
     sbom = {
         "spdxVersion": "SPDX-2.3",
         "SPDXID": "SPDXRef-DOCUMENT",
     }
-    monkeypatch.setattr("axiom.api.security.generate_spdx_sbom", lambda: sbom)
-    from axiom.core.supply_chain import audit_dependency_vulnerabilities as run_audit
+    monkeypatch.setattr("kriya.api.security.generate_spdx_sbom", lambda: sbom)
+    from kriya.core.supply_chain import audit_dependency_vulnerabilities as run_audit
 
     calls = []
 
@@ -210,7 +210,7 @@ def test_security_api_exports_spdx_and_requires_strict_network_authorization(mon
             "message": "No scanner available; no conclusion.",
         }
 
-    monkeypatch.setattr("axiom.api.security.audit_dependency_vulnerabilities", fake_audit)
+    monkeypatch.setattr("kriya.api.security.audit_dependency_vulnerabilities", fake_audit)
     application = FastAPI()
     application.include_router(security_router)
     client = TestClient(application)
@@ -281,14 +281,14 @@ def test_pip_audit_parser_sanitizes_findings_and_deduplicates_records():
     assert result["network_accessed"] is True
 
 
-def test_axiom_root_distribution_is_excluded_but_other_null_versions_remain():
+def test_kriya_root_distribution_is_excluded_but_other_null_versions_remain():
     payload = {
         "dependencies": [
-            {"name": "axiom-all", "version": None, "vulns": []},
+            {"name": "kriya-all", "version": None, "vulns": []},
             {"name": "click", "version": None, "vulns": []},
         ]
     }
-    filtered, excluded = supply_chain._exclude_local_axiom_distribution(payload)
+    filtered, excluded = supply_chain._exclude_local_kriya_distribution(payload)
     assert excluded == 1
     assert filtered["dependencies"] == [{"name": "click", "version": None, "vulns": []}]
 
@@ -323,7 +323,7 @@ def test_vulnerability_scan_invokes_scanner_only_after_authorization_and_drops_s
     monkeypatch.setattr(supply_chain.importlib.util, "find_spec", lambda _name: object())
     monkeypatch.setattr(supply_chain.importlib.metadata, "version", lambda _name: "2.9.0")
     monkeypatch.setenv("PIP_INDEX_URL", "https://private.example/token")
-    monkeypatch.setenv("AXIOM_API_TOKEN", "must-not-leak")
+    monkeypatch.setenv("KRIYA_API_TOKEN", "must-not-leak")
     calls = []
 
     class FakeProcess:
@@ -355,7 +355,7 @@ def test_vulnerability_scan_invokes_scanner_only_after_authorization_and_drops_s
     assert kwargs["stderr"] is subprocess.PIPE
     assert kwargs["cwd"] == supply_chain.sys.prefix
     assert "PIP_INDEX_URL" not in kwargs["env"]
-    assert "AXIOM_API_TOKEN" not in kwargs["env"]
+    assert "KRIYA_API_TOKEN" not in kwargs["env"]
     assert kwargs["env"]["PIP_CONFIG_FILE"] == os.devnull
 
 
@@ -449,7 +449,7 @@ def test_security_cli_exports_spdx_sbom_to_a_create_only_file(tmp_path: Path, mo
     report = {
         "spdxVersion": "SPDX-2.3",
     }
-    monkeypatch.setattr("axiom.cli.extended.generate_spdx_sbom", lambda: report)
+    monkeypatch.setattr("kriya.cli.extended.generate_spdx_sbom", lambda: report)
     output = tmp_path / "sbom.spdx.json"
     result = CliRunner().invoke(app, ["security", "sbom", "--output", str(output)])
     assert result.exit_code == 0, result.output
@@ -480,7 +480,7 @@ def test_security_cli_passes_explicit_authorization_and_exports_audit_json(tmp_p
     def fake_audit(*, allow_network: bool, timeout_seconds: int):
         calls.append((allow_network, timeout_seconds))
         return report
-    monkeypatch.setattr("axiom.cli.extended.audit_dependency_vulnerabilities", fake_audit)
+    monkeypatch.setattr("kriya.cli.extended.audit_dependency_vulnerabilities", fake_audit)
     output = tmp_path / "dependency-audit.json"
     result = CliRunner().invoke(app, [
         "security", "vulnerabilities", "--allow-network", "--timeout", "45", "--output", str(output),

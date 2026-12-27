@@ -77,7 +77,7 @@ test("Runtime request traces show safe metadata, export JSON, and clear the in-m
       await route.fulfill({ json: { cleared: 2, remaining: 0, disk_persistence: false } });
     } else if (url.pathname === "/api/engine/status") {
       await route.fulfill({ json: {
-        engine: "axiom-local-engine", ready: false, packages: {}, versions: {}, loaded: false,
+        engine: "kriya-local-engine", ready: false, packages: {}, versions: {}, loaded: false,
         architecture: null, model_loading: "local_files_only", remote_code: false,
         setup_note: "Optional local dependencies are not installed.", scope_note: "Test stub.",
         checked_at: "2026-10-22T00:00:00Z",
@@ -113,7 +113,7 @@ test("Runtime request traces show safe metadata, export JSON, and clear the in-m
   const downloadPromise = page.waitForEvent("download");
   await tracesPanel.getByRole("button", { name: "Export JSON" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("axiom-runtime-traces.json");
+  expect(download.suggestedFilename()).toBe("kriya-runtime-traces.json");
   const downloadPath = await download.path();
   expect(downloadPath).not.toBeNull();
   const exportedJson = await readFile(downloadPath as string, "utf8");

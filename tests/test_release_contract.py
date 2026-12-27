@@ -1,4 +1,4 @@
-"""Static contract checks for reproducible AXIOM release and brand wiring."""
+"""Static contract checks for reproducible KRIYA release and brand wiring."""
 
 from __future__ import annotations
 
@@ -28,9 +28,9 @@ class _AssetParser(HTMLParser):
 
 
 def _runtime_version() -> str:
-    source = (ROOT / "axiom/version.py").read_text(encoding="utf-8")
+    source = (ROOT / "kriya/version.py").read_text(encoding="utf-8")
     match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', source, re.MULTILINE)
-    assert match, "axiom/version.py must define __version__"
+    assert match, "kriya/version.py must define __version__"
     return match.group(1)
 
 
@@ -79,7 +79,7 @@ def test_beta_installers_select_prereleases_and_reject_channel_conflicts():
 def test_installers_record_the_release_stream_and_keep_replacement_rollback():
     bash = (ROOT / "installers/install.sh").read_text(encoding="utf-8")
     powershell = (ROOT / "installers/install.ps1").read_text(encoding="utf-8")
-    assert 'AXIOM_RELEASE_CHANNEL="${AXIOM_RELEASE_CHANNEL:-}"' in bash
+    assert 'KRIYA_RELEASE_CHANNEL="${KRIYA_RELEASE_CHANNEL:-}"' in bash
     assert 'RELEASE_CHANNEL="${REQUESTED_CHANNEL:-beta}"' in bash
     assert 'endpoint="https://api.github.com/repos/$REPO/releases/latest"' in bash
     assert 'write_install_marker "linux_onedir" "$tag" "$tag"' in bash
@@ -98,19 +98,19 @@ def test_linux_installer_verifies_the_published_bundle_before_user_path_update()
 
     assert installer_path.stat().st_mode & stat.S_IXUSR
     assert 'set -euo pipefail' in installer
-    assert 'REPO="manit6752025/AXIOM-AI"' in installer
-    assert 'asset="AXIOM-${tag}-linux-x64.tar.gz"' in installer
+    assert 'REPO="manit6752025/KRIYA-AI"' in installer
+    assert 'asset="KRIYA-${tag}-linux-x64.tar.gz"' in installer
     assert 'download_file "$download_base/SHA256SUMS"' in installer
     assert 'verify_checksum "$DOWNLOAD_DIR/$asset" "$asset"' in installer
     assert 'validate_archive "$DOWNLOAD_DIR/$asset"' in installer
     assert 'actual="$(sha256_file "$file")"' in installer
     assert '[[ "$actual" == "$expected" ]]' in installer
-    assert '[[ -f "$extracted_dir/AXIOM/AXIOM" && -x "$extracted_dir/AXIOM/AXIOM" ]]' in installer
+    assert '[[ -f "$extracted_dir/KRIYA/KRIYA" && -x "$extracted_dir/KRIYA/KRIYA" ]]' in installer
     assert 'release_dir="$INSTALL_DIR/releases/$tag"' in installer
-    assert 'link_path "$INSTALL_DIR/current/AXIOM" "$BIN_DIR/axiom"' in installer
-    assert 'AXIOM_RELEASE_TAG' in installer
-    assert 'AXIOM_INSTALL_DIR' in installer
-    assert 'AXIOM_BIN_DIR' in installer
+    assert 'link_path "$INSTALL_DIR/current/KRIYA" "$BIN_DIR/kriya"' in installer
+    assert 'KRIYA_RELEASE_TAG' in installer
+    assert 'KRIYA_INSTALL_DIR' in installer
+    assert 'KRIYA_BIN_DIR' in installer
 
 
 def test_release_workflow_publishes_and_checksums_every_linux_install_asset():
@@ -118,21 +118,21 @@ def test_release_workflow_publishes_and_checksums_every_linux_install_asset():
         encoding="utf-8"
     )
     linux_assets = (
-        "AXIOM-${TAG}-linux-x64.deb",
-        "AXIOM-${TAG}-linux-x64.AppImage",
-        "AXIOM-${TAG}-linux-x64.sh",
-        "AXIOM-${TAG}-linux-x64.elf",
-        "AXIOM-${TAG}-linux-x64.tar.gz",
+        "KRIYA-${TAG}-linux-x64.deb",
+        "KRIYA-${TAG}-linux-x64.AppImage",
+        "KRIYA-${TAG}-linux-x64.sh",
+        "KRIYA-${TAG}-linux-x64.elf",
+        "KRIYA-${TAG}-linux-x64.tar.gz",
     )
 
     for asset in linux_assets:
         assert f'"release/{asset}"' in workflow
 
-    assert 'tar -tzf "out/AXIOM-${TAG}-linux-x64.tar.gz" >"$bundle_manifest"' in workflow
-    assert 'grep -q \'^AXIOM/AXIOM$\' "$bundle_manifest"' in workflow
+    assert 'tar -tzf "out/KRIYA-${TAG}-linux-x64.tar.gz" >"$bundle_manifest"' in workflow
+    assert 'grep -q \'^KRIYA/KRIYA$\' "$bundle_manifest"' in workflow
     assert "files: release/*" in workflow
     assert 'sha256sum "${release_binaries[@]#./}" > SHA256SUMS' in workflow
-    assert "No AXIOM release binaries found for checksumming." in workflow
+    assert "No KRIYA release binaries found for checksumming." in workflow
 
 
 def test_pypi_workflow_publishes_validated_distributions_on_version_tags():
@@ -143,7 +143,7 @@ def test_pypi_workflow_publishes_validated_distributions_on_version_tags():
         (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     )
 
-    assert metadata["project"]["name"] == "axiom-all"
+    assert metadata["project"]["name"] == "kriya-all"
     assert 'tags:\n      - "v*"' in workflow
     assert "bash scripts/build_webui.sh" in workflow
     assert "python -m build --sdist --wheel --outdir python-dist" in workflow
@@ -151,8 +151,8 @@ def test_pypi_workflow_publishes_validated_distributions_on_version_tags():
     assert "Expected exactly one wheel and one source archive" in workflow
     assert "Verify downloaded artifacts contain only distributions" in workflow
     assert "python -m twine check dist/*" not in workflow
-    assert "axiom/webui/index.html" in workflow
-    assert "axiom version" in workflow
+    assert "kriya/webui/index.html" in workflow
+    assert "kriya version" in workflow
     assert "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086" in workflow
     assert "environment:\n      name: pypi" in workflow
     assert "secrets.PYPI_API_TOKEN" in workflow
@@ -170,7 +170,7 @@ def test_website_uses_the_saturn_mark_for_favicon_and_brand_logo():
     ]
     assert len(favicon_links) == 1
     favicon = favicon_links[0]
-    assert favicon["href"] == "./assets/axiom-mark.svg"
+    assert favicon["href"] == "./assets/kriya-mark.svg"
     assert favicon["type"] == "image/svg+xml"
 
     brand_images = [
@@ -181,9 +181,9 @@ def test_website_uses_the_saturn_mark_for_favicon_and_brand_logo():
     assert len(brand_images) >= 2
     assert {image["src"] for image in brand_images} == {favicon["href"]}
 
-    mark = (ROOT / "website/assets/axiom-mark.svg").read_text(encoding="utf-8")
+    mark = (ROOT / "website/assets/kriya-mark.svg").read_text(encoding="utf-8")
     assert 'viewBox="0 0 128 128"' in mark
-    assert "AXIOM Saturn mark" in mark
+    assert "KRIYA Saturn mark" in mark
     assert "<ellipse" in mark
     assert "<path" in mark
     assert 'fill="#171310"' in mark

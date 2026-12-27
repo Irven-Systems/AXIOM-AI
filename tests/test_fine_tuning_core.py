@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core import fine_tuning
+from kriya.core import fine_tuning
 
 
 def make_inputs(tmp_path, dataset_text=None):
@@ -246,7 +246,7 @@ def test_completed_training_step_is_recorded_before_pending_cancellation(monkeyp
 
 
 def _create_resume_fixture(config, *, completed_steps=2):
-    from axiom.core.fine_tuning_checkpoints import model_tree_fingerprint, save_checkpoint
+    from kriya.core.fine_tuning_checkpoints import model_tree_fingerprint, save_checkpoint
 
     class Model:
         def save_pretrained(self, destination, *, safe_serialization):
@@ -284,7 +284,7 @@ def _create_resume_fixture(config, *, completed_steps=2):
             "learning_rate": config.get("learning_rate", 0.0001),
             "lora_rank": config.get("lora_rank", 4),
             "output_dir": str(output_dir),
-            "seed": fine_tuning.AXIOM_TRAINING_SEED,
+            "seed": fine_tuning.KRIYA_TRAINING_SEED,
             "target_modules": ["q_proj"],
             "device": "cpu",
             "cuda_device_count": 0,

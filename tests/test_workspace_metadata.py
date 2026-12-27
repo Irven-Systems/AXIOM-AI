@@ -7,26 +7,26 @@ import zipfile
 import pytest
 from typer.testing import CliRunner
 
-from axiom.core.agent_profiles import AgentProfileStore
-from axiom.core.experiments import ExperimentStore
-from axiom.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
-from axiom.core.tool_permissions import ToolPermissionStore
-from axiom.core.workflows import WorkflowStore
-from axiom.evaluation.store import EvaluationStore
-from axiom.models.registry import Model, ModelRegistry
-from axiom.core.workspace_metadata import (
+from kriya.core.agent_profiles import AgentProfileStore
+from kriya.core.experiments import ExperimentStore
+from kriya.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
+from kriya.core.tool_permissions import ToolPermissionStore
+from kriya.core.workflows import WorkflowStore
+from kriya.evaluation.store import EvaluationStore
+from kriya.models.registry import Model, ModelRegistry
+from kriya.core.workspace_metadata import (
     ARCHIVE_FORMAT,
     export_workspace_metadata,
     import_workspace_metadata,
 )
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 
 runner = CliRunner()
 
 
 def _populate_workspace(root):
-    metadata = root / ".axiom"
+    metadata = root / ".kriya"
     metadata.mkdir(parents=True, exist_ok=True)
     ModelRegistry(metadata).add(Model(name="Local Qwen", source="models/qwen", format="safetensors"))
     ExperimentStore(metadata).add({
@@ -53,10 +53,10 @@ def _populate_workspace(root):
         url="https://agent.example.test/?token=do-not-export",
         description="Private endpoint",
     ))
-    ToolPermissionStore(metadata).save_profile("trusted", ["axiom_system_info"])
+    ToolPermissionStore(metadata).save_profile("trusted", ["kriya_system_info"])
     ToolPermissionStore(metadata).set_active("trusted")
     (metadata / "prediction_jobs.json").write_text('{"jobs":[{"id":"do-not-export"}]}', encoding="utf-8")
-    (root / "axiom.yaml").write_text("api_key: DO_NOT_EXPORT_CONFIG_SECRET\n", encoding="utf-8")
+    (root / "kriya.yaml").write_text("api_key: DO_NOT_EXPORT_CONFIG_SECRET\n", encoding="utf-8")
     (root / "data").mkdir(exist_ok=True)
     (root / "data" / "train.jsonl").write_text('{"text":"DO_NOT_EXPORT_DATASET"}\n', encoding="utf-8")
 
@@ -103,15 +103,15 @@ def test_workspace_metadata_archive_round_trip_is_allowlisted_and_validated(tmp_
         "evaluations": 1,
         "agent_profiles": 1,
     }
-    assert [item.name for item in ModelRegistry(destination / ".axiom").list()] == ["Local Qwen"]
-    assert ExperimentStore(destination / ".axiom").get("experiment-one")["name"] == "Baseline run"
-    assert WorkflowStore(destination / ".axiom").get("workflow-one")["name"] == "Inspect model"
-    assert EvaluationStore(destination / ".axiom").get("evaluation-one")["id"] == "evaluation-one"
+    assert [item.name for item in ModelRegistry(destination / ".kriya").list()] == ["Local Qwen"]
+    assert ExperimentStore(destination / ".kriya").get("experiment-one")["name"] == "Baseline run"
+    assert WorkflowStore(destination / ".kriya").get("workflow-one")["name"] == "Inspect model"
+    assert EvaluationStore(destination / ".kriya").get("evaluation-one")["id"] == "evaluation-one"
     assert {item["name"] for item in AgentProfileStore(destination).load()["profiles"]} == {"default", "model-review"}
-    assert not (destination / "axiom.yaml").exists()
+    assert not (destination / "kriya.yaml").exists()
     assert not (destination / "data" / "train.jsonl").exists()
-    assert not (destination / ".axiom" / "tool_permissions.json").exists()
-    assert not (destination / ".axiom" / "prediction_jobs.json").exists()
+    assert not (destination / ".kriya" / "tool_permissions.json").exists()
+    assert not (destination / ".kriya" / "prediction_jobs.json").exists()
 
 
 def test_workspace_metadata_import_merges_existing_records_without_overwriting(tmp_path):
@@ -120,8 +120,8 @@ def test_workspace_metadata_import_merges_existing_records_without_overwriting(t
     source.mkdir()
     destination.mkdir()
     _populate_workspace(source)
-    ModelRegistry(destination / ".axiom").add(Model(name="Existing", source="models/existing"))
-    ExperimentStore(destination / ".axiom").add({
+    ModelRegistry(destination / ".kriya").add(Model(name="Existing", source="models/existing"))
+    ExperimentStore(destination / ".kriya").add({
         "id": "existing-experiment",
         "schema_version": 1,
         "name": "Keep me",
@@ -130,9 +130,9 @@ def test_workspace_metadata_import_merges_existing_records_without_overwriting(t
 
     result = import_workspace_metadata(export_workspace_metadata(source), destination)
     assert result["mode"] == "merge"
-    assert {item.name for item in ModelRegistry(destination / ".axiom").list()} == {"Existing", "Local Qwen"}
-    assert ExperimentStore(destination / ".axiom").get("existing-experiment") is not None
-    assert ExperimentStore(destination / ".axiom").get("experiment-one") is not None
+    assert {item.name for item in ModelRegistry(destination / ".kriya").list()} == {"Existing", "Local Qwen"}
+    assert ExperimentStore(destination / ".kriya").get("existing-experiment") is not None
+    assert ExperimentStore(destination / ".kriya").get("experiment-one") is not None
 
 
 def test_workspace_metadata_replace_only_replaces_collections_in_archive(tmp_path):
@@ -142,8 +142,8 @@ def test_workspace_metadata_replace_only_replaces_collections_in_archive(tmp_pat
     destination.mkdir()
     _populate_workspace(source)
     archive = export_workspace_metadata(source, collections=["models"])
-    ModelRegistry(destination / ".axiom").add(Model(name="Existing", source="models/existing"))
-    ExperimentStore(destination / ".axiom").add({
+    ModelRegistry(destination / ".kriya").add(Model(name="Existing", source="models/existing"))
+    ExperimentStore(destination / ".kriya").add({
         "id": "existing-experiment",
         "schema_version": 1,
         "name": "Keep me",
@@ -152,8 +152,8 @@ def test_workspace_metadata_replace_only_replaces_collections_in_archive(tmp_pat
 
     result = import_workspace_metadata(archive, destination, replace=True)
     assert result["mode"] == "replace"
-    assert [item.name for item in ModelRegistry(destination / ".axiom").list()] == ["Local Qwen"]
-    assert ExperimentStore(destination / ".axiom").get("existing-experiment") is not None
+    assert [item.name for item in ModelRegistry(destination / ".kriya").list()] == ["Local Qwen"]
+    assert ExperimentStore(destination / ".kriya").get("existing-experiment") is not None
 
 
 def test_workspace_metadata_conflict_rejects_all_changes_before_writing(tmp_path):
@@ -163,20 +163,20 @@ def test_workspace_metadata_conflict_rejects_all_changes_before_writing(tmp_path
     destination.mkdir()
     _populate_workspace(source)
     archive = export_workspace_metadata(source)
-    ModelRegistry(destination / ".axiom").add(Model(name="Existing", source="models/existing"))
-    EvaluationStore(destination / ".axiom").add({
+    ModelRegistry(destination / ".kriya").add(Model(name="Existing", source="models/existing"))
+    EvaluationStore(destination / ".kriya").add({
         "id": "evaluation-one",
         "schema_version": 1,
         "metrics": {"exact_match": 0.1},
     })
-    before_models = (destination / ".axiom" / "models.json").read_bytes()
+    before_models = (destination / ".kriya" / "models.json").read_bytes()
 
     with pytest.raises(ValueError, match="conflicts"):
         import_workspace_metadata(archive, destination)
 
-    assert (destination / ".axiom" / "models.json").read_bytes() == before_models
-    assert [item.name for item in ModelRegistry(destination / ".axiom").list()] == ["Existing"]
-    assert ExperimentStore(destination / ".axiom").list(1000) == []
+    assert (destination / ".kriya" / "models.json").read_bytes() == before_models
+    assert [item.name for item in ModelRegistry(destination / ".kriya").list()] == ["Existing"]
+    assert ExperimentStore(destination / ".kriya").list(1000) == []
 
 
 def test_workspace_metadata_import_rejects_checksum_tampering_and_zip_traversal(tmp_path):
@@ -210,7 +210,7 @@ def test_workspace_metadata_import_rejects_symlinked_metadata_directory(tmp_path
     root.mkdir()
     outside.mkdir()
     archive = export_workspace_metadata(root)
-    (root / ".axiom").symlink_to(outside, target_is_directory=True)
+    (root / ".kriya").symlink_to(outside, target_is_directory=True)
 
     with pytest.raises(ValueError, match="symbolic link"):
         import_workspace_metadata(archive, root)
@@ -241,12 +241,12 @@ def test_workspace_metadata_cli_export_and_import_round_trip(tmp_path):
     ])
     assert imported.exit_code == 0, imported.output
     assert json.loads(imported.stdout)["mode"] == "merge"
-    assert len(ModelRegistry(destination / ".axiom").list()) == 1
+    assert len(ModelRegistry(destination / ".kriya").list()) == 1
 
 
 def test_workspace_metadata_api_export_and_import(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     source = tmp_path / "source"
     destination = tmp_path / "destination"
@@ -271,15 +271,15 @@ def test_workspace_metadata_api_export_and_import(tmp_path, monkeypatch):
         assert imported.status_code == 200, imported.text
         assert imported.json()["mode"] == "merge"
 
-    assert len(ModelRegistry(destination / ".axiom").list()) == 1
+    assert len(ModelRegistry(destination / ".kriya").list()) == 1
 
 
 def test_workspace_metadata_export_refuses_live_metadata_destination(tmp_path):
     root = tmp_path / "workspace"
     root.mkdir()
-    model_store = ModelRegistry(root / ".axiom")
+    model_store = ModelRegistry(root / ".kriya")
     model_store.add(Model(name="Keep registry", source="models/keep"))
-    live_registry = root / ".axiom" / "models.json"
+    live_registry = root / ".kriya" / "models.json"
     before = live_registry.read_bytes()
 
     result = runner.invoke(app, [

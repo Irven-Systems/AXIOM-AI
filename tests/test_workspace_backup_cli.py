@@ -5,17 +5,17 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from axiom.core.workspaces import WorkspaceRegistry
-from axiom.cli.main import app
+from kriya.core.workspaces import WorkspaceRegistry
+from kriya.cli.main import app
 
 
 def test_workspace_backup_cli_create_and_restore_registers_new_workspace(tmp_path: Path, monkeypatch):
     workspace = tmp_path / "project"
     workspace.mkdir()
     monkeypatch.chdir(workspace)
-    monkeypatch.setenv("AXIOM_WORKSPACES_HOME", str(tmp_path / "catalog"))
-    monkeypatch.setenv("AXIOM_WORKSPACES_DIR", str(tmp_path / "managed"))
-    (workspace / "axiom.yaml").write_text("project:\n  name: test\n", encoding="utf-8")
+    monkeypatch.setenv("KRIYA_WORKSPACES_HOME", str(tmp_path / "catalog"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_DIR", str(tmp_path / "managed"))
+    (workspace / "kriya.yaml").write_text("project:\n  name: test\n", encoding="utf-8")
     (workspace / "README.md").write_text("workspace bytes", encoding="utf-8")
     (workspace / "data").mkdir()
     (workspace / "data" / "train.jsonl").write_text('{"text":"private"}\n', encoding="utf-8")

@@ -6,7 +6,7 @@ from pathlib import Path
 import typer
 from typer.testing import CliRunner
 
-from axiom.cli.agent_profiles import register
+from kriya.cli.agent_profiles import register
 
 
 def test_agent_profile_cli_json_create_and_list(monkeypatch, tmp_path: Path) -> None:

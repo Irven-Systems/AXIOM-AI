@@ -1,4 +1,4 @@
-const DB_NAME = "axiom-secure-storage-v1";
+const DB_NAME = "kriya-secure-storage-v1";
 const KEY_STORE = "keys";
 const RECORD_STORE = "records";
 const KEY_ID = "administrator-key-v1";

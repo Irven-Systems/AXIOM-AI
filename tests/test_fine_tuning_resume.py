@@ -7,7 +7,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from axiom.core import fine_tuning
+from kriya.core import fine_tuning
 
 
 class FakeTensor:
@@ -250,7 +250,7 @@ def test_local_training_resumes_verified_adapter_optimizer_and_sampling_state(tm
     with pytest.raises(fine_tuning.FineTuningCancelledError, match="test interruption"):
         fine_tuning._run_transformers(validated, stop_after_first_checkpoint)
 
-    from axiom.core.fine_tuning_checkpoints import latest_checkpoint
+    from kriya.core.fine_tuning_checkpoints import latest_checkpoint
 
     checkpoint, state = latest_checkpoint(output)
     assert checkpoint.name == "checkpoint-000002"
@@ -274,14 +274,14 @@ def test_local_training_resumes_verified_adapter_optimizer_and_sampling_state(tm
 
 
 def test_workspace_output_guard_accepts_only_checkpoint_folder_for_resume(tmp_path):
-    from axiom.core.training_preflight import resolve_workspace_output
+    from kriya.core.training_preflight import resolve_workspace_output
 
     workspace = tmp_path.resolve()
     outputs = workspace / "outputs"
     outputs.mkdir()
     output = outputs / "adapter"
     output.mkdir()
-    (output / ".axiom-checkpoints").mkdir()
+    (output / ".kriya-checkpoints").mkdir()
 
     with pytest.raises(ValueError, match="new or empty"):
         resolve_workspace_output("outputs/adapter", workspace)
@@ -294,14 +294,14 @@ def test_workspace_output_guard_accepts_only_checkpoint_folder_for_resume(tmp_pa
 
 
 def test_workspace_output_guard_rejects_resume_folder_with_user_files(tmp_path):
-    from axiom.core.training_preflight import resolve_workspace_output
+    from kriya.core.training_preflight import resolve_workspace_output
 
     workspace = tmp_path.resolve()
     outputs = workspace / "outputs"
     outputs.mkdir()
     output = outputs / "adapter"
     output.mkdir()
-    (output / ".axiom-checkpoints").mkdir()
+    (output / ".kriya-checkpoints").mkdir()
     (output / "do-not-overwrite.txt").write_text("keep", encoding="utf-8")
 
     with pytest.raises(ValueError, match="checkpoint directory"):

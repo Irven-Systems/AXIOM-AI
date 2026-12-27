@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:axiom-ai:plugin-manifest:schema:1",
-  "title": "AXIOM Declarative Plugin Manifest v1",
+  "$id": "urn:kriya-ai:plugin-manifest:schema:1",
+  "title": "KRIYA Declarative Plugin Manifest v1",
   "description": "Metadata-only plugin manifest. It does not define an executable entry point.",
   "type": "object",
   "additionalProperties": false,

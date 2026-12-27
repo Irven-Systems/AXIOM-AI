@@ -4,9 +4,9 @@ import signal
 
 import pytest
 
-from axiom.cli.errors import EXIT_CODE_CANCELLED
-from axiom.cli.progress import cancellable_byte_progress, cancellable_scan_progress, report_cancelled
-from axiom.datasets.progress import DatasetScanCancelled, check_scan_cancelled
+from kriya.cli.errors import EXIT_CODE_CANCELLED
+from kriya.cli.progress import cancellable_byte_progress, cancellable_scan_progress, report_cancelled
+from kriya.datasets.progress import DatasetScanCancelled, check_scan_cancelled
 
 
 def test_scan_progress_sets_cancel_event_on_first_ctrl_c_and_restores_handler():

@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import engine as engine_api
+from kriya.api import engine as engine_api
 
 
 def _report():
@@ -14,7 +14,7 @@ def _report():
         "aggregate_tokens_per_second",
     )
     return {
-        "schema_version": 1, "engine": "axiom-native-engine", "model": "qwen-test",
+        "schema_version": 1, "engine": "kriya-native-engine", "model": "qwen-test",
         "architecture": "qwen3", "model_type": "qwen3", "device": "cpu",
         "precision": "fp32", "memory_mode": "full", "checkpoint_format": "safetensors",
         "warmup_runs_requested": 1, "warmup_runs_completed": 1,

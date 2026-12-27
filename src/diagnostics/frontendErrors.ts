@@ -1,4 +1,4 @@
-export const FRONTEND_ERROR_EVENT = "axiom:frontend-error-recorded";
+export const FRONTEND_ERROR_EVENT = "kriya:frontend-error-recorded";
 export const MAX_FRONTEND_ERROR_ENTRIES = 50;
 
 export type FrontendErrorSource = "api.request" | "window.error" | "window.unhandledrejection";

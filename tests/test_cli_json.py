@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 from typer.testing import CliRunner
 
-import axiom.cli.main as cli_main
+import kriya.cli.main as cli_main
 
 app = cli_main.app
-from axiom.models.registry import Model, ModelRegistry
+from kriya.models.registry import Model, ModelRegistry
 
 
 runner = CliRunner()
@@ -119,7 +119,7 @@ def test_integration_list_json_returns_empty_or_registered_records(tmp_path: Pat
 
 
 def test_integration_trust_json_records_explicit_trust_and_unverified_owner_label(tmp_path: Path, monkeypatch) -> None:
-    from axiom.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
+    from kriya.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
 
     monkeypatch.chdir(tmp_path)
     IntegrationRegistry().add(
@@ -150,7 +150,7 @@ def test_integration_trust_json_records_explicit_trust_and_unverified_owner_labe
 
 
 def test_integration_mcp_list_json_is_passive_and_redacts_command_arguments(tmp_path: Path, monkeypatch) -> None:
-    from axiom.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
+    from kriya.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
 
     monkeypatch.chdir(tmp_path)
     registry = IntegrationRegistry()
@@ -170,8 +170,8 @@ def test_integration_mcp_list_json_is_passive_and_redacts_command_arguments(tmp_
 
 
 def test_integration_handshake_json_reports_protocol_metadata(tmp_path: Path, monkeypatch) -> None:
-    from axiom.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
-    from axiom.core import mcp_inventory
+    from kriya.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
+    from kriya.core import mcp_inventory
 
     monkeypatch.chdir(tmp_path)
     IntegrationRegistry().add(
@@ -205,8 +205,8 @@ def test_integration_handshake_json_reports_protocol_metadata(tmp_path: Path, mo
 
 
 def test_integration_schemas_json_returns_bounded_read_only_metadata(tmp_path: Path, monkeypatch) -> None:
-    from axiom.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
-    from axiom.core import mcp_inventory
+    from kriya.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
+    from kriya.core import mcp_inventory
 
     monkeypatch.chdir(tmp_path)
     IntegrationRegistry().add(
@@ -424,7 +424,7 @@ def test_model_registry_export_import_and_remove_json_roundtrip(tmp_path: Path, 
 def test_model_export_refuses_live_registry_path(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     runner.invoke(app, ["model", "add", "tiny-one", "/models/tiny-one", "--format", "safetensors"])
-    live_registry = tmp_path / ".axiom" / "models.json"
+    live_registry = tmp_path / ".kriya" / "models.json"
     before = live_registry.read_text(encoding="utf-8")
     result = runner.invoke(app, ["model", "export", "--path", str(live_registry), "--json"])
     assert result.exit_code == 1
@@ -627,7 +627,7 @@ def test_dataset_profile_json_is_versioned_privacy_safe_and_preserves_source(tmp
 
 
 def test_ai_huggingface_search_json_is_versioned_and_metadata_only(monkeypatch) -> None:
-    from axiom.cli import ai_features
+    from kriya.cli import ai_features
 
     observed = {}
     def fake_search(query: str, limit: int):
@@ -646,7 +646,7 @@ def test_ai_huggingface_search_json_is_versioned_and_metadata_only(monkeypatch) 
 
 
 def test_ai_policy_audit_json_has_stable_envelope_and_audit_only_scope(monkeypatch) -> None:
-    from axiom.cli import ai_features
+    from kriya.cli import ai_features
 
     monkeypatch.setattr(ai_features, "audit_model", lambda path: {
         "model": path,
@@ -665,7 +665,7 @@ def test_ai_policy_audit_json_has_stable_envelope_and_audit_only_scope(monkeypat
 
 
 def test_ai_optimization_plan_json_uses_versioned_plan_contract(monkeypatch) -> None:
-    from axiom.cli import ai_features
+    from kriya.cli import ai_features
 
     class FakePlan:
         def to_dict(self):
@@ -690,7 +690,7 @@ def test_ai_optimization_plan_json_uses_versioned_plan_contract(monkeypatch) -> 
 
 def test_project_validate_json_reports_missing_paths_and_nonzero_status(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "axiom.yaml").write_text("name: test\n", encoding="utf-8")
+    (tmp_path / "kriya.yaml").write_text("name: test\n", encoding="utf-8")
     (tmp_path / "README.md").write_text("# Test\n", encoding="utf-8")
     (tmp_path / "data").mkdir()
     result = runner.invoke(app, ["project", "validate", "--json"])
@@ -704,7 +704,7 @@ def test_project_validate_json_reports_missing_paths_and_nonzero_status(tmp_path
 
 def test_project_validate_json_accepts_complete_project(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    for item in ("axiom.yaml", "README.md"):
+    for item in ("kriya.yaml", "README.md"):
         (tmp_path / item).write_text("test\n", encoding="utf-8")
     for item in ("data", "models", "experiments", "evaluations", "outputs"):
         (tmp_path / item).mkdir()
@@ -724,9 +724,9 @@ def test_check_json_distinguishes_non_project_and_ready_project(tmp_path: Path, 
     assert empty["schema_version"] == 1
     assert empty["status"] == "not_project"
     assert empty["project_detected"] is False
-    assert "axiom.yaml" in empty["missing_paths"]
+    assert "kriya.yaml" in empty["missing_paths"]
 
-    (tmp_path / "axiom.yaml").write_text("name: test\n", encoding="utf-8")
+    (tmp_path / "kriya.yaml").write_text("name: test\n", encoding="utf-8")
     (tmp_path / "README.md").write_text("# Test\n", encoding="utf-8")
     for item in ("data", "models", "experiments", "evaluations", "outputs"):
         (tmp_path / item).mkdir()
@@ -740,7 +740,7 @@ def test_check_json_distinguishes_non_project_and_ready_project(tmp_path: Path, 
 
 
 def test_config_show_json_redacts_nested_credentials_but_preserves_ordinary_values(tmp_path: Path) -> None:
-    config = tmp_path / "axiom.yaml"
+    config = tmp_path / "kriya.yaml"
     config.write_text(
         "name: test\n"
         "max_tokens: 128\n"
@@ -790,17 +790,17 @@ def test_config_show_json_rejects_oversized_input_before_parsing(tmp_path: Path)
 
 
 def test_info_json_reports_local_environment_without_collecting_secrets(tmp_path: Path, monkeypatch) -> None:
-    from axiom.cli import extended as extended_cli
+    from kriya.cli import extended as extended_cli
 
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "axiom.yaml").write_text("name: local-test\n", encoding="utf-8")
-    monkeypatch.setattr(extended_cli, "AXIOM_VERSION", "0.9.0-test")
+    (tmp_path / "kriya.yaml").write_text("name: local-test\n", encoding="utf-8")
+    monkeypatch.setattr(extended_cli, "KRIYA_VERSION", "0.9.0-test")
     monkeypatch.setattr(extended_cli, "package_version", lambda: "0.9.0")
     monkeypatch.setattr(extended_cli.platform, "python_version", lambda: "3.12.1")
     monkeypatch.setattr(extended_cli.platform, "platform", lambda: "TestOS-1")
     monkeypatch.setattr(extended_cli.sys, "executable", "/usr/bin/python-test")
     monkeypatch.setattr(extended_cli, "git_output", lambda *args: "implement/roadmap")
-    monkeypatch.setenv("AXIOM_API_TOKEN", "never-return-this-token")
+    monkeypatch.setenv("KRIYA_API_TOKEN", "never-return-this-token")
 
     result = runner.invoke(app, ["info", "--json"])
 
@@ -816,7 +816,7 @@ def test_info_json_reports_local_environment_without_collecting_secrets(tmp_path
     assert payload["project_config_present"] is True
     assert payload["git_branch"] == "implement/roadmap"
     assert "never-return-this-token" not in result.stdout
-    assert "AXIOM_API_TOKEN" not in result.stdout
+    assert "KRIYA_API_TOKEN" not in result.stdout
 
 
 
@@ -824,7 +824,7 @@ def test_huggingface_status_json_reports_unauthenticated_and_authenticated_witho
     class LocalTokenNotFoundError(Exception):
         pass
 
-    from axiom.cli import main as cli
+    from kriya.cli import main as cli
 
     monkeypatch.setattr(cli, "whoami", lambda: (_ for _ in ()).throw(LocalTokenNotFoundError()))
     unauthenticated = runner.invoke(app, ["hf", "status", "--json"])
@@ -850,7 +850,7 @@ def test_huggingface_status_json_reports_unauthenticated_and_authenticated_witho
 
 
 def test_supercompress_status_json_redacts_credential_and_reports_local_configuration(monkeypatch) -> None:
-    from axiom.cli import main as cli
+    from kriya.cli import main as cli
 
     monkeypatch.setenv("SUPERCOMPRESS_API_KEY", "private-supercompress-token")
     monkeypatch.setattr(cli, "redacted_base_url", lambda: "https://api.example.invalid/v1")
@@ -867,8 +867,8 @@ def test_supercompress_status_json_redacts_credential_and_reports_local_configur
 
 
 def test_integration_doctor_json_reports_availability_without_commands_or_urls(tmp_path: Path, monkeypatch) -> None:
-    from axiom.cli import main as cli
-    from axiom.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
+    from kriya.cli import main as cli
+    from kriya.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
 
     monkeypatch.chdir(tmp_path)
     registry = IntegrationRegistry()

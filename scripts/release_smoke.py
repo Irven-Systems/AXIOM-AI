@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free static acceptance checks for an AXIOM checkout.
+"""Dependency-free static acceptance checks for an KRIYA checkout.
 
 This complements (rather than replaces) pytest, ESLint, the production build, and
 Playwright tests. It never imports the application or contacts external services.
@@ -35,8 +35,8 @@ def roadmap_issues(markdown: str) -> list[str]:
         r"^##\s+Product roadmap\s+—\s+(\d+)\s+scoped deliverables\s*$",
         re.MULTILINE,
     )
-    start_marker = "<!-- AXIOM-ROADMAP-UPDATE:START -->"
-    end_marker = "<!-- AXIOM-ROADMAP-UPDATE:END -->"
+    start_marker = "<!-- KRIYA-ROADMAP-UPDATE:START -->"
+    end_marker = "<!-- KRIYA-ROADMAP-UPDATE:END -->"
     start_index = markdown.find(start_marker)
     end_index = markdown.find(end_marker, start_index + len(start_marker)) if start_index >= 0 else -1
     if (start_index >= 0) != (end_index >= 0) or (start_index >= 0 and end_index < 0):
@@ -117,9 +117,9 @@ def software_update_issues(
     contracts = (
         ("Control Center", app_source, (
             "function SoftwareUpdatesPage",
-            "axiomApi.softwareUpdateStatus",
-            "axiomApi.applySoftwareUpdate",
-            'aria-label="AXIOM update channel"',
+            "kriyaApi.softwareUpdateStatus",
+            "kriyaApi.applySoftwareUpdate",
+            'aria-label="KRIYA update channel"',
             "MANUAL SOURCE UPDATE",
             "MANUAL PACKAGE UPDATE",
             "SoftwareUpdatesPage",
@@ -184,10 +184,10 @@ def software_update_issues(
         )),
         ("release platform installers", release_workflow_source, (
             '"channel":"macos_binary"',
-            'axiom.sha256',
+            'kriya.sha256',
             'channel = "windows_msi"',
             'release_channel = $releaseChannel',
-            'AXIOMInstallMetadata',
+            'KRIYAInstallMetadata',
         )),
         ("browser acceptance", e2e_source, (
             "Software Updates detects the install source",
@@ -201,8 +201,8 @@ def software_update_issues(
             "test_update_cli_refuses_automatic_source_checkout_mutation",
         )),
         ("update guide", docs_source, (
-            "axiom update --check",
-            "axiom update --auto",
+            "kriya update --check",
+            "kriya update --auto",
             "source checkout",
             "SHA-256",
         )),
@@ -468,10 +468,10 @@ def request_admission_issues(
             "queued at position",
         )),
         ("Typed API client", client, (
-            "export type AxiomEngineServingGeneration",
+            "export type KriyaEngineServingGeneration",
             "queue_position: number",
             "waited_ms: number",
-            "generateAxiomEngineServingProfile:",
+            "generateKriyaEngineServingProfile:",
             "signal?: AbortSignal",
         )),
         ("Runtime serving panel", runtime_panel, (
@@ -523,7 +523,7 @@ def request_admission_issues(
         ("Serving documentation", docs, (
             "selected profile's queue limit",
             "global ceiling of 32 waiters",
-            "ordinary `axiom engine run` / API generation",
+            "ordinary `kriya engine run` / API generation",
             "native benchmark runs",
             "model unload share the same active slot",
             "ordinary native engine admission wait is bounded to 30 seconds",
@@ -549,13 +549,13 @@ def benchmark_profile_issues(profile_core: str, api_source: str, cli_source: str
         ("Profile store", profile_core, ("class BenchmarkProfileStore", "def create(", "def list(", "def compare(", "prompt_sha256", "model_config_sha256", "_hardware_record(", "_software_record(", "MAX_PROFILES = 100", "MAX_STORE_BYTES", "file_lock(", "atomic_write_text(", "stat.S_ISREG", "adapter_used", "_path_is_within_root(resolved, root)")),
         ("Benchmark API", api_source, ('profile_name: str | None', 'BenchmarkProfileStore().create(', '@router.get("/benchmark-profiles")', '@router.get("/benchmark-profiles/compare")')),
         ("Benchmark CLI", cli_source, ('"--profile-name"', '@engine_app.command("benchmark-profiles")', '@engine_app.command("benchmark-compare")', 'BenchmarkProfileStore().create(')),
-        ("Typed API client", client_source, ("AxiomEngineBenchmarkProfile", "AxiomEngineBenchmarkProfileComparison", "axiomEngineBenchmarkProfiles:", "compareAxiomEngineBenchmarkProfiles:", "profile_name?: string")),
+        ("Typed API client", client_source, ("KriyaEngineBenchmarkProfile", "KriyaEngineBenchmarkProfileComparison", "kriyaEngineBenchmarkProfiles:", "compareKriyaEngineBenchmarkProfiles:", "profile_name?: string")),
         ("Runtime GUI", panel_source, ('aria-label="Benchmark profile name"', "profile_name: benchmarkProfileName.trim()", "Saved hardware-specific profiles", "Compare selected profiles", "Descriptive comparison only", "Prompt content and model paths are never saved")),
         ("Core regression tests", core_tests, ("test_profile_store_records_reproducible_provenance_without_prompt_or_model_paths", "test_profiles_compare_metrics_only_when_hardware_software_model_and_workload_match", "test_profile_store_rejects_duplicate_names_and_invalid_profile_inputs", "test_profile_store_rejects_tampering_unknown_fields_and_future_schema", "test_profile_store_rejects_symlinked_store_paths", "test_profile_comparison_requires_two_distinct_existing_ids")),
         ("API regression tests", api_tests, ("test_native_benchmark_endpoint_saves_profile_only_when_requested", "test_native_benchmark_endpoint_does_not_create_profile_by_default", "test_native_benchmark_profile_routes_list_and_compare_workspace_records", "test_native_benchmark_profile_name_is_validated_before_execution")),
         ("CLI regression tests", cli_tests, ("test_native_benchmark_profile_list_cli_uses_workspace_store", "test_native_benchmark_profile_compare_cli_reports_comparability", "test_native_benchmark_cli_saves_named_profile_when_requested")),
         ("Browser acceptance", e2e_source, ("Benchmark profile name", "Qwen CPU baseline", "profile_name", "/api/engine/benchmark-profiles", "/api/engine/benchmark-profiles/compare", "Saved reproducibility profile", "Controlled comparison")),
-        ("Benchmark documentation", docs_source, ("axiom engine benchmark --profile-name", "axiom engine benchmark-profiles", "axiom engine benchmark-compare", "prompt fingerprint", "hardware and software", "model paths are not persisted")),
+        ("Benchmark documentation", docs_source, ("kriya engine benchmark --profile-name", "kriya engine benchmark-profiles", "kriya engine benchmark-compare", "prompt fingerprint", "hardware and software", "model paths are not persisted")),
     )
     failures: list[str] = []
     for label, source, tokens in checks:
@@ -735,7 +735,7 @@ def runtime_trace_issues(trace_core: str, inference_api: str, diagnostics_api: s
         'aria-label="Runtime request trace history"',
         "onClick={exportTraces}",
         "clearRuntimeTraces()",
-        "axiom-runtime-traces.json",
+        "kriya-runtime-traces.json",
         "Prompt text, generated responses, credentials",
     ):
         if token not in panel_source:
@@ -743,7 +743,7 @@ def runtime_trace_issues(trace_core: str, inference_api: str, diagnostics_api: s
     for token in (
         "Runtime request traces show safe metadata, export JSON, and clear the in-memory buffer",
         "/api/diagnostics/runtime-traces",
-        "axiom-runtime-traces.json",
+        "kriya-runtime-traces.json",
         "Clear in-memory history",
     ):
         if token not in e2e_source:
@@ -755,7 +755,7 @@ def engine_security_and_lifecycle_issues(engine_source: str, native_source: str,
     """Guard the native model execution path and trusted path/lifecycle controls."""
     issues: list[str] = []
     for token in (
-        '_MODEL_ROOT_ENV = "AXIOM_MODEL_ROOTS"',
+        '_MODEL_ROOT_ENV = "KRIYA_MODEL_ROOTS"',
         "def _allowed_model_roots(",
         "def _path_is_within_root(",
         "def _entry_is_link_or_reparse_point(",
@@ -786,36 +786,36 @@ def engine_security_and_lifecycle_issues(engine_source: str, native_source: str,
         "NativeEngineError",
     ):
         if token not in engine_source:
-            issues.append("AXIOM Engine trusted path/native loader wiring is missing: " + token)
+            issues.append("KRIYA Engine trusted path/native loader wiring is missing: " + token)
     for forbidden in ("Path(value)", "Path(model_path)", "Path(adapter_path)", "from transformers import", "AutoModelForCausalLM"):
         if forbidden in engine_source:
-            issues.append("AXIOM Engine must not delegate inference or reevaluate raw path expressions: " + forbidden)
+            issues.append("KRIYA Engine must not delegate inference or reevaluate raw path expressions: " + forbidden)
     for token in (
         "class NativeLlamaRuntime", "def forward(", "def generate(", "def _rms_norm(", "def _attention(", "scaled_dot_product_attention",
         "def _apply_rope(", "past_key_values", "repeat_interleave", "safe_open", "NativeGenerationCancelled", "cancel_event.is_set()",
         "model.safetensors", "NativeGenerationCancelled", "cancel_event.is_set()", "def inspect_native_adapter_compatibility(", "handle.get_slice(key).get_shape()", '"ROCm", rocm_available', '"Metal/MPS", mps_available',
-        '"execution_backend": "pytorch-native-axiom"',
+        '"execution_backend": "pytorch-native-kriya"',
         '"transformers_generation_used": False', '"ollama_used": False',
     ):
         if token not in native_source:
-            issues.append("AXIOM-owned native inference mechanics are missing: " + token)
+            issues.append("KRIYA-owned native inference mechanics are missing: " + token)
     for forbidden in ("AutoModelForCausalLM.from_pretrained", "model.generate(**kwargs)", "requests.post("):
         if forbidden in native_source:
             issues.append("Native inference implementation delegates instead of executing locally: " + forbidden)
     for token in ("_validated_path(value, \"Base model\")", "_validated_path(value, \"LoRA adapter\")", "stop_sequences_must_be_bounded", '@router.get("/models")', "discover_local_engine_assets()", '@router.post("/generate/stream")', "generate_local_stream(", "watch_disconnect", "is_disconnected()", "Thread(", "Queue(maxsize=_STREAM_QUEUE_SIZE)", "cancel_event=cancel_event", "output.put(_STREAM_END, timeout=0.1)", '@router.post("/adapters/compatibility")', "check_local_adapter_compatibility(", '@router.post("/unload")', "unload_local_model()"):
         if token not in api_source:
-            issues.append("AXIOM Engine API is missing trusted path validation or unload route: " + token)
+            issues.append("KRIYA Engine API is missing trusted path validation or unload route: " + token)
     if "PurePath" in api_source or "paths_must_be_safe_relative" in api_source:
-        issues.append("AXIOM Engine API has legacy path checks that conflict with the trusted-root resolver.")
-    for token in ("axiomEngineModels:", '"/api/engine/models"', "checkAxiomEngineAdapterCompatibility:", '"/api/engine/adapters/compatibility"', "streamAxiomEngine:", 'api/engine/generate/stream', "unloadAxiomEngine:", '"/api/engine/unload"'):
+        issues.append("KRIYA Engine API has legacy path checks that conflict with the trusted-root resolver.")
+    for token in ("kriyaEngineModels:", '"/api/engine/models"', "checkKriyaEngineAdapterCompatibility:", '"/api/engine/adapters/compatibility"', "streamKriyaEngine:", 'api/engine/generate/stream', "unloadKriyaEngine:", '"/api/engine/unload"'):
         if token not in client_source:
-            issues.append("Typed AXIOM Engine client is missing unload lifecycle support: " + token)
-    for token in ("Select discovered native model", "axiomApi.axiomEngineModels()", "Check adapter compatibility", "axiomApi.checkAxiomEngineAdapterCompatibility(", "LoRA device compatibility report", "axiomApi.streamAxiomEngine(", "Stop generation", "Generation cancelled after", "AXIOM Native Engine prompt", "Stop sequences", "stopSequencesText", "stop_sequences: stopSequences", "Unload model", "axiomApi.unloadAxiomEngine()", "AXIOM_MODEL_ROOTS", "tokenizer.json", "safetensors"):
+            issues.append("Typed KRIYA Engine client is missing unload lifecycle support: " + token)
+    for token in ("Select discovered native model", "kriyaApi.kriyaEngineModels()", "Check adapter compatibility", "kriyaApi.checkKriyaEngineAdapterCompatibility(", "LoRA device compatibility report", "kriyaApi.streamKriyaEngine(", "Stop generation", "Generation cancelled after", "KRIYA Native Engine prompt", "Stop sequences", "stopSequencesText", "stop_sequences: stopSequences", "Unload model", "kriyaApi.unloadKriyaEngine()", "KRIYA_MODEL_ROOTS", "tokenizer.json", "safetensors"):
         if token not in panel_source:
-            issues.append("AXIOM Native Engine GUI is missing native support/path safety controls: " + token)
+            issues.append("KRIYA Native Engine GUI is missing native support/path safety controls: " + token)
     for token in ("then unloads it", "api/engine/models", 'selectOption("/models/llama-test")', 'requestBody.stop_sequences', "api/engine/adapters/compatibility", 'name: "Check adapter compatibility"', "LoRA device compatibility report", "api/engine/generate/stream", 'contentType: "application/x-ndjson"', "api/engine/unload", 'name: "Unload model"', 'name: "Stop generation"', "Generation cancelled after 0 token(s)"):
         if token not in e2e_source:
-            issues.append("AXIOM Engine browser acceptance test is missing lifecycle coverage: " + token)
+            issues.append("KRIYA Engine browser acceptance test is missing lifecycle coverage: " + token)
     return issues
 
 
@@ -854,7 +854,7 @@ def api_contract_examples_issues(
         ("OpenAPI generator", core, (
             "def build_api_examples(", "MAX_OPERATIONS = 512", "MAX_EXAMPLES_BYTES",
             "def _safe_schema(", "def _example_value(", "def _typescript_type(",
-            '"x-axiom-redacted"', "schema_defaults_replayed", "render_api_examples_markdown",
+            '"x-kriya-redacted"', "schema_defaults_replayed", "render_api_examples_markdown",
         )),
         ("API examples endpoint", api, (
             'APIRouter(prefix="/api/contract"', '@router.get("/examples")',
@@ -868,7 +868,7 @@ def api_contract_examples_issues(
         ("root CLI registration", cli_main, ('app.add_typer(api_app, name="api")',)),
         ("typed client", client, ("ApiContractExamples", "apiContractExamples:", '"/api/contract/examples"')),
         ("Control Center panel", component, (
-            "Typed API examples", "axiomApi.apiContractExamples()",
+            "Typed API examples", "kriyaApi.apiContractExamples()",
             "selectedOperation.typescript", "selectedOperation.curl_template",
             "side_effecting", "never submitted",
         )),
@@ -883,7 +883,7 @@ def api_contract_examples_issues(
             "test_cli_emits_json_and_markdown",
         )),
         ("API docs", docs, (
-            "GET /api/contract/examples", "axiom api",
+            "GET /api/contract/examples", "kriya api",
             "synthetic", "variable names",
         )),
     )
@@ -937,7 +937,7 @@ def hardware_snapshot_issues(
             "test_hardware_snapshot_api_requires_opt_in", "test_system_hardware_snapshot_commands",
         )),
         ("documentation", docs, (
-            "GET /api/workspace/hardware-snapshots", "axiom system snapshots",
+            "GET /api/workspace/hardware-snapshots", "kriya system snapshots",
             "hardware-snapshots.json", "No background or periodic sampler",
         )),
     )
@@ -967,14 +967,14 @@ def resource_monitoring_issues(
         ("Runtime GUI", panel_source, (
             "MAX_BROWSER_SAMPLES = 120",
             "if (!recording) return undefined;",
-            "axiomApi.axiomEngineTelemetryHistory()",
-            "axiomApi.configureAxiomEngineTelemetryHistory(",
-            "axiomApi.recordAxiomEngineTelemetryHistory()",
-            "axiomApi.clearAxiomEngineTelemetryHistory()",
+            "kriyaApi.kriyaEngineTelemetryHistory()",
+            "kriyaApi.configureKriyaEngineTelemetryHistory(",
+            "kriyaApi.recordKriyaEngineTelemetryHistory()",
+            "kriyaApi.clearKriyaEngineTelemetryHistory()",
             "persistentHistoryEnabled",
             "maxAgeDays",
             "window.setInterval",
-            'anchor.download = "axiom-resource-telemetry.json"',
+            'anchor.download = "kriya-resource-telemetry.json"',
             "setSamples([])",
         )),
         ("Runtime page integration", app_source, (
@@ -1006,11 +1006,11 @@ def resource_monitoring_issues(
             "store.record(runtime_telemetry())",
         )),
         ("Typed API client", client_source, (
-            "AxiomEngineResourceTelemetryHistory",
-            "axiomEngineTelemetryHistory:",
-            "configureAxiomEngineTelemetryHistory:",
-            "recordAxiomEngineTelemetryHistory:",
-            "clearAxiomEngineTelemetryHistory:",
+            "KriyaEngineResourceTelemetryHistory",
+            "kriyaEngineTelemetryHistory:",
+            "configureKriyaEngineTelemetryHistory:",
+            "recordKriyaEngineTelemetryHistory:",
+            "clearKriyaEngineTelemetryHistory:",
         )),
         ("Core regression tests", core_tests, (
             "test_history_is_disabled_by_default_and_does_not_create_workspace_files",
@@ -1028,7 +1028,7 @@ def resource_monitoring_issues(
             "expect(telemetryCalls).toBe(baselineTelemetryCalls)",
             'name: "Start monitoring"',
             'name: "Stop monitoring"',
-            "axiom-resource-telemetry.json",
+            "kriya-resource-telemetry.json",
             'name: "Clear history"',
             "privacy.model_paths_included",
             "Persist resource history in workspace",
@@ -1049,7 +1049,7 @@ def benchmark_resource_trend_issues(panel: str, chart: str, e2e: str) -> list[st
     """Require benchmark-linked before/after samples, bounded trend charts and missing labels."""
     checks = (
         ("native benchmark panel", panel, (
-            "axiomApi.axiomEngineTelemetry()", "telemetryBefore", "telemetryAfter",
+            "kriyaApi.kriyaEngineTelemetry()", "telemetryBefore", "telemetryAfter",
             "setBenchmarkResourceSamples", "slice(-20)", "BenchmarkResourceTrends",
         )),
         ("resource trend charts", chart, (
@@ -1075,11 +1075,11 @@ def telemetry_export_privacy_issues(monitor: str, e2e: str, docs: str) -> list[s
         ("monitor UI", monitor, (
             "Export JSON", "Export CSV", 'aria-label="Telemetry export privacy controls"',
             "includeCpu", "includeMemory", "includeProcess", "includeDevice",
-            "anchor.download = \"axiom-resource-telemetry.csv\"",
+            "anchor.download = \"kriya-resource-telemetry.csv\"",
             "process_ids_included: false", "setSamples([])",
         )),
         ("browser acceptance", e2e, (
-            "Include process RSS/thread metrics", "axiom-resource-telemetry.csv",
+            "Include process RSS/thread metrics", "kriya-resource-telemetry.csv",
             "process_metrics_included", "process_ids_included", "system_cpu_percent",
             "Clear history",
         )),
@@ -1099,12 +1099,12 @@ def telemetry_export_privacy_issues(monitor: str, e2e: str, docs: str) -> list[s
 def persisted_schema_inventory_issues(docs: str, sources: dict[str, str]) -> list[str]:
     """Ensure every persisted store and its real migration/rollback rules stay documented."""
     expected_doc_tokens = (
-        ".axiom/workflows.json", "schema_version: 2", "Schema-v1 records are accepted",
-        ".axiom/experiments.json", ".axiom/evaluations.json", ".axiom/agent-profiles.json",
-        ".axiom/models.json", ".axiom/integrations.json", ".axiom/tool_permissions.json",
-        ".axiom/security-events.json", ".axiom/llm-provider-profiles.json",
-        ".axiom/hardware-snapshots.json", ".axiom/resource-telemetry.json", "~/.axiom/workspaces.json",
-        ".axiom/prediction_jobs.json", "Fine-tuning jobs", "Model Studio jobs",
+        ".kriya/workflows.json", "schema_version: 2", "Schema-v1 records are accepted",
+        ".kriya/experiments.json", ".kriya/evaluations.json", ".kriya/agent-profiles.json",
+        ".kriya/models.json", ".kriya/integrations.json", ".kriya/tool_permissions.json",
+        ".kriya/security-events.json", ".kriya/llm-provider-profiles.json",
+        ".kriya/hardware-snapshots.json", ".kriya/resource-telemetry.json", "~/.kriya/workspaces.json",
+        ".kriya/prediction_jobs.json", "Fine-tuning jobs", "Model Studio jobs",
         "manifest.json", "Runtime traces are in-memory only", "browser-memory-only",
         "Model Studio's reader does not yet reject every future version explicitly", "default-deny",
     )
@@ -1115,13 +1115,13 @@ def persisted_schema_inventory_issues(docs: str, sources: dict[str, str]) -> lis
     # A version token elsewhere in the document must not mask a stale row for a
     # particular store (for example, workflows v1 while LLM profiles remain v2).
     versioned_inventory_rows = (
-        ("workflows", ".axiom/workflows.json", "schema_version: 2"),
-        ("security_events", ".axiom/security-events.json", "schema_version: 2"),
-        ("llm_profiles", ".axiom/llm-provider-profiles.json", "schema_version: 2"),
-        ("hardware_snapshots", ".axiom/hardware-snapshots.json", "schema_version: 1"),
-        ("resource_telemetry", ".axiom/resource-telemetry.json", "schema_version: 1"),
-        ("workspaces", "~/.axiom/workspaces.json", "schema_version: 1"),
-        ("prediction_jobs", ".axiom/prediction_jobs.json", "schema_version: 3"),
+        ("workflows", ".kriya/workflows.json", "schema_version: 2"),
+        ("security_events", ".kriya/security-events.json", "schema_version: 2"),
+        ("llm_profiles", ".kriya/llm-provider-profiles.json", "schema_version: 2"),
+        ("hardware_snapshots", ".kriya/hardware-snapshots.json", "schema_version: 1"),
+        ("resource_telemetry", ".kriya/resource-telemetry.json", "schema_version: 1"),
+        ("workspaces", "~/.kriya/workspaces.json", "schema_version: 1"),
+        ("prediction_jobs", ".kriya/prediction_jobs.json", "schema_version: 3"),
     )
     for name, store_path, expected_version in versioned_inventory_rows:
         row = next(
@@ -1206,21 +1206,21 @@ def prediction_job_resume_issues(
             "resume_prediction_job(job_id, active_workspace_root())",
         )),
         ("prediction resume MCP tool", mcp_server, (
-            "def axiom_prediction_job_resume(",
-            'require("axiom_prediction_job_resume"',
+            "def kriya_prediction_job_resume(",
+            'require("kriya_prediction_job_resume"',
             "checkpoint_identity_and_digest_verified",
             "generation_configuration_fingerprint_verified",
         )),
         ("prediction resume MCP permission", permissions, (
-            '"axiom_prediction_job_resume"',
-            '"axiom_prediction_job_resume"}',
+            '"kriya_prediction_job_resume"',
+            '"kriya_prediction_job_resume"}',
         )),
         ("prediction resume TypeScript client", client, (
-            "resumeAxiomPredictionJob:",
+            "resumeKriyaPredictionJob:",
             "generation_resumed_after_restart: boolean;",
         )),
         ("prediction resume Runtime GUI", gui, (
-            "resumeAxiomPredictionJob(",
+            "resumeKriyaPredictionJob(",
             "job.resumable",
             "Resume from checkpoint",
             "Resumed after restart",
@@ -1249,8 +1249,8 @@ def prediction_job_resume_issues(
             "generation_resumed_after_restart: true",
         )),
         ("prediction resume documentation", docs, (
-            "axiom engine prediction resume",
-            "axiom_prediction_job_resume",
+            "kriya engine prediction resume",
+            "kriya_prediction_job_resume",
             "checkpoint",
             "generation-settings fingerprint",
         )),
@@ -1267,17 +1267,17 @@ def prediction_job_resume_issues(
             '"PredictionJobResumeScope"',
         )),
         ("TypeScript SDK restart-resume method", sdk_typescript_client, (
-            "resumePredictionJob(jobId: string): Promise<AxiomPredictionJobResumeResult>",
+            "resumePredictionJob(jobId: string): Promise<KriyaPredictionJobResumeResult>",
         )),
         ("TypeScript SDK restart-resume contract", sdk_typescript_types, (
-            "export interface AxiomPredictionJobResumeScope",
+            "export interface KriyaPredictionJobResumeScope",
             "generation_configuration_fingerprint_verified: true;",
             "generation_resumed_after_restart: true;",
-            "export interface AxiomPredictionJobResumeResult",
+            "export interface KriyaPredictionJobResumeResult",
         )),
         ("TypeScript SDK restart-resume exports", sdk_typescript_exports, (
-            "AxiomPredictionJobResumeResult",
-            "AxiomPredictionJobResumeScope",
+            "KriyaPredictionJobResumeResult",
+            "KriyaPredictionJobResumeScope",
         )),
     )
     for label, source, tokens in checks:
@@ -1343,8 +1343,8 @@ def supply_chain_issues(
         )),
         ("Browser acceptance", e2e, (
             "Export SPDX 2.3 SBOM", "Scan dependencies (network)",
-            'page.waitForEvent("dialog")', "axiom-installed-environment.spdx.json",
-            "axiom-dependency-vulnerability-report.json", "allow_network: true",
+            'page.waitForEvent("dialog")', "kriya-installed-environment.spdx.json",
+            "kriya-dependency-vulnerability-report.json", "allow_network: true",
         )),
         ("Security documentation and optional scanner", docs, (
             "SPDX 2.3", "pip-audit", "network authorization",
@@ -1444,7 +1444,7 @@ def dataset_snapshot_issues(
             "read-only",
             "parent_snapshot_id",
             "not a signed",
-            "axiom dataset snapshot",
+            "kriya dataset snapshot",
         )),
     )
     failures: list[str] = []
@@ -1463,7 +1463,7 @@ def package_verification_issues(
         ("artifact verifier", verifier, (
             "def verify_package_artifacts(", "MAX_ARCHIVE_MEMBERS",
             "MAX_MEMBER_BYTES", "MAX_TOTAL_BYTES", "def _verify_wheel(",
-            "def _verify_sdist(", "EXPECTED_ENTRY_POINT", "axiom/webui/index.html",
+            "def _verify_sdist(", "EXPECTED_ENTRY_POINT", "kriya/webui/index.html",
             "entry_points.txt", "testzip()", "tarfile.open", "install_wheel",
         )),
         ("cross-platform workflow", workflow, (
@@ -1484,7 +1484,7 @@ def package_verification_issues(
         )),
         ("packaging documentation", docs, (
             "Ubuntu", "Windows", "macOS", "wheel", "sdist",
-            "axiom/webui", "without extracting",
+            "kriya/webui", "without extracting",
         )),
     )
     failures: list[str] = []
@@ -1500,12 +1500,12 @@ def inspect(root: Path) -> dict[str, Any]:
     warnings: list[str] = []
     roadmap_relative = next((relative for relative in ("docs/ROADMAP.md", "ROADMAP.md") if (root / relative).is_file()), None)
     required = [
-        "pyproject.toml", "axiom/version.py", "axiom/evaluation/ranking.py", "axiom/evaluation/calibration.py", "tests/test_ranking_evaluation.py", "tests/test_calibration_evaluation.py", "docs/Evaluation.md", "src/App.tsx",
-        "src/api/client.ts", "src/components/ApiPlayground.tsx", "src/components/RuntimeConnectorPanel.tsx", "src/components/AgentProfiles.tsx", "src/components/LocalInferencePanel.tsx", "src/components/RuntimeTracePanel.tsx", "src/components/EngineTelemetryMonitor.tsx", "src/components/LocalAxiomEnginePanel.tsx", "src/components/BenchmarkResourceTrends.tsx", "src/components/ModelStudioPanel.tsx", "src/styles.css",
-        "axiom/core/json_schema.py", "tests/test_json_schema.py", "tests/test_inference_structured_api.py", "docs/wiki/Structured-Output.md",
-                "axiom/api/server.py", "axiom/api/workspace.py", "axiom/datasets/snapshots.py", "axiom/api/workflows.py", "axiom/api/engine.py", "axiom/api/inference.py", "axiom/api/model_studio.py", "axiom/core/inference.py", "axiom/core/workflows.py", "axiom/core/ollama_service.py", "axiom/core/native_engine.py", "axiom/core/model_studio.py", "axiom/core/runtime_traces.py", "axiom/core/resource_telemetry.py", "axiom/models/compatibility.py", "axiom/api/diagnostics.py", "axiom/api/runtime_discovery.py", "axiom/api/agent_profiles.py", "axiom/core/runtime_discovery.py", "axiom/core/agent_profiles.py", "axiom/core/engine_fabric_profiles.py", "axiom/cli/agent_profiles.py", "axiom/cli/workflows.py", "axiom/cli/engine.py", "axiom/cli/model_studio.py", "scripts/release_smoke.py", "scripts/verify_package_artifacts.py", "tests/test_package_artifact_verification.py", "tests/test_persisted_schema_inventory.py",
-        "tests/test_release_smoke.py", "tests/test_ollama_service.py", "tests/test_ollama_service_api.py", "tests/test_ollama_model_operations.py", "tests/test_cli_inference.py", "tests/test_axiom_engine.py", "tests/test_axiom_engine_api.py", "axiom/core/benchmark_profiles.py", "tests/test_benchmark_profiles.py", "tests/test_benchmark_profiles_api.py", "tests/test_axiom_engine_cli.py", "tests/test_native_engine.py", "tests/test_model_studio.py", "tests/test_engine_runtime_status.py", "tests/test_cli_model_studio_jobs.py", "e2e/axiom-engine.spec.ts", "e2e/helpers/auth.ts", "e2e/modules.spec.ts", "e2e/workflows.spec.ts", "e2e/evaluation.spec.ts",
-        "e2e/software-updates.spec.ts", "tests/test_software_updates_api.py", "docs/Updates.md", "installers/install.sh", "installers/install.ps1", "axiom/core/updater.py", "tests/test_updater.py", "scripts/build_linux_release.sh", ".github/workflows/release-assets.yml", "e2e/model-registry-filters.spec.ts", "e2e/ollama-service.spec.ts", "e2e/inference.spec.ts", "e2e/inference-benchmark.spec.ts", "e2e/runtime-traces.spec.ts", "e2e/telemetry-monitor.spec.ts", "e2e/dataset-snapshots.spec.ts", "e2e/axiom-engine.spec.ts", "tests/test_workspace_model_registry_filters.py", "tests/test_workflow_store_pagination.py", "tests/test_workflow_api_pagination.py", "tests/test_workflow_cli.py",
+        "pyproject.toml", "kriya/version.py", "kriya/evaluation/ranking.py", "kriya/evaluation/calibration.py", "tests/test_ranking_evaluation.py", "tests/test_calibration_evaluation.py", "docs/Evaluation.md", "src/App.tsx",
+        "src/api/client.ts", "src/components/ApiPlayground.tsx", "src/components/RuntimeConnectorPanel.tsx", "src/components/AgentProfiles.tsx", "src/components/LocalInferencePanel.tsx", "src/components/RuntimeTracePanel.tsx", "src/components/EngineTelemetryMonitor.tsx", "src/components/LocalKriyaEnginePanel.tsx", "src/components/BenchmarkResourceTrends.tsx", "src/components/ModelStudioPanel.tsx", "src/styles.css",
+        "kriya/core/json_schema.py", "tests/test_json_schema.py", "tests/test_inference_structured_api.py", "docs/wiki/Structured-Output.md",
+                "kriya/api/server.py", "kriya/api/workspace.py", "kriya/datasets/snapshots.py", "kriya/api/workflows.py", "kriya/api/engine.py", "kriya/api/inference.py", "kriya/api/model_studio.py", "kriya/core/inference.py", "kriya/core/workflows.py", "kriya/core/ollama_service.py", "kriya/core/native_engine.py", "kriya/core/model_studio.py", "kriya/core/runtime_traces.py", "kriya/core/resource_telemetry.py", "kriya/models/compatibility.py", "kriya/api/diagnostics.py", "kriya/api/runtime_discovery.py", "kriya/api/agent_profiles.py", "kriya/core/runtime_discovery.py", "kriya/core/agent_profiles.py", "kriya/core/engine_fabric_profiles.py", "kriya/cli/agent_profiles.py", "kriya/cli/workflows.py", "kriya/cli/engine.py", "kriya/cli/model_studio.py", "scripts/release_smoke.py", "scripts/verify_package_artifacts.py", "tests/test_package_artifact_verification.py", "tests/test_persisted_schema_inventory.py",
+        "tests/test_release_smoke.py", "tests/test_ollama_service.py", "tests/test_ollama_service_api.py", "tests/test_ollama_model_operations.py", "tests/test_cli_inference.py", "tests/test_kriya_engine.py", "tests/test_kriya_engine_api.py", "kriya/core/benchmark_profiles.py", "tests/test_benchmark_profiles.py", "tests/test_benchmark_profiles_api.py", "tests/test_kriya_engine_cli.py", "tests/test_native_engine.py", "tests/test_model_studio.py", "tests/test_engine_runtime_status.py", "tests/test_cli_model_studio_jobs.py", "e2e/kriya-engine.spec.ts", "e2e/helpers/auth.ts", "e2e/modules.spec.ts", "e2e/workflows.spec.ts", "e2e/evaluation.spec.ts",
+        "e2e/software-updates.spec.ts", "tests/test_software_updates_api.py", "docs/Updates.md", "installers/install.sh", "installers/install.ps1", "kriya/core/updater.py", "tests/test_updater.py", "scripts/build_linux_release.sh", ".github/workflows/release-assets.yml", "e2e/model-registry-filters.spec.ts", "e2e/ollama-service.spec.ts", "e2e/inference.spec.ts", "e2e/inference-benchmark.spec.ts", "e2e/runtime-traces.spec.ts", "e2e/telemetry-monitor.spec.ts", "e2e/dataset-snapshots.spec.ts", "e2e/kriya-engine.spec.ts", "tests/test_workspace_model_registry_filters.py", "tests/test_workflow_store_pagination.py", "tests/test_workflow_api_pagination.py", "tests/test_workflow_cli.py",
         "tests/test_model_compatibility.py", "tests/test_inference_benchmark.py", "tests/test_inference_benchmark_api.py", "tests/test_runtime_traces.py", "tests/test_runtime_traces_api.py", "tests/test_resource_telemetry.py", "tests/test_resource_telemetry_api.py", "tests/test_runtime_discovery.py", "tests/test_runtime_discovery_api.py", "tests/test_agent_profiles.py", "tests/test_agent_profiles_api.py", "tests/test_agent_profiles_cli.py", "tests/test_engine_fabric_profiles.py", "tests/test_engine_fabric_profiles_api.py", "tests/test_engine_fabric_profiles_cli.py", "e2e/api-playground.spec.ts", "e2e/runtime-connectors.spec.ts", "e2e/agent-profiles.spec.ts", "e2e/engine-fabric.spec.ts",
         "docs/Runtime-Discovery.md", "docs/Agent-Profiles.md", "docs/Api-Playground.md", "docs/Local-Inference.md", "docs/Inference-Benchmarking.md", "docs/Local-Engine.md", "docs/Engine-Fabric.md",
         "docs/wiki/Security-and-Privacy.md", "docs/Dataset-Snapshots.md", "docs/Packaging.md", "docs/Storage-Schemas-and-Migrations.md", "docs/DATA-RETENTION.md", ".github/workflows/quality-gates.yml", ".github/workflows/nightly-build.yml",
@@ -1527,7 +1527,7 @@ def inspect(root: Path) -> dict[str, Any]:
         failures.append(f"Could not read project metadata: {type(exc).__name__}")
         project_version = "unknown"
 
-    version_source = (root / "axiom/version.py").read_text(encoding="utf-8")
+    version_source = (root / "kriya/version.py").read_text(encoding="utf-8")
     version_match = re.search(r'^__version__\s*=\s*["\']([^"\']+)', version_source, re.MULTILINE)
     runtime_version = version_match.group(1) if version_match else "unknown"
     if project_version != runtime_version:
@@ -1544,9 +1544,9 @@ def inspect(root: Path) -> dict[str, Any]:
     failures.extend(page_registration_issues(app_source, "agent-profiles"))
     failures.extend(module_catalog_issues(app_source))
     failures.extend(roadmap_ui_issues(app_source, client))
-    ranking_core = (root / "axiom/evaluation/ranking.py").read_text(encoding="utf-8")
-    ranking_api = (root / "axiom/api/evaluation.py").read_text(encoding="utf-8")
-    ranking_cli = (root / "axiom/cli/evaluation.py").read_text(encoding="utf-8")
+    ranking_core = (root / "kriya/evaluation/ranking.py").read_text(encoding="utf-8")
+    ranking_api = (root / "kriya/api/evaluation.py").read_text(encoding="utf-8")
+    ranking_cli = (root / "kriya/cli/evaluation.py").read_text(encoding="utf-8")
     ranking_tests = (root / "tests/test_ranking_evaluation.py").read_text(encoding="utf-8")
     ranking_e2e = (root / "e2e/evaluation.spec.ts").read_text(encoding="utf-8")
     ranking_docs = (root / "docs/Evaluation.md").read_text(encoding="utf-8")
@@ -1594,9 +1594,9 @@ def inspect(root: Path) -> dict[str, Any]:
             if token not in content:
                 failures.append(f"{label} contract is missing: {token}")
 
-    calibration_core = (root / "axiom/evaluation/calibration.py").read_text(encoding="utf-8")
-    calibration_api = (root / "axiom/api/evaluation.py").read_text(encoding="utf-8")
-    calibration_cli = (root / "axiom/cli/evaluation.py").read_text(encoding="utf-8")
+    calibration_core = (root / "kriya/evaluation/calibration.py").read_text(encoding="utf-8")
+    calibration_api = (root / "kriya/api/evaluation.py").read_text(encoding="utf-8")
+    calibration_cli = (root / "kriya/cli/evaluation.py").read_text(encoding="utf-8")
     calibration_tests = (root / "tests/test_calibration_evaluation.py").read_text(encoding="utf-8")
     calibration_e2e = ranking_e2e
     calibration_docs = ranking_docs
@@ -1646,7 +1646,7 @@ def inspect(root: Path) -> dict[str, Any]:
             "calibration evaluation validates probability fields",
             "Calibration evaluation · 3 examples · 2 classes",
         )),
-        ("calibration API authorization", (root / "axiom/api/server.py").read_text(encoding="utf-8"), (
+        ("calibration API authorization", (root / "kriya/api/server.py").read_text(encoding="utf-8"), (
             '"/api/evaluation/calibration"',
         )),
         ("calibration read-scope regression", (root / "tests/test_api_scopes.py").read_text(encoding="utf-8"), (
@@ -1665,9 +1665,9 @@ def inspect(root: Path) -> dict[str, Any]:
             if token not in content:
                 failures.append(f"{label} contract is missing: {token}")
 
-    update_api = (root / "axiom/api/diagnostics.py").read_text(encoding="utf-8")
-    update_core = (root / "axiom/core/updater.py").read_text(encoding="utf-8")
-    update_cli = (root / "axiom/cli/main.py").read_text(encoding="utf-8")
+    update_api = (root / "kriya/api/diagnostics.py").read_text(encoding="utf-8")
+    update_core = (root / "kriya/core/updater.py").read_text(encoding="utf-8")
+    update_cli = (root / "kriya/cli/main.py").read_text(encoding="utf-8")
     update_bash = (root / "installers/install.sh").read_text(encoding="utf-8")
     update_windows = (root / "installers/install.ps1").read_text(encoding="utf-8")
     update_e2e = (root / "e2e/software-updates.spec.ts").read_text(encoding="utf-8")
@@ -1684,9 +1684,9 @@ def inspect(root: Path) -> dict[str, Any]:
         update_linux_release, update_release_workflow,
     ))
 
-    snapshot_core = (root / "axiom/datasets/snapshots.py").read_text(encoding="utf-8")
-    snapshot_api = workspace_api = (root / "axiom/api/workspace.py").read_text(encoding="utf-8")
-    snapshot_cli = (root / "axiom/cli/dataset_profile.py").read_text(encoding="utf-8")
+    snapshot_core = (root / "kriya/datasets/snapshots.py").read_text(encoding="utf-8")
+    snapshot_api = workspace_api = (root / "kriya/api/workspace.py").read_text(encoding="utf-8")
+    snapshot_cli = (root / "kriya/cli/dataset_profile.py").read_text(encoding="utf-8")
     snapshot_client = client
     snapshot_core_tests = (root / "tests/test_dataset_snapshots.py").read_text(encoding="utf-8")
     snapshot_api_tests = (root / "tests/test_dataset_snapshots_api.py").read_text(encoding="utf-8")
@@ -1699,9 +1699,9 @@ def inspect(root: Path) -> dict[str, Any]:
     ))
     component = (root / "src/components/ApiPlayground.tsx").read_text(encoding="utf-8")
 
-    supply_chain_core = (root / "axiom/core/supply_chain.py").read_text(encoding="utf-8")
-    supply_chain_api = (root / "axiom/api/security.py").read_text(encoding="utf-8")
-    supply_chain_cli = (root / "axiom/cli/extended.py").read_text(encoding="utf-8")
+    supply_chain_core = (root / "kriya/core/supply_chain.py").read_text(encoding="utf-8")
+    supply_chain_api = (root / "kriya/api/security.py").read_text(encoding="utf-8")
+    supply_chain_cli = (root / "kriya/cli/extended.py").read_text(encoding="utf-8")
     supply_chain_e2e = (root / "e2e/security-supply-chain.spec.ts").read_text(encoding="utf-8")
     supply_chain_tests = (root / "tests/test_supply_chain.py").read_text(encoding="utf-8")
     supply_chain_api_tests = (root / "tests/test_security_supply_chain_api.py").read_text(encoding="utf-8")
@@ -1712,14 +1712,14 @@ def inspect(root: Path) -> dict[str, Any]:
         app_source, supply_chain_tests, supply_chain_api_tests,
         supply_chain_e2e, supply_chain_docs,
     ))
-    workspace_api = (root / "axiom/api/workspace.py").read_text(encoding="utf-8")
+    workspace_api = (root / "kriya/api/workspace.py").read_text(encoding="utf-8")
     model_registry_e2e = (root / "e2e/model-registry-filters.spec.ts").read_text(encoding="utf-8")
     failures.extend(model_registry_filter_issues(workspace_api, client, app_source, model_registry_e2e))
-    compatibility_core = (root / "axiom/models/compatibility.py").read_text(encoding="utf-8")
+    compatibility_core = (root / "kriya/models/compatibility.py").read_text(encoding="utf-8")
     compatibility_e2e = model_registry_e2e
     failures.extend(model_compatibility_issues(compatibility_core, workspace_api, client, app_source, compatibility_e2e))
-    model_provenance_core = (root / "axiom/models/provenance.py").read_text(encoding="utf-8")
-    model_provenance_cli = (root / "axiom/cli/main.py").read_text(encoding="utf-8")
+    model_provenance_core = (root / "kriya/models/provenance.py").read_text(encoding="utf-8")
+    model_provenance_cli = (root / "kriya/cli/main.py").read_text(encoding="utf-8")
     model_provenance_tests = (root / "tests/test_model_provenance.py").read_text(encoding="utf-8")
     model_provenance_e2e = (root / "e2e/model-provenance.spec.ts").read_text(encoding="utf-8")
     model_provenance_docs = (root / "docs/Model-Provenance.md").read_text(encoding="utf-8")
@@ -1727,13 +1727,13 @@ def inspect(root: Path) -> dict[str, Any]:
         model_provenance_core, workspace_api, model_provenance_cli, client,
         app_source, model_provenance_tests, model_provenance_e2e, model_provenance_docs,
     ))
-    inference_core = (root / "axiom/core/inference.py").read_text(encoding="utf-8")
-    inference_api = (root / "axiom/api/inference.py").read_text(encoding="utf-8")
+    inference_core = (root / "kriya/core/inference.py").read_text(encoding="utf-8")
+    inference_api = (root / "kriya/api/inference.py").read_text(encoding="utf-8")
     inference_panel = (root / "src/components/LocalInferencePanel.tsx").read_text(encoding="utf-8")
     inference_e2e = (root / "e2e/inference-benchmark.spec.ts").read_text(encoding="utf-8")
     failures.extend(inference_benchmark_issues(inference_core, inference_api, client, inference_panel, inference_e2e))
-    ollama_service = (root / "axiom/core/ollama_service.py").read_text(encoding="utf-8")
-    ollama_cli = (root / "axiom/cli/inference.py").read_text(encoding="utf-8")
+    ollama_service = (root / "kriya/core/ollama_service.py").read_text(encoding="utf-8")
+    ollama_cli = (root / "kriya/cli/inference.py").read_text(encoding="utf-8")
     ollama_e2e = (root / "e2e/ollama-service.spec.ts").read_text(encoding="utf-8")
     ollama_tests = (root / "tests/test_ollama_service.py").read_text(encoding="utf-8")
     inference_core_tests = (root / "tests/test_inference_core.py").read_text(encoding="utf-8")
@@ -1742,7 +1742,7 @@ def inspect(root: Path) -> dict[str, Any]:
     for token in ("OLLAMA_HOST = \"127.0.0.1:11434\"", "def start_service(", "def stop_service(", "def service_status(", "def start_model_pull(", "def cancel_model_pull(", "_MAX_CONCURRENT_PULLS = 2", "_MODEL_PULL_TIMEOUT_SECONDS = 1800.0", "def _matches_state("):
         if token not in ollama_service:
             failures.append("Managed Ollama service is missing a safety/lifecycle contract: " + token)
-    for token in ("def _sampling_kwargs(", "top_p: float | None", '@router.post("/generate/stream")', '@router.get("/models/running")', '@router.post("/service/start")', '@router.post("/service/stop")', '@router.post("/models/pull")', '@router.post("/models/inspect")', '@router.post("/models/unload")', "AXIOM_ALLOW_REMOTE_RUNTIME_MANAGEMENT", "cancel_model_pull("):
+    for token in ("def _sampling_kwargs(", "top_p: float | None", '@router.post("/generate/stream")', '@router.get("/models/running")', '@router.post("/service/start")', '@router.post("/service/stop")', '@router.post("/models/pull")', '@router.post("/models/inspect")', '@router.post("/models/unload")', "KRIYA_ALLOW_REMOTE_RUNTIME_MANAGEMENT", "cancel_model_pull("):
         if token not in inference_api:
             failures.append("Ollama API is missing local lifecycle/model operations: " + token)
     for token in ("def validate_sampling_options(", "def stream_local_inference(", "def list_running_local_models(", "def inspect_local_model(", "def unload_local_model(", '"keep_alive": 0', '"template_configured": bool'):
@@ -1751,13 +1751,13 @@ def inspect(root: Path) -> dict[str, Any]:
     for token in ("export type LocalInferenceInput", "stop_sequences?: string[]", "streamLocalInference:", "LocalInferenceStreamEvent", "runningOllamaModels:", "startLocalOllama:", "stopLocalOllama:", "startOllamaModelPull:", "cancelOllamaModelPull:", "inspectOllamaModel:", "unloadOllamaModel:", "export type OllamaModelDetails"):
         if token not in client:
             failures.append("Typed Ollama client is missing a local model operation: " + token)
-    for token in ("Advanced sampling options", "top_p: topPValue", "min_p: minPValue", "stop_sequences: stops", "Stop generation", "streamLocalInference(", "Start Ollama", "Stop AXIOM service", "Pull model", "Show loaded models", "Cancel download", "Inspect model", "Unload from memory", "Local model metadata"):
+    for token in ("Advanced sampling options", "top_p: topPValue", "min_p: minPValue", "stop_sequences: stops", "Stop generation", "streamLocalInference(", "Start Ollama", "Stop KRIYA service", "Pull model", "Show loaded models", "Cancel download", "Inspect model", "Unload from memory", "Local model metadata"):
         if token not in inference_panel:
             failures.append("Runtime GUI is missing Ollama service/model controls: " + token)
     for token in ("--top-p", "--top-k", "--min-p", "--repeat-penalty", "--num-ctx", "--stop", '@infer_app.command("ps")', '@service_app.command("start")', '@service_app.command("stop")', '@infer_app.command("pull")', '@infer_app.command("inspect")', '@infer_app.command("unload")'):
         if token not in ollama_cli:
             failures.append("Ollama CLI is missing a lifecycle/model command: " + token)
-    for token in ("test_service_status_exposes_control_capabilities", "test_stop_refuses_to_signal_a_process_not_owned_by_axiom", "test_start_terminates_process_if_ownership_state_cannot_be_saved", "test_start_reaps_process_if_process_identity_cannot_be_verified", "test_progress_output_removes_terminal_controls"):
+    for token in ("test_service_status_exposes_control_capabilities", "test_stop_refuses_to_signal_a_process_not_owned_by_kriya", "test_start_terminates_process_if_ownership_state_cannot_be_saved", "test_start_reaps_process_if_process_identity_cannot_be_verified", "test_progress_output_removes_terminal_controls"):
         if token not in ollama_tests:
             failures.append("Ollama process-safety tests are missing: " + token)
     for token in ("test_stream_local_inference_yields_token_events", "test_running_model_inventory_reports_loaded_memory_without_raw_content", "test_model_inspection_returns_metadata_without_model_templates", "test_unload_releases_memory_without_deleting_downloaded_model"):
@@ -1766,7 +1766,7 @@ def inspect(root: Path) -> dict[str, Any]:
     for token in ("test_advanced_sampling_options_are_forwarded", "test_invalid_sampling_options_are_rejected"):
         if token not in inference_core_tests:
             failures.append("Ollama advanced sampling core tests are missing: " + token)
-    schema_core = (root / "axiom/core/json_schema.py").read_text(encoding="utf-8")
+    schema_core = (root / "kriya/core/json_schema.py").read_text(encoding="utf-8")
     schema_tests = (root / "tests/test_json_schema.py").read_text(encoding="utf-8")
     structured_api_tests = (root / "tests/test_inference_structured_api.py").read_text(encoding="utf-8")
     structured_docs = (root / "docs/wiki/Structured-Output.md").read_text(encoding="utf-8")
@@ -1787,20 +1787,20 @@ def inspect(root: Path) -> dict[str, Any]:
     for token in ("start Ollama, pull a model with progress", "Show loaded models", "Inspect model", "Unload from memory", '"/api/inference/models/running"', '"/api/inference/models/inspect"', '"/api/inference/models/unload"'):
         if token not in ollama_e2e:
             failures.append("Ollama browser acceptance coverage is missing: " + token)
-    trace_core = (root / "axiom/core/runtime_traces.py").read_text(encoding="utf-8")
-    diagnostics_api = (root / "axiom/api/diagnostics.py").read_text(encoding="utf-8")
+    trace_core = (root / "kriya/core/runtime_traces.py").read_text(encoding="utf-8")
+    diagnostics_api = (root / "kriya/api/diagnostics.py").read_text(encoding="utf-8")
     trace_panel = (root / "src/components/RuntimeTracePanel.tsx").read_text(encoding="utf-8")
     trace_e2e = (root / "e2e/runtime-traces.spec.ts").read_text(encoding="utf-8")
     failures.extend(runtime_trace_issues(trace_core, inference_api, diagnostics_api, client, app_source, trace_panel, trace_e2e))
-    engine_source = (root / "axiom/core/engine.py").read_text(encoding="utf-8")
-    native_source = (root / "axiom/core/native_engine.py").read_text(encoding="utf-8")
-    engine_api = (root / "axiom/api/engine.py").read_text(encoding="utf-8")
-    engine_panel = (root / "src/components/LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
-    engine_e2e = (root / "e2e/axiom-engine.spec.ts").read_text(encoding="utf-8")
-    engine_cli = (root / "axiom/cli/engine.py").read_text(encoding="utf-8")
-    benchmark_profiles_core = (root / "axiom/core/benchmark_profiles.py").read_text(encoding="utf-8")
+    engine_source = (root / "kriya/core/engine.py").read_text(encoding="utf-8")
+    native_source = (root / "kriya/core/native_engine.py").read_text(encoding="utf-8")
+    engine_api = (root / "kriya/api/engine.py").read_text(encoding="utf-8")
+    engine_panel = (root / "src/components/LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
+    engine_e2e = (root / "e2e/kriya-engine.spec.ts").read_text(encoding="utf-8")
+    engine_cli = (root / "kriya/cli/engine.py").read_text(encoding="utf-8")
+    benchmark_profiles_core = (root / "kriya/core/benchmark_profiles.py").read_text(encoding="utf-8")
     benchmark_profiles_api_tests = (root / "tests/test_benchmark_profiles_api.py").read_text(encoding="utf-8")
-    benchmark_profiles_cli_tests = (root / "tests/test_axiom_engine_cli.py").read_text(encoding="utf-8")
+    benchmark_profiles_cli_tests = (root / "tests/test_kriya_engine_cli.py").read_text(encoding="utf-8")
     benchmark_profiles_core_tests = (root / "tests/test_benchmark_profiles.py").read_text(encoding="utf-8")
     benchmark_profiles_docs = (root / "docs/Inference-Benchmarking.md").read_text(encoding="utf-8")
     failures.extend(benchmark_profile_issues(
@@ -1809,21 +1809,21 @@ def inspect(root: Path) -> dict[str, Any]:
         benchmark_profiles_cli_tests, engine_e2e, benchmark_profiles_docs,
     ))
     failures.extend(engine_security_and_lifecycle_issues(engine_source, native_source, engine_api, client, engine_panel, engine_e2e))
-    native_model_studio = (root / "axiom/core/model_studio.py").read_text(encoding="utf-8")
-    native_model_studio_api = (root / "axiom/api/model_studio.py").read_text(encoding="utf-8")
-    native_model_studio_cli = (root / "axiom/cli/model_studio.py").read_text(encoding="utf-8")
+    native_model_studio = (root / "kriya/core/model_studio.py").read_text(encoding="utf-8")
+    native_model_studio_api = (root / "kriya/api/model_studio.py").read_text(encoding="utf-8")
+    native_model_studio_cli = (root / "kriya/cli/model_studio.py").read_text(encoding="utf-8")
     native_model_studio_panel = (root / "src/components/ModelStudioPanel.tsx").read_text(encoding="utf-8")
-    native_engine_panel = (root / "src/components/LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
-    native_engine_cli = (root / "axiom/cli/engine.py").read_text(encoding="utf-8")
+    native_engine_panel = (root / "src/components/LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
+    native_engine_cli = (root / "kriya/cli/engine.py").read_text(encoding="utf-8")
     native_engine_docs = (root / "docs/Local-Engine.md").read_text(encoding="utf-8")
     native_model_studio_tests = (root / "tests/test_model_studio.py").read_text(encoding="utf-8")
     native_model_studio_cli_tests = (root / "tests/test_cli_model_studio_jobs.py").read_text(encoding="utf-8")
-    native_engine_api_tests = (root / "tests/test_axiom_engine_api.py").read_text(encoding="utf-8")
+    native_engine_api_tests = (root / "tests/test_kriya_engine_api.py").read_text(encoding="utf-8")
     native_engine_tests = (root / "tests/test_native_engine.py").read_text(encoding="utf-8")
     native_runtime_status_tests = (root / "tests/test_engine_runtime_status.py").read_text(encoding="utf-8")
-    native_engine_cli_tests = (root / "tests/test_axiom_engine_cli.py").read_text(encoding="utf-8")
-    native_engine_e2e = (root / "e2e/axiom-engine.spec.ts").read_text(encoding="utf-8")
-    native_engine_cli = (root / "axiom/cli/engine.py").read_text(encoding="utf-8")
+    native_engine_cli_tests = (root / "tests/test_kriya_engine_cli.py").read_text(encoding="utf-8")
+    native_engine_e2e = (root / "e2e/kriya-engine.spec.ts").read_text(encoding="utf-8")
+    native_engine_cli = (root / "kriya/cli/engine.py").read_text(encoding="utf-8")
     native_model_studio_e2e = (root / "e2e/model-studio.spec.ts").read_text(encoding="utf-8")
 
     native_readiness_contracts = (
@@ -1853,7 +1853,7 @@ def inspect(root: Path) -> dict[str, Any]:
             "cancellable_byte_progress", "cancel_event=cancel_event", "on_progress=progress",
         )),
         ("Model Studio GUI", native_model_studio_panel, (
-            "Pull a model for AXIOM Native Engine", 'operation:"pull_native"',
+            "Pull a model for KRIYA Native Engine", 'operation:"pull_native"',
             "Pull native checkpoint", "job.progress_bytes", "Cancel operation",
         )),
         ("native Engine CLI surface", native_engine_cli, (
@@ -1910,7 +1910,7 @@ def inspect(root: Path) -> dict[str, Any]:
         )),
         ("native engine API/CLI pull tests", native_engine_api_tests + native_engine_cli_tests, (
             "test_native_engine_pull_endpoint_starts_model_studio_job",
-            "test_engine_pull_downloads_native_model_for_axiom_runtime",
+            "test_engine_pull_downloads_native_model_for_kriya_runtime",
         )),
         ("native Model Studio browser acquisition coverage", native_model_studio_e2e, (
             'config: { operation: "pull_native", repo_id: "Qwen/test" }',
@@ -1919,7 +1919,7 @@ def inspect(root: Path) -> dict[str, Any]:
         )),
         ("native inference and benchmark browser lifecycle coverage", native_engine_e2e, (
             "local_only: true", "remote_code: false", "engineLoaded = true",
-            'getByRole("button", { name: "Run with AXIOM Engine" })',
+            'getByRole("button", { name: "Run with KRIYA Engine" })',
             'getByRole("button", { name: "Unload model" })',
             'getByLabel("Execution device", { exact: true })',
             'option[value="cuda"]',
@@ -1928,7 +1928,7 @@ def inspect(root: Path) -> dict[str, Any]:
             'option[value="xpu"]',
             'expect(requestBody.device).toBe("cpu")',
             'getByRole("button", { name: "Stop benchmark" })',
-            "Benchmark cancelled; AXIOM has been asked to stop the native generation loop.",
+            "Benchmark cancelled; KRIYA has been asked to stop the native generation loop.",
             "benchmarkAbortObserved = true",
         )),
         ("native benchmark core metrics and bounded loop", engine_source, (
@@ -1965,7 +1965,7 @@ def inspect(root: Path) -> dict[str, Any]:
         ("native benchmark GUI telemetry and cancellation", native_engine_panel, (
             "Benchmark native engine",
             "Stop benchmark",
-            "Benchmark cancelled; AXIOM has been asked to stop the native generation loop.",
+            "Benchmark cancelled; KRIYA has been asked to stop the native generation loop.",
             "median_time_to_first_token_ms",
             "layer_weight_bytes_staged",
             "disk_layer_weight_bytes_read",
@@ -2013,8 +2013,8 @@ def inspect(root: Path) -> dict[str, Any]:
         for token in tokens:
             if token not in source:
                 failures.append(f"R087 native-engine {label} contract is missing: {token}")
-    cli_main_source = (root / "axiom/cli/main.py").read_text(encoding="utf-8")
-    cli_extended_source = (root / "axiom/cli/extended.py").read_text(encoding="utf-8")
+    cli_main_source = (root / "kriya/cli/main.py").read_text(encoding="utf-8")
+    cli_extended_source = (root / "kriya/cli/extended.py").read_text(encoding="utf-8")
     cli_json_tests = (root / "tests/test_cli_json.py").read_text(encoding="utf-8")
     cli_surface_tests = (root / "tests/test_cli_surface.py").read_text(encoding="utf-8")
     cli_guide = (root / "docs/CLI-GUIDE.md").read_text(encoding="utf-8")
@@ -2030,9 +2030,9 @@ def inspect(root: Path) -> dict[str, Any]:
             failures.append("Global CLI output regression coverage is missing: " + token)
     if "## Global output controls" not in cli_guide:
         failures.append("CLI guide is missing the global output controls reference.")
-    workflow_core_source = (root / "axiom/core/workflows.py").read_text(encoding="utf-8")
-    workflow_api_source = (root / "axiom/api/workflows.py").read_text(encoding="utf-8")
-    workflow_cli_source = (root / "axiom/cli/workflows.py").read_text(encoding="utf-8")
+    workflow_core_source = (root / "kriya/core/workflows.py").read_text(encoding="utf-8")
+    workflow_api_source = (root / "kriya/api/workflows.py").read_text(encoding="utf-8")
+    workflow_cli_source = (root / "kriya/cli/workflows.py").read_text(encoding="utf-8")
     workflow_client_source = (root / "src/api/client.ts").read_text(encoding="utf-8")
     workflow_ui_source = (root / "src/App.tsx").read_text(encoding="utf-8")
     workflow_e2e_source = (root / "e2e/workflows.spec.ts").read_text(encoding="utf-8")
@@ -2048,8 +2048,8 @@ def inspect(root: Path) -> dict[str, Any]:
         for token in tokens:
             if token not in source:
                 failures.append("Workflow cursor pagination is missing contract token: " + token)
-    trace_core_source = (root / "axiom/core/runtime_traces.py").read_text(encoding="utf-8")
-    trace_api_source = (root / "axiom/api/diagnostics.py").read_text(encoding="utf-8")
+    trace_core_source = (root / "kriya/core/runtime_traces.py").read_text(encoding="utf-8")
+    trace_api_source = (root / "kriya/api/diagnostics.py").read_text(encoding="utf-8")
     trace_client_source = (root / "src/api/client.ts").read_text(encoding="utf-8")
     trace_panel_source = (root / "src/components/RuntimeTracePanel.tsx").read_text(encoding="utf-8")
     trace_tests_source = (root / "tests/test_runtime_traces.py").read_text(encoding="utf-8")
@@ -2088,8 +2088,8 @@ def inspect(root: Path) -> dict[str, Any]:
     ):
         if token not in cli_json_tests:
             failures.append("CLI JSON acceptance coverage is missing: " + token)
-    engine_cli_source = (root / "axiom/cli/engine.py").read_text(encoding="utf-8")
-    engine_cli_tests = (root / "tests/test_axiom_engine_cli.py").read_text(encoding="utf-8")
+    engine_cli_source = (root / "kriya/cli/engine.py").read_text(encoding="utf-8")
+    engine_cli_tests = (root / "tests/test_kriya_engine_cli.py").read_text(encoding="utf-8")
     for token in ('@engine_app.command("discover")', "def engine_discover(", "discover_local_engine_assets()", "generate_local_stream(", '"--stream"', '"--json"'):
         if token not in engine_cli_source:
             failures.append("Native Engine CLI discovery wiring is missing: " + token)
@@ -2098,8 +2098,8 @@ def inspect(root: Path) -> dict[str, Any]:
             failures.append("Native Engine CLI discovery regression coverage is missing: " + token)
     telemetry_panel = (root / "src/components/EngineTelemetryMonitor.tsx").read_text(encoding="utf-8")
     telemetry_e2e = (root / "e2e/telemetry-monitor.spec.ts").read_text(encoding="utf-8")
-    telemetry_history_core = (root / "axiom/core/resource_telemetry.py").read_text(encoding="utf-8")
-    telemetry_history_api = (root / "axiom/api/engine.py").read_text(encoding="utf-8")
+    telemetry_history_core = (root / "kriya/core/resource_telemetry.py").read_text(encoding="utf-8")
+    telemetry_history_api = (root / "kriya/api/engine.py").read_text(encoding="utf-8")
     telemetry_history_core_tests = (root / "tests/test_resource_telemetry.py").read_text(encoding="utf-8")
     telemetry_history_api_tests = (root / "tests/test_resource_telemetry_api.py").read_text(encoding="utf-8")
     failures.extend(resource_monitoring_issues(
@@ -2107,9 +2107,9 @@ def inspect(root: Path) -> dict[str, Any]:
         telemetry_history_core, telemetry_history_api, client,
         telemetry_history_core_tests, telemetry_history_api_tests,
     ))
-    request_admission_core = (root / "axiom/core/request_admission.py").read_text(encoding="utf-8")
-    native_engine_core = (root / "axiom/core/engine.py").read_text(encoding="utf-8")
-    serving_profile_core = (root / "axiom/core/serving_profiles.py").read_text(encoding="utf-8")
+    request_admission_core = (root / "kriya/core/request_admission.py").read_text(encoding="utf-8")
+    native_engine_core = (root / "kriya/core/engine.py").read_text(encoding="utf-8")
+    serving_profile_core = (root / "kriya/core/serving_profiles.py").read_text(encoding="utf-8")
     request_admission_tests = (
         (root / "tests/test_request_admission.py").read_text(encoding="utf-8")
         + (root / "tests/test_native_engine.py").read_text(encoding="utf-8")
@@ -2117,9 +2117,9 @@ def inspect(root: Path) -> dict[str, Any]:
     serving_profiles_tests = (
         (root / "tests/test_serving_profiles.py").read_text(encoding="utf-8")
         + (root / "tests/test_api_admission_errors.py").read_text(encoding="utf-8")
-        + (root / "tests/test_axiom_engine_api.py").read_text(encoding="utf-8")
+        + (root / "tests/test_kriya_engine_api.py").read_text(encoding="utf-8")
     )
-    server_source = (root / "axiom/api/server.py").read_text(encoding="utf-8")
+    server_source = (root / "kriya/api/server.py").read_text(encoding="utf-8")
     serving_profiles_cli = engine_cli_source
     serving_profiles_panel = (root / "src/components/EngineServingProfilesPanel.tsx").read_text(encoding="utf-8")
     serving_profiles_e2e = (root / "e2e/serving-profiles.spec.ts").read_text(encoding="utf-8")
@@ -2130,9 +2130,9 @@ def inspect(root: Path) -> dict[str, Any]:
         request_admission_tests, serving_profiles_tests, serving_profiles_e2e,
         serving_profiles_docs,
     ))
-    benchmark_trend_panel = (root / "src/components/LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
+    benchmark_trend_panel = (root / "src/components/LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
     benchmark_trend_chart = (root / "src/components/BenchmarkResourceTrends.tsx").read_text(encoding="utf-8")
-    benchmark_trend_e2e = (root / "e2e/axiom-engine.spec.ts").read_text(encoding="utf-8")
+    benchmark_trend_e2e = (root / "e2e/kriya-engine.spec.ts").read_text(encoding="utf-8")
     failures.extend(benchmark_resource_trend_issues(
         benchmark_trend_panel, benchmark_trend_chart, benchmark_trend_e2e,
     ))
@@ -2151,28 +2151,28 @@ def inspect(root: Path) -> dict[str, Any]:
     ))
     schema_docs = (root / "docs/Storage-Schemas-and-Migrations.md").read_text(encoding="utf-8")
     schema_sources = {
-        "workflows": (root / "axiom/core/workflows.py").read_text(encoding="utf-8"),
-        "llm_profiles": (root / "axiom/core/llm_profiles.py").read_text(encoding="utf-8"),
-        "security_events": (root / "axiom/core/security_events.py").read_text(encoding="utf-8"),
-        "hardware_snapshots": (root / "axiom/core/hardware_snapshots.py").read_text(encoding="utf-8"),
-        "resource_telemetry": (root / "axiom/core/resource_telemetry.py").read_text(encoding="utf-8"),
-        "workspaces": (root / "axiom/core/workspaces.py").read_text(encoding="utf-8"),
-        "prediction_jobs": (root / "axiom/core/prediction_jobs.py").read_text(encoding="utf-8"),
-        "integrations": (root / "axiom/core/integrations.py").read_text(encoding="utf-8"),
-        "permissions": (root / "axiom/core/tool_permissions.py").read_text(encoding="utf-8"),
-        "registry": (root / "axiom/models/registry.py").read_text(encoding="utf-8"),
-        "workspace_metadata": (root / "axiom/core/workspace_metadata.py").read_text(encoding="utf-8"),
-        "fine_tuning": (root / "axiom/core/fine_tuning.py").read_text(encoding="utf-8"),
-        "model_studio": (root / "axiom/core/model_studio.py").read_text(encoding="utf-8"),
-        "runtime_traces": (root / "axiom/core/runtime_traces.py").read_text(encoding="utf-8"),
+        "workflows": (root / "kriya/core/workflows.py").read_text(encoding="utf-8"),
+        "llm_profiles": (root / "kriya/core/llm_profiles.py").read_text(encoding="utf-8"),
+        "security_events": (root / "kriya/core/security_events.py").read_text(encoding="utf-8"),
+        "hardware_snapshots": (root / "kriya/core/hardware_snapshots.py").read_text(encoding="utf-8"),
+        "resource_telemetry": (root / "kriya/core/resource_telemetry.py").read_text(encoding="utf-8"),
+        "workspaces": (root / "kriya/core/workspaces.py").read_text(encoding="utf-8"),
+        "prediction_jobs": (root / "kriya/core/prediction_jobs.py").read_text(encoding="utf-8"),
+        "integrations": (root / "kriya/core/integrations.py").read_text(encoding="utf-8"),
+        "permissions": (root / "kriya/core/tool_permissions.py").read_text(encoding="utf-8"),
+        "registry": (root / "kriya/models/registry.py").read_text(encoding="utf-8"),
+        "workspace_metadata": (root / "kriya/core/workspace_metadata.py").read_text(encoding="utf-8"),
+        "fine_tuning": (root / "kriya/core/fine_tuning.py").read_text(encoding="utf-8"),
+        "model_studio": (root / "kriya/core/model_studio.py").read_text(encoding="utf-8"),
+        "runtime_traces": (root / "kriya/core/runtime_traces.py").read_text(encoding="utf-8"),
     }
     failures.extend(persisted_schema_inventory_issues(schema_docs, schema_sources))
-    prediction_resume_core = (root / "axiom/core/prediction_jobs.py").read_text(encoding="utf-8")
-    prediction_resume_api = (root / "axiom/api/prediction_jobs.py").read_text(encoding="utf-8")
+    prediction_resume_core = (root / "kriya/core/prediction_jobs.py").read_text(encoding="utf-8")
+    prediction_resume_api = (root / "kriya/api/prediction_jobs.py").read_text(encoding="utf-8")
     prediction_resume_cli = engine_cli_source
-    prediction_resume_mcp = (root / "axiom/mcp/server.py").read_text(encoding="utf-8")
-    prediction_resume_permissions = (root / "axiom/core/tool_permissions.py").read_text(encoding="utf-8")
-    prediction_resume_gui = (root / "src/components/LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
+    prediction_resume_mcp = (root / "kriya/mcp/server.py").read_text(encoding="utf-8")
+    prediction_resume_permissions = (root / "kriya/core/tool_permissions.py").read_text(encoding="utf-8")
+    prediction_resume_gui = (root / "src/components/LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
     prediction_resume_core_tests = (root / "tests/test_prediction_job_resume.py").read_text(encoding="utf-8")
     prediction_resume_api_tests = (root / "tests/test_prediction_jobs_api.py").read_text(encoding="utf-8")
     prediction_resume_cli_tests = (root / "tests/test_prediction_jobs_cli.py").read_text(encoding="utf-8")
@@ -2181,9 +2181,9 @@ def inspect(root: Path) -> dict[str, Any]:
         (root / "docs/Local-Engine.md").read_text(encoding="utf-8")
         + (root / "docs/integrations.md").read_text(encoding="utf-8")
     )
-    prediction_resume_sdk_python_client = (root / "sdk/python/axiom_sdk/client.py").read_text(encoding="utf-8")
-    prediction_resume_sdk_python_types = (root / "sdk/python/axiom_sdk/types.py").read_text(encoding="utf-8")
-    prediction_resume_sdk_python_exports = (root / "sdk/python/axiom_sdk/__init__.py").read_text(encoding="utf-8")
+    prediction_resume_sdk_python_client = (root / "sdk/python/kriya_sdk/client.py").read_text(encoding="utf-8")
+    prediction_resume_sdk_python_types = (root / "sdk/python/kriya_sdk/types.py").read_text(encoding="utf-8")
+    prediction_resume_sdk_python_exports = (root / "sdk/python/kriya_sdk/__init__.py").read_text(encoding="utf-8")
     prediction_resume_sdk_typescript_client = (root / "sdk/typescript/src/client.ts").read_text(encoding="utf-8")
     prediction_resume_sdk_typescript_types = (root / "sdk/typescript/src/types.ts").read_text(encoding="utf-8")
     prediction_resume_sdk_typescript_exports = (root / "sdk/typescript/src/index.ts").read_text(encoding="utf-8")
@@ -2206,21 +2206,21 @@ def inspect(root: Path) -> dict[str, Any]:
         if path not in client:
             failures.append(f"API playground allowlist is missing {path}.")
     failures.extend(api_playground_issues(component, client))
-    contract_examples_core = (root / "axiom/core/api_examples.py").read_text(encoding="utf-8")
-    contract_examples_api = (root / "axiom/api/examples.py").read_text(encoding="utf-8")
-    contract_examples_cli = (root / "axiom/cli/api.py").read_text(encoding="utf-8")
+    contract_examples_core = (root / "kriya/core/api_examples.py").read_text(encoding="utf-8")
+    contract_examples_api = (root / "kriya/api/examples.py").read_text(encoding="utf-8")
+    contract_examples_cli = (root / "kriya/cli/api.py").read_text(encoding="utf-8")
     contract_examples_component = (root / "src/components/ApiPlayground.tsx").read_text(encoding="utf-8")
     contract_examples_e2e = (root / "e2e/api-playground.spec.ts").read_text(encoding="utf-8")
     contract_examples_tests = (root / "tests/test_api_examples.py").read_text(encoding="utf-8")
     contract_examples_docs = (root / "docs/API.md").read_text(encoding="utf-8")
-    contract_examples_server = (root / "axiom/api/server.py").read_text(encoding="utf-8")
+    contract_examples_server = (root / "kriya/api/server.py").read_text(encoding="utf-8")
     failures.extend(api_contract_examples_issues(
         contract_examples_core, contract_examples_api, contract_examples_server,
         contract_examples_cli, cli_main_source, client, contract_examples_component,
         contract_examples_e2e, contract_examples_tests, contract_examples_docs,
     ))
-    snapshot_core = (root / "axiom/core/hardware_snapshots.py").read_text(encoding="utf-8")
-    snapshot_api = (root / "axiom/api/hardware_snapshots.py").read_text(encoding="utf-8")
+    snapshot_core = (root / "kriya/core/hardware_snapshots.py").read_text(encoding="utf-8")
+    snapshot_api = (root / "kriya/api/hardware_snapshots.py").read_text(encoding="utf-8")
     snapshot_panel = (root / "src/components/HardwareSnapshotPanel.tsx").read_text(encoding="utf-8")
     snapshot_e2e = (root / "e2e/hardware-snapshots.spec.ts").read_text(encoding="utf-8")
     snapshot_tests = (
@@ -2234,7 +2234,7 @@ def inspect(root: Path) -> dict[str, Any]:
         + (root / "docs/Storage-Schemas-and-Migrations.md").read_text(encoding="utf-8")
     )
     failures.extend(hardware_snapshot_issues(
-        snapshot_core, snapshot_api, (root / "axiom/api/server.py").read_text(encoding="utf-8"),
+        snapshot_core, snapshot_api, (root / "kriya/api/server.py").read_text(encoding="utf-8"),
         cli_main_source, client, snapshot_panel, app_source, snapshot_e2e,
         snapshot_tests, snapshot_docs,
     ))
@@ -2249,20 +2249,20 @@ def inspect(root: Path) -> dict[str, Any]:
         failures.append("Runtime connector discovery is not wired through the client and GUI.")
     if not all(token in client for token in ("agentProfiles", "createAgentProfile", "updateAgentProfile", "deleteAgentProfile")):
         failures.append("Agent profile operations are missing from the typed API client.")
-    if "AgentProfiles" not in app_source or "register_agent_profiles(app)" not in (root / "axiom/cli/main.py").read_text(encoding="utf-8"):
+    if "AgentProfiles" not in app_source or "register_agent_profiles(app)" not in (root / "kriya/cli/main.py").read_text(encoding="utf-8"):
         failures.append("Agent profiles are not wired to both the GUI and CLI entry point.")
-    server_source = (root / "axiom/api/server.py").read_text(encoding="utf-8")
+    server_source = (root / "kriya/api/server.py").read_text(encoding="utf-8")
     if "agent_profiles_router" not in server_source:
         failures.append("Agent profile API router is not registered.")
-    runtime_api = (root / "axiom/api/runtime_discovery.py").read_text(encoding="utf-8")
+    runtime_api = (root / "kriya/api/runtime_discovery.py").read_text(encoding="utf-8")
     if '@router.get("/runtime-connectors")' not in runtime_api or "discover_runtime_connectors" not in runtime_api:
         failures.append("Runtime connector discovery endpoint is not registered.")
     if "runtime_discovery_router" not in server_source:
         failures.append("Runtime connector discovery router is not included in the API application.")
 
-    fabric_profiles_core = (root / "axiom/core/engine_fabric_profiles.py").read_text(encoding="utf-8")
-    fabric_profiles_api = (root / "axiom/api/engine.py").read_text(encoding="utf-8")
-    fabric_profiles_cli = (root / "axiom/cli/engine.py").read_text(encoding="utf-8")
+    fabric_profiles_core = (root / "kriya/core/engine_fabric_profiles.py").read_text(encoding="utf-8")
+    fabric_profiles_api = (root / "kriya/api/engine.py").read_text(encoding="utf-8")
+    fabric_profiles_cli = (root / "kriya/cli/engine.py").read_text(encoding="utf-8")
     fabric_profiles_ui = (root / "src/components/LocalEngineFabricPanel.tsx").read_text(encoding="utf-8")
     fabric_profiles_client = (root / "src/api/client.ts").read_text(encoding="utf-8")
     fabric_profiles_e2e = (root / "e2e/engine-fabric.spec.ts").read_text(encoding="utf-8")
@@ -2319,14 +2319,14 @@ def inspect(root: Path) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path.cwd(), help="AXIOM repository root")
+    parser.add_argument("--root", type=Path, default=Path.cwd(), help="KRIYA repository root")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of text")
     args = parser.parse_args()
     report = inspect(args.root.resolve())
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
-        print(f"AXIOM release smoke: {report['status'].upper()}")
+        print(f"KRIYA release smoke: {report['status'].upper()}")
         if "project_version" in report:
             print(f"Version: {report['project_version']} (runtime {report['runtime_version']})")
             print(f"Roadmap deliverables detected: {report['roadmap_deliverables']}")

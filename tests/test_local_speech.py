@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core import local_speech
+from kriya.core import local_speech
 
 
 def _workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -37,7 +37,7 @@ def test_resolve_speech_models_only_from_explicit_trusted_root(tmp_path, monkeyp
     piper = root / "en_US-local.onnx"
     piper.write_bytes(b"local-voice")
     (root / "en_US-local.onnx.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("AXIOM_SPEECH_MODEL_ROOTS", str(root))
+    monkeypatch.setenv("KRIYA_SPEECH_MODEL_ROOTS", str(root))
 
     assert local_speech._resolve_trusted_model(str(whisper), "whisper")[0] == whisper.resolve()
     assert local_speech._resolve_trusted_model(str(piper), "piper") == (
@@ -53,7 +53,7 @@ def test_speech_model_resolver_rejects_files_outside_roots_and_missing_piper_con
     outside.write_bytes(b"model")
     piper = root / "voice.onnx"
     piper.write_bytes(b"voice")
-    monkeypatch.setenv("AXIOM_SPEECH_MODEL_ROOTS", str(root))
+    monkeypatch.setenv("KRIYA_SPEECH_MODEL_ROOTS", str(root))
 
     with pytest.raises(ValueError, match="trusted speech model root"):
         local_speech._resolve_trusted_model(str(outside), "whisper")
@@ -71,7 +71,7 @@ def test_speech_model_resolver_rejects_symlinked_model_file(tmp_path, monkeypatc
         link.symlink_to(outside)
     except (OSError, NotImplementedError) as exc:
         pytest.skip(f"File symlinks unavailable: {exc}")
-    monkeypatch.setenv("AXIOM_SPEECH_MODEL_ROOTS", str(root))
+    monkeypatch.setenv("KRIYA_SPEECH_MODEL_ROOTS", str(root))
     with pytest.raises(ValueError, match="trusted speech model root"):
         local_speech._resolve_trusted_model(str(link), "whisper")
 
@@ -88,7 +88,7 @@ def test_transcribe_uses_only_local_whisper_cli_and_bounded_workspace_audio(tmp_
     executable.write_text("test executable stub", encoding="utf-8")
     monkeypatch.setattr(local_speech, "_resolve_trusted_model", lambda *_args: (model, None))
     monkeypatch.setattr(local_speech.shutil, "which", lambda name: str(executable) if name == "whisper-cli" else None)
-    monkeypatch.setenv("AXIOM_SECRET_TOKEN", "must-not-be-inherited")
+    monkeypatch.setenv("KRIYA_SECRET_TOKEN", "must-not-be-inherited")
     observed = {}
 
     class FakeProcess:
@@ -99,7 +99,7 @@ def test_transcribe_uses_only_local_whisper_cli_and_bounded_workspace_audio(tmp_
             observed["audio"] = input_path.read_bytes()
             prefix = command[command.index("-of") + 1]
             Path(prefix + ".txt").write_text("  Hello from local speech.\\n", encoding="utf-8")
-            assert kwargs["env"].get("AXIOM_SECRET_TOKEN") is None
+            assert kwargs["env"].get("KRIYA_SECRET_TOKEN") is None
             self.stderr = io.BytesIO(b"")
             self.stdin = None
             self.returncode = 0
@@ -121,7 +121,7 @@ def test_transcribe_uses_only_local_whisper_cli_and_bounded_workspace_audio(tmp_
     assert report["transcript"] == "Hello from local speech.\\n"
     assert report["audio"] == {"format": "wav", "size_bytes": len(audio)}
     assert report["privacy"]["network_used"] is False
-    assert report["privacy"]["audio_persisted_by_axiom"] is False
+    assert report["privacy"]["audio_persisted_by_kriya"] is False
     assert observed["audio"] == audio
     assert observed["command"][0] == str(executable)
     assert "-ng" in observed["command"]
@@ -220,19 +220,19 @@ def test_synthesize_uses_local_piper_and_returns_bounded_wav(tmp_path, monkeypat
             self.returncode = -9
 
     monkeypatch.setattr(local_speech.subprocess, "Popen", FakeProcess)
-    report = local_speech.synthesize_local_speech(str(model), "Hello AXIOM.", speaker_id=1)
+    report = local_speech.synthesize_local_speech(str(model), "Hello KRIYA.", speaker_id=1)
     assert report["engine"] == "piper"
     assert base64.b64decode(report["audio_base64"]) == wav_data
     assert report["audio"]["format"] == "wav"
     assert report["audio"]["sample_rate_hz"] == 16_000
     assert report["audio"]["duration_seconds"] == 0.01
     assert report["privacy"]["network_used"] is False
-    assert report["privacy"]["text_persisted_by_axiom"] is False
+    assert report["privacy"]["text_persisted_by_kriya"] is False
     assert "--cuda" not in observed["command"]
     assert observed["kwargs"]["shell"] is False
     assert observed["timeout"] == 180
     assert observed["kwargs"]["stderr"] == local_speech.subprocess.PIPE
-    assert bytes(observed["process_input"].value) == b"Hello AXIOM."
+    assert bytes(observed["process_input"].value) == b"Hello KRIYA."
 
 
 def test_synthesize_rejects_invalid_text_options_and_missing_runtime(tmp_path, monkeypatch):

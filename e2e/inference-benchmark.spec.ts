@@ -53,7 +53,7 @@ test.describe("Measured local inference benchmark", () => {
         await route.fulfill({ json: benchmarkResult });
       } else if (url.pathname === "/api/engine/status") {
         await route.fulfill({ json: {
-          engine: "axiom-local-engine", ready: false,
+          engine: "kriya-local-engine", ready: false,
           packages: {}, versions: {}, loaded: false, architecture: null,
           model_loading: "local_files_only", remote_code: false,
           setup_note: "Optional local dependencies are not installed.",
@@ -134,7 +134,7 @@ test.describe("Measured local inference benchmark", () => {
       } else if (url.pathname === "/api/inference/status") {
         await route.fulfill({ json: { backend: "ollama", endpoint: "http://127.0.0.1:11434", runtime_installed: true, status: "online", models: ["test-model"], error: null, checked_at: "2026-10-22T00:00:00Z" } });
       } else if (url.pathname === "/api/engine/status") {
-        await route.fulfill({ json: { engine: "axiom-local-engine", ready: false, packages: {}, versions: {}, loaded: false, architecture: null, model_loading: "local_files_only", remote_code: false, setup_note: "Optional dependencies missing.", scope_note: "Test.", checked_at: "2026-10-22T00:00:00Z" } });
+        await route.fulfill({ json: { engine: "kriya-local-engine", ready: false, packages: {}, versions: {}, loaded: false, architecture: null, model_loading: "local_files_only", remote_code: false, setup_note: "Optional dependencies missing.", scope_note: "Test.", checked_at: "2026-10-22T00:00:00Z" } });
       } else if (url.pathname === "/api/diagnostics/runtime-connectors") {
         await route.fulfill({ json: { schema_version: 1, discovery_mode: "passive_local_discovery", checked_at: "2026-10-22T00:00:00Z", connectors: [], scope_note: "Test." } });
       } else if (url.pathname === "/api/diagnostics/runtime-traces" && request.method() === "GET") {

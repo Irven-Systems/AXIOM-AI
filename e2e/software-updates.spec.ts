@@ -8,8 +8,8 @@ const detectedUpdate = {
   update_available: true,
   release: {
     tag_name: "v0.4.0-beta.1",
-    name: "AXIOM Beta 1",
-    html_url: "https://github.com/manit6752025/AXIOM-AI/releases/tag/v0.4.0-beta.1",
+    name: "KRIYA Beta 1",
+    html_url: "https://github.com/Irven-Systems/Kriya-AI/releases/tag/v0.4.0-beta.1",
     published_at: "2026-12-01T00:00:00Z",
     prerelease: true,
   },
@@ -71,12 +71,12 @@ test("Software Updates detects the install source and applies a confirmed verifi
   await expect(page.getByText("Linux standalone bundle", { exact: true })).toBeVisible();
   await expect(page.getByText("v0.3.0-beta.8", { exact: true })).toBeVisible();
   await expect(page.getByText("v0.4.0-beta.1", { exact: true })).toBeVisible();
-  await expect(page.getByLabel("AXIOM update channel")).toHaveValue("beta");
+  await expect(page.getByLabel("KRIYA update channel")).toHaveValue("beta");
   await page.getByRole("button", { name: "Install v0.4.0-beta.1" }).click();
 
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toEqual({ method: "POST", body: { channel: "beta", confirm: true } });
-  await expect(page.getByRole("status").filter({ hasText: "AXIOM 0.4.0-beta.1 has been installed" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "KRIYA 0.4.0-beta.1 has been installed" })).toBeVisible();
   await expect(page.getByText("UP TO DATE", { exact: true })).toBeVisible();
   expect(requested.some((value) => value === "/api/diagnostics/update")).toBe(true);
 });
@@ -95,7 +95,7 @@ test("Software Updates keeps custom source checkouts on the manual update path",
         update_supported: false,
         detection: "installer_marker",
       },
-      update_note: "This installation is a source checkout. Update it with Git in the checkout; AXIOM will not overwrite uncommitted source files.",
+      update_note: "This installation is a source checkout. Update it with Git in the checkout; KRIYA will not overwrite uncommitted source files.",
     },
   }));
 

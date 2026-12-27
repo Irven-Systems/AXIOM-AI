@@ -1,13 +1,13 @@
 # Software supply-chain inventory and dependency vulnerability audit
 
-AXIOM exposes two deliberately separate supply-chain operations from
-**Diagnostics** and the `axiom security` CLI.
+KRIYA exposes two deliberately separate supply-chain operations from
+**Diagnostics** and the `kriya security` CLI.
 
 ## Export an SPDX 2.3 SBOM
 
 ~~~bash
-axiom security sbom
-axiom security sbom --output ./axiom-installed-environment.spdx.json
+kriya security sbom
+kriya security sbom --output ./kriya-installed-environment.spdx.json
 ~~~
 
 The JSON endpoint is `GET /api/security/sbom`. It inventories installed Python
@@ -18,7 +18,7 @@ only when the referenced dependency is also installed.
 The export includes no package file contents, host installation paths,
 credentials, or network-derived data. It does not import or execute installed
 package code. Its document contains only fields defined by the SPDX 2.3 JSON
-format; AXIOM-specific scope and content-fingerprint details are carried in a
+format; KRIYA-specific scope and content-fingerprint details are carried in a
 standard SPDX annotation comment rather than non-standard top-level keys.
 The content fingerprint is deterministic for the same package metadata.
 License fields use `NOASSERTION`: package metadata is not sufficient to grant
@@ -26,7 +26,7 @@ or verify redistribution rights. The generated document is validated in CI
 against the official SPDX 2.3.1 JSON schema, the maintenance schema compatible
 with SPDX 2.3.
 
-The export target is create-only. AXIOM refuses to overwrite an existing file,
+The export target is create-only. KRIYA refuses to overwrite an existing file,
 follow symbolic-link parent components, or write through an output symlink;
 new files receive private permissions where supported.
 
@@ -34,7 +34,7 @@ new files receive private permissions where supported.
 
 ~~~bash
 pip install -e ".[security-audit]"
-axiom security vulnerabilities --allow-network --timeout 90 --output ./dependency-audit.json
+kriya security vulnerabilities --allow-network --timeout 90 --output ./dependency-audit.json
 ~~~
 
 The matching endpoint is `POST /api/security/dependency-audit`. A scan does

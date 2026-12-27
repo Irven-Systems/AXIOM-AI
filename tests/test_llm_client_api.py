@@ -3,9 +3,9 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import llm_client as llm_api
-from axiom.api import openai_compat
-from axiom.core import llm_client
+from kriya.api import llm_client as llm_api
+from kriya.api import openai_compat
+from kriya.core import llm_client
 
 
 def _client(*routers) -> TestClient:
@@ -22,7 +22,7 @@ def test_provider_catalog_endpoint_is_read_only_and_secret_free() -> None:
     body = response.json()
     assert body["credentials_persisted"] is False
     assert {item["id"] for item in body["providers"]} >= {
-        "axiom-local", "openai", "anthropic", "gemini", "deepseek", "moonshot", "openai-compatible"
+        "kriya-local", "openai", "anthropic", "gemini", "deepseek", "moonshot", "openai-compatible"
     }
 
 
@@ -48,7 +48,7 @@ def test_local_model_inventory_endpoint_returns_client_result(monkeypatch) -> No
     monkeypatch.setattr(llm_client, "list_models", lambda provider, api_key=None, base_url=None: {
         "provider": provider, "models": ["tiny"], "credential_storage": "not_applicable", "execution": "local"
     })
-    response = _client(llm_api.router).post("/api/llm/models", json={"provider": "axiom-local"})
+    response = _client(llm_api.router).post("/api/llm/models", json={"provider": "kriya-local"})
 
     assert response.status_code == 200
     assert response.json()["models"] == ["tiny"]
@@ -60,7 +60,7 @@ def test_llm_chat_endpoint_returns_normalized_result(monkeypatch) -> None:
     def fake_chat(provider, model, messages, **kwargs):
         captured.update({"provider": provider, "model": model, "messages": messages, **kwargs})
         return {
-            "provider": "axiom-local",
+            "provider": "kriya-local",
             "model": "tiny",
             "response": "hello",
             "prompt_tokens": 2,
@@ -73,7 +73,7 @@ def test_llm_chat_endpoint_returns_normalized_result(monkeypatch) -> None:
 
     monkeypatch.setattr(llm_client, "chat", fake_chat)
     response = _client(llm_api.router).post("/api/llm/chat", json={
-        "provider": "axiom-local",
+        "provider": "kriya-local",
         "model": "tiny",
         "messages": [{"role": "user", "content": "hello"}],
         "max_tokens": 16,
@@ -131,7 +131,7 @@ def test_ollama_local_chat_does_not_require_cloud_consent(monkeypatch) -> None:
 
 
 def test_openai_compatible_bridge_requires_bearer_token_when_configured(monkeypatch) -> None:
-    monkeypatch.setenv("AXIOM_OPENAI_API_TOKEN", "bridge-token-sentinel")
+    monkeypatch.setenv("KRIYA_OPENAI_API_TOKEN", "bridge-token-sentinel")
     monkeypatch.setattr(openai_compat, "_native_models", lambda: [{
         "name": "tiny", "path": "/trusted/tiny", "model_type": "llama"
     }])
@@ -161,7 +161,7 @@ def test_llm_chat_api_rejects_invalid_sampling_limits() -> None:
         {"stop_sequences": ["STOP"] * 17},
     ):
         response = _client(llm_api.router).post("/api/llm/chat", json={
-            "provider": "axiom-local",
+            "provider": "kriya-local",
             "model": "tiny",
             "messages": [{"role": "user", "content": "test"}],
             **body,
@@ -245,20 +245,20 @@ def test_openai_ollama_multi_choice_is_rejected_without_invoking_ollama(monkeypa
         "model": "ollama/tiny", "n": 2, "messages": [{"role": "user", "content": "hello"}],
     })
     assert response.status_code == 422
-    assert "AXIOM-native models only" in response.json()["error"]["message"]
+    assert "KRIYA-native models only" in response.json()["error"]["message"]
 
 
 
 def test_llm_chat_resolves_a_saved_environment_reference_without_returning_it(tmp_path, monkeypatch) -> None:
-    from axiom.core.llm_profiles import LLMProfileStore
+    from kriya.core.llm_profiles import LLMProfileStore
 
     monkeypatch.setattr(llm_api, "LLMProfileStore", lambda: LLMProfileStore(tmp_path))
-    monkeypatch.setenv("AXIOM_TEST_CHAT_KEY", "chat-profile-secret-sentinel")
+    monkeypatch.setenv("KRIYA_TEST_CHAT_KEY", "chat-profile-secret-sentinel")
     profile = LLMProfileStore(tmp_path).save(
         name="Cloud profile",
         provider="deepseek",
         model="deepseek-chat",
-        api_key_env="AXIOM_TEST_CHAT_KEY",
+        api_key_env="KRIYA_TEST_CHAT_KEY",
     )
     captured = {}
 
@@ -303,14 +303,14 @@ def test_llm_chat_resolves_a_saved_environment_reference_without_returning_it(tm
 
 
 def test_saved_environment_secret_is_not_resolved_before_cloud_consent(tmp_path, monkeypatch) -> None:
-    from axiom.core.llm_profiles import LLMProfileStore
+    from kriya.core.llm_profiles import LLMProfileStore
 
     monkeypatch.setattr(llm_api, "LLMProfileStore", lambda: LLMProfileStore(tmp_path))
     profile = LLMProfileStore(tmp_path).save(
         name="Consent gate",
         provider="deepseek",
         model="deepseek-chat",
-        api_key_env="AXIOM_CONSENT_GATED_KEY",
+        api_key_env="KRIYA_CONSENT_GATED_KEY",
     )
 
     def unexpected_resolution(_reference):

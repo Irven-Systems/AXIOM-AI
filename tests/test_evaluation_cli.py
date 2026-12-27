@@ -2,8 +2,8 @@ import json
 
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
-from axiom.evaluation.store import EvaluationStore
+from kriya.cli.main import app
+from kriya.evaluation.store import EvaluationStore
 
 
 def test_cli_runs_lists_shows_and_deletes_offline_reports(tmp_path, monkeypatch):

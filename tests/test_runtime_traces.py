@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from axiom.core.runtime_traces import (
+from kriya.core.runtime_traces import (
     MAX_RUNTIME_TRACES,
     clear_runtime_traces,
     list_runtime_traces,
@@ -151,7 +151,7 @@ def test_trace_listing_rejects_overlong_search() -> None:
 def test_runtime_trace_buffers_are_separate_for_each_workspace():
     from pathlib import Path
 
-    from axiom.core.workspace_context import reset_workspace_context, set_workspace_context
+    from kriya.core.workspace_context import reset_workspace_context, set_workspace_context
 
     first = set_workspace_context(Path("/workspace/one"), "ws-" + "1" * 32)
     try:

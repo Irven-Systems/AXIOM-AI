@@ -2,16 +2,16 @@ import { expect, test } from "@playwright/test";
 import { ensureAuthenticated } from "./helpers/auth";
 
 const backend = (id: string, name: string, status: "ready" | "setup_required", supportsChat: boolean, models: string[] = []) => ({
-  id, name, kind: id === "axiom-native" ? "native" : "openai-compatible",
+  id, name, kind: id === "kriya-native" ? "native" : "openai-compatible",
   benchmark_requirements: {
     schema_version: 1,
-    adapter_id: `axiom-engine-fabric-benchmark-v1:${id}`,
+    adapter_id: `kriya-engine-fabric-benchmark-v1:${id}`,
     backend_id: id,
     runtime: {
-      kind: id === "axiom-native" ? "in_process" : "loopback_service",
+      kind: id === "kriya-native" ? "in_process" : "loopback_service",
       component: id,
       readiness_evidence: "Live adapter/model inventory check.",
-      endpoint: id === "axiom-native" ? null : "http://127.0.0.1:11434",
+      endpoint: id === "kriya-native" ? null : "http://127.0.0.1:11434",
       inventory_route: id === "ollama" ? "/api/tags" : "/v1/models",
     },
     model: { selection: "exact_model_id", inventory_source: "local adapter inventory", supported_formats: ["local model files"], must_be_discoverable: true, notes: "Exact model ID." },
@@ -25,29 +25,29 @@ const backend = (id: string, name: string, status: "ready" | "setup_required", s
     privacy: { prompt_returned: false, responses_returned: false, results_persisted: false, cloud_provider_used: false },
     scope_note: "Adapter requirements only.",
   },
-  endpoint: id === "axiom-native" ? null : "http://127.0.0.1:8080",
+  endpoint: id === "kriya-native" ? null : "http://127.0.0.1:8080",
   supports_chat: supportsChat, formats: ["local model files"],
   strengths: ["Local execution", "No cloud routing", "Bounded API"],
   tradeoffs: ["Model/backend compatibility must be checked", "Measured speed varies by hardware"],
   best_for: ["balanced"], status, installed: status === "ready", reachable: status === "ready",
   models, model_count: models.length, error: status === "ready" ? null : "Install or configure a compatible local model.",
-  scope: id === "axiom-native" ? "in_process_native_engine" : "fixed_loopback_only",
+  scope: id === "kriya-native" ? "in_process_native_engine" : "fixed_loopback_only",
   generation: {
-    transport: id === "axiom-native" ? "in_process" : id === "ollama" ? "ollama_options" : "openai_compatible",
+    transport: id === "kriya-native" ? "in_process" : id === "ollama" ? "ollama_options" : "openai_compatible",
     parameter_mapping: {
-      max_new_tokens: id === "axiom-native" ? "max_new_tokens" : id === "ollama" ? "options.num_predict" : "max_tokens",
+      max_new_tokens: id === "kriya-native" ? "max_new_tokens" : id === "ollama" ? "options.num_predict" : "max_tokens",
       temperature: id === "ollama" ? "options.temperature" : "temperature",
       top_p: id === "ollama" ? "options.top_p" : "top_p",
       top_k: id === "ollama" ? "options.top_k" : "top_k (extension)",
-      min_p: id === "axiom-native" ? "min_p" : id === "ollama" ? "options.min_p" : "unsupported",
-      repetition_penalty: id === "axiom-native" ? "repetition_penalty" : id === "ollama" ? "options.repeat_penalty" : id === "vllm" ? "repetition_penalty" : "repeat_penalty",
+      min_p: id === "kriya-native" ? "min_p" : id === "ollama" ? "options.min_p" : "unsupported",
+      repetition_penalty: id === "kriya-native" ? "repetition_penalty" : id === "ollama" ? "options.repeat_penalty" : id === "vllm" ? "repetition_penalty" : "repeat_penalty",
       seed: id === "ollama" ? "options.seed" : "seed",
       stop_sequences: id === "ollama" ? "options.stop" : "stop",
     },
-    native_sampling_controls: id === "axiom-native" || id === "ollama"
+    native_sampling_controls: id === "kriya-native" || id === "ollama"
       ? ["temperature", "top_p", "top_k", "min_p", "repetition_penalty", "seed", "stop_sequences"]
       : ["temperature", "top_p", "seed", "stop_sequences"],
-    extension_sampling_controls: id === "axiom-native" || id === "ollama" ? [] : ["top_k", "repetition_penalty"],
+    extension_sampling_controls: id === "kriya-native" || id === "ollama" ? [] : ["top_k", "repetition_penalty"],
     note: "Test fixture; parameter acceptance depends on the selected runtime.",
   },
 });
@@ -114,7 +114,7 @@ test("Engine Fabric compares local engines and routes chat to the chosen service
       await route.fulfill({ json: {
         schema_version: 1,
         backend_id: "ollama",
-        adapter_id: "axiom-engine-fabric-benchmark-v1:ollama",
+        adapter_id: "kriya-engine-fabric-benchmark-v1:ollama",
         requirements: backend("ollama", "Ollama", "ready", true, ["tiny-local"]).benchmark_requirements,
         preflight: { status: "ready", runtime_status: "ready", runtime_ready: true, model_id: "tiny-local", model_available: true, reason: null },
         can_benchmark: true,
@@ -155,7 +155,7 @@ test("Engine Fabric compares local engines and routes chat to the chosen service
         { id: "portable", label: "Portable / quantized" }, { id: "minimal-daemons", label: "Minimal background services" },
       ],
       backends: [
-        backend("axiom-native", "AXIOM Native Engine", "setup_required", false),
+        backend("kriya-native", "KRIYA Native Engine", "setup_required", false),
         backend("ollama", "Ollama", "ready", true, ["qwen2.5:0.5b", "tiny-local"]),
         backend("llama-cpp", "llama.cpp server", "ready", true, ["tiny-local"]),
         backend("lm-studio", "LM Studio local server", "setup_required", true),
@@ -170,7 +170,7 @@ test("Engine Fabric compares local engines and routes chat to the chosen service
   await page.goto("/?page=runtime");
   const engineFabricPanel = page.locator(".engine-fabric-panel");
   await expect(engineFabricPanel.getByRole("heading", { name: "Choose the right local engine" })).toBeVisible();
-  await expect(engineFabricPanel.getByText("AXIOM Native Engine", { exact: true }).first()).toBeVisible();
+  await expect(engineFabricPanel.getByText("KRIYA Native Engine", { exact: true }).first()).toBeVisible();
   await expect(engineFabricPanel.getByText("Recommended for this profile").first()).toBeVisible();
   await engineFabricPanel.getByLabel("Execution strategy", { exact: true }).selectOption("selected");
   await engineFabricPanel.getByLabel("Local engine", { exact: true }).selectOption("ollama");

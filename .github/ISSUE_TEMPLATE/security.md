@@ -10,9 +10,9 @@ assignees: ""
 
 Please **do not disclose sensitive vulnerability details in this public issue**.
 
-Use the AXIOM security policy instead:
+Use the KRIYA security policy instead:
 
-https://github.com/NetCore-Technologies/AXIOM-AI/blob/main/SECURITY.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/SECURITY.md
 
 If you have already posted sensitive information publicly, remove it where possible and contact the project maintainers through the security process.
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.artifact_security import inspect_release_artifact
+from kriya.core.artifact_security import inspect_release_artifact
 
 
 def _wheel(path: Path, *, tamper_record: bool = False) -> Path:

@@ -2,9 +2,9 @@
 
 Launch the local browser interface with:
 
-    axiom gui
+    kriya gui
 
-Use `axiom gui --no-open` to print the local URL without opening a browser.
+Use `kriya gui --no-open` to print the local URL without opening a browser.
 
 ## Global command palette
 
@@ -108,9 +108,9 @@ The Explorer is a discoverability layer. It does not make planned roadmap items 
 
 ## Quick troubleshooting
 
-1. Confirm the intended build with `axiom version`.
-2. Run `axiom doctor --json` and inspect failed check IDs.
-3. Restart `axiom gui` from the intended workspace.
+1. Confirm the intended build with `kriya version`.
+2. Run `kriya doctor --json` and inspect failed check IDs.
+3. Restart `kriya gui` from the intended workspace.
 4. Record the visible request/correlation ID for API failures; redact private paths and environment details.
 5. Inspect any support archive before sharing it.
 

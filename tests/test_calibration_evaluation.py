@@ -8,9 +8,9 @@ import pytest
 from pydantic import ValidationError
 from typer.testing import CliRunner
 
-from axiom.api.evaluation import CalibrationEvaluationInput, evaluate_calibration
-from axiom.cli.main import app
-from axiom.evaluation.calibration import evaluate_calibration_jsonl_stream
+from kriya.api.evaluation import CalibrationEvaluationInput, evaluate_calibration
+from kriya.cli.main import app
+from kriya.evaluation.calibration import evaluate_calibration_jsonl_stream
 
 
 def _payload() -> bytes:
@@ -259,7 +259,7 @@ def test_calibration_evaluation_cli_emits_metrics(tmp_path, monkeypatch):
 
 
 def test_calibration_evaluation_api_uses_workspace_safe_dataset_and_returns_metrics(tmp_path, monkeypatch):
-    import axiom.api.evaluation as evaluation_api
+    import kriya.api.evaluation as evaluation_api
 
     root = tmp_path / "data"
     root.mkdir()

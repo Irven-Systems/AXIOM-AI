@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  AxiomAPIError,
-  AxiomClient,
-  AxiomConfigurationError,
-  AxiomNetworkError,
+  KriyaAPIError,
+  KriyaClient,
+  KriyaConfigurationError,
+  KriyaNetworkError,
 } from "../dist/index.js";
 
 function jsonResponse(value, status = 200, headers = {}) {
@@ -21,7 +21,7 @@ test("sends bearer, workspace and request ID headers on every request", async ()
     requests.push({ url: new URL(input.toString()), init, headers: new Headers(init.headers) });
     return jsonResponse({ status: "ok", version: "test" }, 200, { "x-request-id": "server-id" });
   };
-  const client = new AxiomClient({
+  const client = new KriyaClient({
     baseUrl: "http://127.0.0.1:40507",
     token: "read-token",
     workspaceId: "ws-123",
@@ -33,7 +33,7 @@ test("sends bearer, workspace and request ID headers on every request", async ()
   assert.equal(health.status, "ok");
   assert.equal(requests.length, 1);
   assert.equal(requests[0].headers.get("authorization"), "Bearer read-token");
-  assert.equal(requests[0].headers.get("x-axiom-workspace-id"), "ws-123");
+  assert.equal(requests[0].headers.get("x-kriya-workspace-id"), "ws-123");
   assert.equal(requests[0].headers.get("x-sdk-test"), "typescript");
   assert.match(requests[0].headers.get("x-request-id"), /^[a-f0-9]{32}$/);
   assert.equal(requests[0].init.redirect, "error");
@@ -42,7 +42,7 @@ test("sends bearer, workspace and request ID headers on every request", async ()
 
 test("serializes query parameters and JSON request bodies", async () => {
   const requests = [];
-  const client = new AxiomClient({
+  const client = new KriyaClient({
     fetchImpl: async (input, init = {}) => {
       requests.push({ url: new URL(input.toString()), init, headers: new Headers(init.headers) });
       return jsonResponse({ workspace: { id: "ws-new", name: "Restored" } }, 201);
@@ -61,8 +61,8 @@ test("serializes query parameters and JSON request bodies", async () => {
   client.close();
 });
 
-test("converts AXIOM error envelopes into typed errors", async () => {
-  const client = new AxiomClient({
+test("converts KRIYA error envelopes into typed errors", async () => {
+  const client = new KriyaClient({
     fetchImpl: async () => jsonResponse({
       request_id: "from-body",
       error: {
@@ -76,7 +76,7 @@ test("converts AXIOM error envelopes into typed errors", async () => {
   await assert.rejects(
     () => client.health(),
     (error) => {
-      assert.ok(error instanceof AxiomAPIError);
+      assert.ok(error instanceof KriyaAPIError);
       assert.equal(error.statusCode, 404);
       assert.equal(error.code, "workspace_not_found");
       assert.equal(error.requestId, "from-header");
@@ -90,7 +90,7 @@ test("converts AXIOM error envelopes into typed errors", async () => {
 test("restores ZIP data and downloads workspace backups as bytes", async () => {
   const requests = [];
   const archive = new Blob(["PK\x03\x04archive"], { type: "application/zip" });
-  const client = new AxiomClient({
+  const client = new KriyaClient({
     fetchImpl: async (input, init = {}) => {
       const url = new URL(input.toString());
       requests.push({ url, init, headers: new Headers(init.headers) });
@@ -117,7 +117,7 @@ test("restores ZIP data and downloads workspace backups as bytes", async () => {
 });
 
 test("exposes workspace backup response bodies as a streaming reader", async () => {
-  const client = new AxiomClient({
+  const client = new KriyaClient({
     fetchImpl: async () => new Response(
       new ReadableStream({
         start(controller) {
@@ -142,18 +142,18 @@ test("exposes workspace backup response bodies as a streaming reader", async () 
 });
 
 test("rejects insecure remote origins, invalid paths and protected custom headers", async () => {
-  assert.throws(() => new AxiomClient({ baseUrl: "http://api.example.com" }), AxiomConfigurationError);
-  assert.throws(() => new AxiomClient({ baseUrl: "https://user:pass@example.com" }), AxiomConfigurationError);
-  assert.throws(() => new AxiomClient({ headers: { Authorization: "override" } }), AxiomConfigurationError);
-  const client = new AxiomClient();
-  await assert.rejects(() => client.request("GET", "https://example.invalid/api/health"), AxiomConfigurationError);
-  await assert.rejects(() => client.request("GET", "/api/../openapi.json"), AxiomConfigurationError);
+  assert.throws(() => new KriyaClient({ baseUrl: "http://api.example.com" }), KriyaConfigurationError);
+  assert.throws(() => new KriyaClient({ baseUrl: "https://user:pass@example.com" }), KriyaConfigurationError);
+  assert.throws(() => new KriyaClient({ headers: { Authorization: "override" } }), KriyaConfigurationError);
+  const client = new KriyaClient();
+  await assert.rejects(() => client.request("GET", "https://example.invalid/api/health"), KriyaConfigurationError);
+  await assert.rejects(() => client.request("GET", "/api/../openapi.json"), KriyaConfigurationError);
   client.close();
 });
 
 test("does not retry failures and converts aborted requests into network errors", async () => {
   let calls = 0;
-  const client = new AxiomClient({
+  const client = new KriyaClient({
     timeoutMs: 10,
     fetchImpl: async (_input, init = {}) => {
       calls += 1;
@@ -165,14 +165,14 @@ test("does not retry failures and converts aborted requests into network errors"
     },
   });
 
-  await assert.rejects(() => client.health(), AxiomNetworkError);
+  await assert.rejects(() => client.health(), KriyaNetworkError);
   assert.equal(calls, 1);
   client.close();
 });
 
 test("keeps request timeouts active while streaming a large backup body", async () => {
   let fetchCalls = 0;
-  const client = new AxiomClient({
+  const client = new KriyaClient({
     timeoutMs: 25,
     fetchImpl: async (_input, init = {}) => {
       fetchCalls += 1;
@@ -191,7 +191,7 @@ test("keeps request timeouts active while streaming a large backup body", async 
   await assert.rejects(
     () => reader.read(),
     (error) => {
-      assert.ok(error instanceof AxiomNetworkError);
+      assert.ok(error instanceof KriyaNetworkError);
       assert.match(error.message, /timed out/);
       return true;
     },
@@ -202,28 +202,28 @@ test("keeps request timeouts active while streaming a large backup body", async 
 
 test("rejects control characters in workspace names and duplicate headers", () => {
   assert.throws(
-    () => new AxiomClient({ workspaceId: "ws\nheader" }),
-    AxiomConfigurationError,
+    () => new KriyaClient({ workspaceId: "ws\nheader" }),
+    KriyaConfigurationError,
   );
   assert.throws(
-    () => new AxiomClient({ headers: { "X-SDK": "one", "x-sdk": "two" } }),
-    AxiomConfigurationError,
+    () => new KriyaClient({ headers: { "X-SDK": "one", "x-sdk": "two" } }),
+    KriyaConfigurationError,
   );
-  const client = new AxiomClient();
-  assert.throws(() => client.createWorkspace("bad\nname"), AxiomConfigurationError);
+  const client = new KriyaClient();
+  assert.throws(() => client.createWorkspace("bad\nname"), KriyaConfigurationError);
   client.close();
 });
 
 test("refuses calls after close", async () => {
-  const client = new AxiomClient();
+  const client = new KriyaClient();
   client.close();
-  await assert.rejects(() => client.health(), AxiomConfigurationError);
+  await assert.rejects(() => client.health(), KriyaConfigurationError);
 });
 
 test("exposes typed prediction-job start, history, status, cancellation and checkpoint resume", async () => {
   const requests = [];
   const jobId = "a".repeat(32);
-  const client = new AxiomClient({
+  const client = new KriyaClient({
     fetchImpl: async (input, init = {}) => {
       const url = new URL(input.toString());
       requests.push({ url, init });
@@ -296,11 +296,11 @@ test("exposes typed prediction-job start, history, status, cancellation and chec
 });
 
 test("validates prediction job identifiers and required local start paths", () => {
-  const client = new AxiomClient();
-  assert.throws(() => client.resumePredictionJob("../unsafe"), AxiomConfigurationError);
+  const client = new KriyaClient();
+  assert.throws(() => client.resumePredictionJob("../unsafe"), KriyaConfigurationError);
   assert.throws(
     () => client.startPredictionJob({ model_path: "", dataset_path: "data/eval.jsonl", output_path: "data/out.jsonl" }),
-    AxiomConfigurationError,
+    KriyaConfigurationError,
   );
   assert.throws(
     () => client.startPredictionJob({
@@ -309,7 +309,7 @@ test("validates prediction job identifiers and required local start paths", () =
       output_path: "data/out.jsonl",
       unexpected: true,
     }),
-    AxiomConfigurationError,
+    KriyaConfigurationError,
   );
   assert.throws(
     () => client.startPredictionJob({
@@ -318,7 +318,7 @@ test("validates prediction job identifiers and required local start paths", () =
       output_path: "data/out.jsonl",
       device: "cloud",
     }),
-    AxiomConfigurationError,
+    KriyaConfigurationError,
   );
   assert.throws(
     () => client.startPredictionJob({
@@ -326,7 +326,7 @@ test("validates prediction job identifiers and required local start paths", () =
       dataset_path: "data/eval.jsonl",
       output_path: "data/nested/out.jsonl",
     }),
-    AxiomConfigurationError,
+    KriyaConfigurationError,
   );
   assert.throws(
     () => client.startPredictionJob({
@@ -335,7 +335,7 @@ test("validates prediction job identifiers and required local start paths", () =
       output_path: "data/out.jsonl",
       prediction_field: "prompt",
     }),
-    AxiomConfigurationError,
+    KriyaConfigurationError,
   );
   assert.throws(
     () => client.startPredictionJob({
@@ -345,7 +345,7 @@ test("validates prediction job identifiers and required local start paths", () =
       device: "mps",
       precision: "bf16",
     }),
-    AxiomConfigurationError,
+    KriyaConfigurationError,
   );
   client.close();
 });
@@ -355,7 +355,7 @@ test("validates prediction job identifiers and required local start paths", () =
 
 test("exposes read-only diagnostics, roadmap, runtime-trace and security operations", async () => {
   const requests = [];
-  const client = new AxiomClient({
+  const client = new KriyaClient({
     fetchImpl: async (input, init = {}) => {
       const url = new URL(input.toString());
       requests.push({ url, init });
@@ -391,11 +391,11 @@ test("exposes read-only diagnostics, roadmap, runtime-trace and security operati
 });
 
 test("bounds runtime-trace SDK query arguments before network requests", () => {
-  const client = new AxiomClient();
-  assert.throws(() => client.runtimeTraces({ limit: 0 }), AxiomConfigurationError);
-  assert.throws(() => client.runtimeTraces({ limit: 201 }), AxiomConfigurationError);
-  assert.throws(() => client.runtimeTraces({ offset: -1 }), AxiomConfigurationError);
-  assert.throws(() => client.runtimeTraces({ offset: 201 }), AxiomConfigurationError);
-  assert.throws(() => client.runtimeTraces({ search: "x".repeat(121) }), AxiomConfigurationError);
+  const client = new KriyaClient();
+  assert.throws(() => client.runtimeTraces({ limit: 0 }), KriyaConfigurationError);
+  assert.throws(() => client.runtimeTraces({ limit: 201 }), KriyaConfigurationError);
+  assert.throws(() => client.runtimeTraces({ offset: -1 }), KriyaConfigurationError);
+  assert.throws(() => client.runtimeTraces({ offset: 201 }), KriyaConfigurationError);
+  assert.throws(() => client.runtimeTraces({ search: "x".repeat(121) }), KriyaConfigurationError);
   client.close();
 });

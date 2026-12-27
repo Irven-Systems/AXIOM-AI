@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 runner = CliRunner()
 
@@ -20,7 +20,7 @@ def _private_workspace(root: Path) -> tuple[Path, tuple[str, ...]]:
         "CLI_SUPPORT_DATA_SECRET",
         "CLI_SUPPORT_ENV_SECRET",
     )
-    (root / "axiom.yaml").write_text(
+    (root / "kriya.yaml").write_text(
         f"project:\n  name: bundle-test\napi_key: {secrets[0]}\n",
         encoding="utf-8",
     )

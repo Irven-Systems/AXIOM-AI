@@ -1,7 +1,7 @@
 from typer.testing import CliRunner
 
-import axiom.cli.tools as cli_tools
-from axiom.cli.main import app
+import kriya.cli.tools as cli_tools
+from kriya.cli.main import app
 
 runner = CliRunner()
 
@@ -43,7 +43,7 @@ def test_tools_install_defaults_to_a_preview(monkeypatch):
     result = runner.invoke(app, ["tools", "install", "claude-code"])
 
     assert result.exit_code == 0, result.stdout
-    assert "AXIOM command" in result.stdout
+    assert "KRIYA command" in result.stdout
     assert called is False
 
 

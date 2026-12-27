@@ -4,7 +4,7 @@ This hidden archive preserves non-runtime development material so it does not cl
 
 ## `legacy-feature-pack/`
 
-An earlier roadmap feature-pack manifest, scope/QA notes, status snapshot, and source overlay. It is retained only for historical comparison. It is not an installable patch, does not describe current test status, and must not be applied over the current checkout. The active implementation lives under `axiom/`; active product documentation lives under `docs/`; the current scoped roadmap is `ROADMAP.md`.
+An earlier roadmap feature-pack manifest, scope/QA notes, status snapshot, and source overlay. It is retained only for historical comparison. It is not an installable patch, does not describe current test status, and must not be applied over the current checkout. The active implementation lives under `kriya/`; active product documentation lives under `docs/`; the current scoped roadmap is `ROADMAP.md`.
 
 The old manifest describes the original feature-pack bundle and may reference source paths or hashes from that bundle rather than this archive layout.
 
@@ -14,4 +14,4 @@ Snapshots created while editing files. They are not loaded by the application or
 
 ## Cleanup
 
-The accidental zero-byte root files `axiom-ui@0.1.1` and `tsc` were removed. `.gitignore` now ignores `.axiom-patch-backups/` so future local patch snapshots are not accidentally added to the repository.
+The accidental zero-byte root files `kriya-ui@0.1.1` and `tsc` were removed. `.gitignore` now ignores `.kriya-patch-backups/` so future local patch snapshots are not accidentally added to the repository.

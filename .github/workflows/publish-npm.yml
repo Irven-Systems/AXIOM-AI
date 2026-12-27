@@ -54,9 +54,9 @@ jobs:
           set -euo pipefail
 
           npm pkg set \
-            repository.url="git+https://github.com/manit6752025/AXIOM-AI.git"
+            repository.url="git+https://github.com/Irven-Systems/Kriya-AI.git"
 
-          node --check bin/axiom.mjs
+          node --check bin/kriya.mjs
 
           node --input-type=module <<'JS'
           import fs from "node:fs";
@@ -65,7 +65,7 @@ jobs:
             fs.readFileSync("package.json", "utf8")
           );
 
-          if (pkg.name !== "@netcore-technologies/axiom-cli") {
+          if (pkg.name !== "@netcore-technologies/kriya-cli") {
             throw new Error(`Unexpected package name: ${pkg.name}`);
           }
 
@@ -77,8 +77,8 @@ jobs:
             throw new Error("The package is marked private.");
           }
 
-          if (!pkg.bin?.axiom || !fs.existsSync(pkg.bin.axiom)) {
-            throw new Error("The axiom executable is missing.");
+          if (!pkg.bin?.kriya || !fs.existsSync(pkg.bin.kriya)) {
+            throw new Error("The kriya executable is missing.");
           }
 
           fs.appendFileSync(
@@ -88,7 +88,7 @@ jobs:
 
           console.log(`Package: ${pkg.name}`);
           console.log(`Version: ${pkg.version}`);
-          console.log(`Executable: ${pkg.bin.axiom}`);
+          console.log(`Executable: ${pkg.bin.kriya}`);
           JS
 
       - name: Verify release tag matches package version

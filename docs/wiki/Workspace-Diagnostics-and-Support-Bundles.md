@@ -1,24 +1,24 @@
 # Workspace Diagnostics and Support Bundles
 
-AXIOM's CLI and Control Center share read-only workspace checks intended to identify common setup problems without silently changing a project.
+KRIYA's CLI and Control Center share read-only workspace checks intended to identify common setup problems without silently changing a project.
 
 ## Commands
 
-    axiom doctor
-    axiom doctor --json
-    axiom status --json
-    axiom roadmap audit
-    axiom roadmap audit --json
-    axiom support-bundle --output ./axiom-support-bundle.zip
-    axiom support-bundle --output ./axiom-support-bundle.zip --force --json
+    kriya doctor
+    kriya doctor --json
+    kriya status --json
+    kriya roadmap audit
+    kriya roadmap audit --json
+    kriya support-bundle --output ./kriya-support-bundle.zip
+    kriya support-bundle --output ./kriya-support-bundle.zip --force --json
 
 Use `--force` only when intentionally replacing an existing output file. Without it, the CLI refuses to overwrite; output symlinks and symlinked parent directories are rejected.
 
 ## Checks
 
-The diagnostics path covers workspace discovery, `axiom.yaml` parsing, unsafe symlink entries, filesystem read/write access, free disk space, Python compatibility, and required package imports. Results include stable IDs so automation can consume them without scraping human prose.
+The diagnostics path covers workspace discovery, `kriya.yaml` parsing, unsafe symlink entries, filesystem read/write access, free disk space, Python compatibility, and required package imports. Results include stable IDs so automation can consume them without scraping human prose.
 
-Set `AXIOM_WORKSPACE=/path/to/project` to select a workspace. `--workspace` explicitly overrides it for `doctor` and `support-bundle`. Otherwise, discovery selects the nearest parent containing a regular `axiom.yaml`, then falls back to the current directory. Caller-provided workspace symlinks are rejected.
+Set `KRIYA_WORKSPACE=/path/to/project` to select a workspace. `--workspace` explicitly overrides it for `doctor` and `support-bundle`. Otherwise, discovery selects the nearest parent containing a regular `kriya.yaml`, then falls back to the current directory. Caller-provided workspace symlinks are rejected.
 
 ## Roadmap audit
 

@@ -4,7 +4,7 @@ import json
 
 from typer.testing import CliRunner
 
-import axiom.cli.engine as engine_cli
+import kriya.cli.engine as engine_cli
 
 
 runner = CliRunner()

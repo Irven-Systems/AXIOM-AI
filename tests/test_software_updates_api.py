@@ -3,8 +3,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import diagnostics
-from axiom.core import updater
+from kriya.api import diagnostics
+from kriya.core import updater
 
 
 def _client() -> TestClient:
@@ -21,8 +21,8 @@ def _status(*, channel: str = "beta", update_available: bool = True, supported: 
         "update_available": update_available,
         "release": {
             "tag_name": "v0.4.0-beta.1",
-            "name": "AXIOM Beta 1",
-            "html_url": "https://github.com/manit6752025/AXIOM-AI/releases/tag/v0.4.0-beta.1",
+            "name": "KRIYA Beta 1",
+            "html_url": "https://github.com/Irven-Systems/Kriya-AI/releases/tag/v0.4.0-beta.1",
             "published_at": "2026-12-01T00:00:00Z",
             "prerelease": True,
         },
@@ -73,7 +73,7 @@ def test_update_apply_dispatches_detected_installation_and_returns_effective_cha
         "channel": "linux_onedir",
         "release_tag": "v0.3.0-beta.8",
         "release_channel": "beta",
-        "install_root": "/private/install/axiom",
+        "install_root": "/private/install/kriya",
         "update_supported": True,
     }
     status = _status(channel="beta")

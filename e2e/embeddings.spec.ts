@@ -11,7 +11,7 @@ test("Runtime embeds bounded local text and displays vector metadata only", asyn
     requestPayload = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({ json: {
       schema_version: 1,
-      engine: "axiom-local-embeddings",
+      engine: "kriya-local-embeddings",
       model: { name: "tiny-encoder", dimension: 32 },
       device: "cpu",
       request: { input_count: 1, chunk_count: 1, batch_size: 8, max_length: 256,
@@ -31,7 +31,7 @@ test("Runtime embeds bounded local text and displays vector metadata only", asyn
   await page.goto("/?page=runtime");
   await expect(page.getByRole("heading", { name: "Local text embeddings", exact: true })).toBeVisible();
   await page.getByLabel("Local embedding model path").fill("models/tiny-encoder");
-  await page.getByLabel("Text to embed").fill("AXIOM stays local.");
+  await page.getByLabel("Text to embed").fill("KRIYA stays local.");
   await page.getByLabel("Local embedding execution device", { exact: true }).selectOption("cpu");
   await page.getByRole("button", { name: "Generate local embeddings" }).click();
 
@@ -39,10 +39,10 @@ test("Runtime embeds bounded local text and displays vector metadata only", asyn
   await expect(page.getByText("32 dimensions · 1 chunk(s) · cpu · L2 normalized", { exact: true })).toBeVisible();
   expect(requestPayload).toMatchObject({
     model_path: "models/tiny-encoder",
-    texts: ["AXIOM stays local."],
+    texts: ["KRIYA stays local."],
     device: "cpu",
   });
-  expect(JSON.stringify(requestPayload)).toContain("AXIOM stays local.");
+  expect(JSON.stringify(requestPayload)).toContain("KRIYA stays local.");
   const resultPanel = await page.locator(".embedding-result").innerText();
-  expect(resultPanel).not.toContain("AXIOM stays local.");
+  expect(resultPanel).not.toContain("KRIYA stays local.");
 });

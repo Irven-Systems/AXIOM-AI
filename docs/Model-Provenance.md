@@ -1,11 +1,11 @@
 # Local model provenance and security evidence
 
-AXIOM can inspect a model directory without loading its weights, importing model
+KRIYA can inspect a model directory without loading its weights, importing model
 code, or contacting a remote service:
 
 ~~~bash
-axiom model provenance ./models/qwen3-8b --json
-axiom model provenance ./models/qwen3-8b --model-id 0123456789abcdef0123456789abcdef --json
+kriya model provenance ./models/qwen3-8b --json
+kriya model provenance ./models/qwen3-8b --model-id 0123456789abcdef0123456789abcdef --json
 ~~~
 
 The Control Center exposes the same operation from **Models → Discover local →
@@ -41,7 +41,7 @@ and 16 GiB of combined weight data; a larger checkpoint returns
 checkpoint digest. In other words, the scanner hashes a maximum of 512 weight files
 per checkpoint. License evidence is capped at 64 candidate files, 16 MiB
 aggregate candidate bytes, and 1 MiB per file. When the aggregate count or byte
-limit is exceeded, AXIOM reports `skipped_count_or_total_size_limit` and returns
+limit is exceeded, KRIYA reports `skipped_count_or_total_size_limit` and returns
 no partial license-file digest set; the report includes candidate counts/bytes
 and the active limits. Symlink components in the selected model path are
 rejected, not resolved through.
@@ -56,7 +56,7 @@ sources.
 A local license file or registry license label is not a legal determination.
 The user must review the actual license terms and any model-specific usage
 restrictions before redistribution or commercial deployment. Registry review
-states are human-entered records, not an AXIOM legal approval.
+states are human-entered records, not an KRIYA legal approval.
 
 The report contains metadata and digests only. It does not include model
 weights, README/license bodies, tokenizer content, or source text.

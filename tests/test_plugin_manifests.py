@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from axiom.core.plugin_manifests import (
+from kriya.core.plugin_manifests import (
     PluginManifestError,
     PluginManifestStore,
     validate_plugin_manifest,
@@ -71,7 +71,7 @@ def test_manifest_is_canonical_strict_and_disallows_executable_fields():
 
 
 def test_manifest_grants_are_default_deny_scope_limited_and_hash_bound(tmp_path):
-    store = PluginManifestStore(tmp_path / ".axiom")
+    store = PluginManifestStore(tmp_path / ".kriya")
     registered = store.register(manifest())
     digest = registered["sha256"]
     assert store.is_allowed("com.example.research", "search", ["read"]) is False
@@ -124,7 +124,7 @@ def test_manifest_grants_are_default_deny_scope_limited_and_hash_bound(tmp_path)
 
 
 def test_manifest_versions_follow_semver_and_duplicate_ids_are_rejected(tmp_path):
-    store = PluginManifestStore(tmp_path / ".axiom")
+    store = PluginManifestStore(tmp_path / ".kriya")
     store.register(manifest("1.0.0-alpha.1"))
     store.register(manifest("1.0.0-alpha.2"))
     store.register(manifest("1.0.0-alpha.10"))
@@ -147,7 +147,7 @@ def test_manifest_semver_rejects_empty_segments_and_compares_numeric_prerelease_
 def test_manifest_store_serializes_concurrent_registrations_without_lost_updates(tmp_path):
     from concurrent.futures import ThreadPoolExecutor
 
-    root = tmp_path / ".axiom"
+    root = tmp_path / ".kriya"
 
     def register(index: int) -> str:
         candidate = manifest()
@@ -168,7 +168,7 @@ def test_manifest_store_files_and_directory_use_private_permissions(tmp_path):
 
     if os.name != "posix":
         pytest.skip("POSIX permission bits are not portable to this platform")
-    store = PluginManifestStore(tmp_path / ".axiom")
+    store = PluginManifestStore(tmp_path / ".kriya")
     store.register(manifest())
     assert stat.S_IMODE(store.root.stat().st_mode) == 0o700
     assert stat.S_IMODE(store.registry_file.stat().st_mode) == 0o600
@@ -176,7 +176,7 @@ def test_manifest_store_files_and_directory_use_private_permissions(tmp_path):
 
 
 def test_manifest_registry_lock_and_registry_symlinks_are_rejected_without_writes(tmp_path):
-    store = PluginManifestStore(tmp_path / ".axiom")
+    store = PluginManifestStore(tmp_path / ".kriya")
     registered = store.register(manifest())
     lock_target = tmp_path / "outside-lock-target"
     lock_target.write_text("outside sentinel", encoding="utf-8")
@@ -204,7 +204,7 @@ def test_manifest_registry_lock_and_registry_symlinks_are_rejected_without_write
 
 
 def test_manifest_store_fails_closed_for_tampered_registry_and_symlinks(tmp_path):
-    root = tmp_path / ".axiom"
+    root = tmp_path / ".kriya"
     store = PluginManifestStore(root)
     store.register(manifest())
     raw = json.loads(store.registry_file.read_text(encoding="utf-8"))
@@ -226,7 +226,7 @@ def test_manifest_store_fails_closed_for_tampered_registry_and_symlinks(tmp_path
 
 
 def test_manifest_store_rejects_malformed_unhashable_grant_scopes_and_duplicate_json_keys(tmp_path):
-    store = PluginManifestStore(tmp_path / ".axiom")
+    store = PluginManifestStore(tmp_path / ".kriya")
     record = store.register(manifest())
     stored = json.loads(store.registry_file.read_text(encoding="utf-8"))
     stored["grants"]["com.example.research"] = {
@@ -246,7 +246,7 @@ def test_manifest_store_rejects_malformed_unhashable_grant_scopes_and_duplicate_
 
 
 def test_empty_plugin_grants_are_rejected_and_leave_default_deny(tmp_path):
-    store = PluginManifestStore(tmp_path / ".axiom")
+    store = PluginManifestStore(tmp_path / ".kriya")
     registered = store.register(manifest())
     with pytest.raises(PluginManifestError, match="at least one"):
         store.grant(
@@ -259,9 +259,9 @@ def test_empty_plugin_grants_are_rejected_and_leave_default_deny(tmp_path):
 
 
 def test_manifest_store_enforces_workspace_registry_capacity(tmp_path, monkeypatch):
-    from axiom.core import plugin_manifests
+    from kriya.core import plugin_manifests
 
-    store = PluginManifestStore(tmp_path / ".axiom")
+    store = PluginManifestStore(tmp_path / ".kriya")
     monkeypatch.setattr(plugin_manifests, "MAX_MANIFESTS", 1)
     store.register(manifest())
     other = manifest()
@@ -272,7 +272,7 @@ def test_manifest_store_enforces_workspace_registry_capacity(tmp_path, monkeypat
 def test_plugin_manifest_api_keeps_registration_default_deny_and_invalidates_grants(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     monkeypatch.chdir(tmp_path)
     with TestClient(create_app()) as client:
@@ -361,12 +361,12 @@ def test_plugin_manifest_api_keeps_registration_default_deny_and_invalidates_gra
 def test_plugin_manifest_api_reports_durable_audit_failure_after_registry_mutation(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
-    from axiom.core.plugin_manifests import PluginManifestStore
+    from kriya.api.server import create_app
+    from kriya.core.plugin_manifests import PluginManifestStore
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "axiom.api.security.record_security_event",
+        "kriya.api.security.record_security_event",
         lambda _event_type: (_ for _ in ()).throw(OSError("journal unavailable")),
     )
     with TestClient(create_app()) as client:
@@ -379,7 +379,7 @@ def test_plugin_manifest_api_reports_durable_audit_failure_after_registry_mutati
 def test_plugin_manifest_api_rejects_non_object_and_extra_envelope_fields(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     monkeypatch.chdir(tmp_path)
     with TestClient(create_app()) as client:
@@ -407,7 +407,7 @@ def test_plugin_manifest_api_rejects_non_object_and_extra_envelope_fields(tmp_pa
 def test_plugin_manifest_cli_validate_register_grant_list_and_revoke(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
-    from axiom.cli.main import app
+    from kriya.cli.main import app
 
     monkeypatch.chdir(tmp_path)
     manifest_path = tmp_path / "plugin.json"
@@ -449,7 +449,7 @@ def test_plugin_manifest_cli_validate_register_grant_list_and_revoke(tmp_path, m
 
 
 def test_plugin_manifest_cli_rejects_duplicate_json_keys_and_symlink_files(tmp_path):
-    from axiom.cli.plugins import _read_manifest
+    from kriya.cli.plugins import _read_manifest
 
     duplicate = tmp_path / "duplicate.json"
     duplicate.write_text(
@@ -472,7 +472,7 @@ def test_plugin_manifest_cli_rejects_duplicate_json_keys_and_symlink_files(tmp_p
 def test_published_manifest_schema_and_example_match_runtime_validator(tmp_path):
     from pathlib import Path
 
-    from axiom.core.plugin_manifests import _PLUGIN_VERSION
+    from kriya.core.plugin_manifests import _PLUGIN_VERSION
 
     repository = Path(__file__).resolve().parents[1]
     schema = json.loads((repository / "docs/schemas/plugin-manifest-v1.schema.json").read_text(encoding="utf-8"))

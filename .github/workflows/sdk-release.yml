@@ -1,4 +1,4 @@
-name: Publish AXIOM SDK packages
+name: Publish KRIYA SDK packages
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: axiom-sdk-publish-${{ github.ref }}-${{ inputs.package }}
+  group: kriya-sdk-publish-${{ github.ref }}-${{ inputs.package }}
   cancel-in-progress: false
 
 jobs:
@@ -57,35 +57,35 @@ jobs:
       - name: Install Python wheel from the release artifact in a clean environment
         if: inputs.package == 'both' || inputs.package == 'python' || inputs.package == 'validate-only'
         run: |
-          python -m venv "$RUNNER_TEMP/axiom-sdk-wheel-check"
-          "$RUNNER_TEMP/axiom-sdk-wheel-check/bin/python" -m pip install --upgrade pip
-          "$RUNNER_TEMP/axiom-sdk-wheel-check/bin/python" -m pip install --no-deps dist/python/*.whl
-          "$RUNNER_TEMP/axiom-sdk-wheel-check/bin/python" - <<'PY'
+          python -m venv "$RUNNER_TEMP/kriya-sdk-wheel-check"
+          "$RUNNER_TEMP/kriya-sdk-wheel-check/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/kriya-sdk-wheel-check/bin/python" -m pip install --no-deps dist/python/*.whl
+          "$RUNNER_TEMP/kriya-sdk-wheel-check/bin/python" - <<'PY'
           from importlib.metadata import version
-          from axiom_sdk import AxiomClient, API_CONTRACT_VERSION
+          from kriya_sdk import KriyaClient, API_CONTRACT_VERSION
 
-          assert version("axiom-ai-sdk") == "1.0.0"
+          assert version("kriya-ai-sdk") == "1.0.0"
           assert API_CONTRACT_VERSION == 1
-          assert callable(AxiomClient)
+          assert callable(KriyaClient)
           print("Built Python wheel installed and imported successfully.")
           PY
       - name: Install TypeScript tarball from the release artifact in a clean project
         if: inputs.package == 'both' || inputs.package == 'typescript' || inputs.package == 'validate-only'
         run: |
-          mkdir -p "$RUNNER_TEMP/axiom-sdk-tarball-check"
-          npm install --prefix "$RUNNER_TEMP/axiom-sdk-tarball-check" --ignore-scripts --no-audit --no-fund dist/typescript/*.tgz
-          cd "$RUNNER_TEMP/axiom-sdk-tarball-check"
+          mkdir -p "$RUNNER_TEMP/kriya-sdk-tarball-check"
+          npm install --prefix "$RUNNER_TEMP/kriya-sdk-tarball-check" --ignore-scripts --no-audit --no-fund dist/typescript/*.tgz
+          cd "$RUNNER_TEMP/kriya-sdk-tarball-check"
           node --input-type=module -e '
             import assert from "node:assert/strict";
-            import { AxiomClient, API_CONTRACT_VERSION } from "@axiom-ai/sdk";
+            import { KriyaClient, API_CONTRACT_VERSION } from "@kriya-ai/sdk";
             assert.equal(API_CONTRACT_VERSION, 1);
-            const client = new AxiomClient();
+            const client = new KriyaClient();
             client.close();
             console.log("Built TypeScript tarball installed and imported successfully.");
           '
       - uses: actions/upload-artifact@v7
         with:
-          name: axiom-sdk-release-artifacts
+          name: kriya-sdk-release-artifacts
           path: dist/
           if-no-files-found: error
           retention-days: 7
@@ -97,13 +97,13 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/axiom-ai-sdk/
+      url: https://pypi.org/project/kriya-ai-sdk/
     permissions:
       id-token: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: axiom-sdk-release-artifacts
+          name: kriya-sdk-release-artifacts
           path: dist
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
@@ -116,7 +116,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: npm
-      url: https://www.npmjs.com/package/@axiom-ai/sdk
+      url: https://www.npmjs.com/package/@kriya-ai/sdk
     permissions:
       contents: read
       id-token: write
@@ -130,7 +130,7 @@ jobs:
         run: npm install --global npm@11.15.0
       - uses: actions/download-artifact@v8
         with:
-          name: axiom-sdk-release-artifacts
+          name: kriya-sdk-release-artifacts
           path: dist
       - name: Publish package with GitHub OIDC and provenance
         run: npm publish dist/typescript/*.tgz --provenance --access public
@@ -147,17 +147,17 @@ jobs:
           python-version: "3.11"
       - name: Install the published wheel into a clean virtual environment
         run: |
-          python -m venv "$RUNNER_TEMP/axiom-python-sdk-verify"
-          source "$RUNNER_TEMP/axiom-python-sdk-verify/bin/activate"
+          python -m venv "$RUNNER_TEMP/kriya-python-sdk-verify"
+          source "$RUNNER_TEMP/kriya-python-sdk-verify/bin/activate"
           python -m pip install --upgrade pip
-          python -m pip install --no-cache-dir "axiom-ai-sdk==1.0.0"
+          python -m pip install --no-cache-dir "kriya-ai-sdk==1.0.0"
           python - <<'PY'
           from importlib.metadata import version
-          from axiom_sdk import AxiomClient, API_CONTRACT_VERSION
+          from kriya_sdk import KriyaClient, API_CONTRACT_VERSION
 
-          assert version("axiom-ai-sdk") == "1.0.0"
+          assert version("kriya-ai-sdk") == "1.0.0"
           assert API_CONTRACT_VERSION == 1
-          assert callable(AxiomClient)
+          assert callable(KriyaClient)
           print("Published Python SDK installed and imported successfully.")
           PY
 
@@ -172,15 +172,15 @@ jobs:
           node-version: "22"
       - name: Install the published package into a clean project
         run: |
-          mkdir -p "$RUNNER_TEMP/axiom-typescript-sdk-verify"
-          npm install --prefix "$RUNNER_TEMP/axiom-typescript-sdk-verify" --ignore-scripts --no-audit --no-fund "@axiom-ai/sdk@1.0.0"
-          cd "$RUNNER_TEMP/axiom-typescript-sdk-verify"
+          mkdir -p "$RUNNER_TEMP/kriya-typescript-sdk-verify"
+          npm install --prefix "$RUNNER_TEMP/kriya-typescript-sdk-verify" --ignore-scripts --no-audit --no-fund "@kriya-ai/sdk@1.0.0"
+          cd "$RUNNER_TEMP/kriya-typescript-sdk-verify"
           node --input-type=module -e '
             import assert from "node:assert/strict";
-            import { AxiomClient, API_CONTRACT_VERSION } from "@axiom-ai/sdk";
+            import { KriyaClient, API_CONTRACT_VERSION } from "@kriya-ai/sdk";
             assert.equal(API_CONTRACT_VERSION, 1);
-            assert.equal(typeof AxiomClient, "function");
-            const client = new AxiomClient();
+            assert.equal(typeof KriyaClient, "function");
+            const client = new KriyaClient();
             client.close();
             console.log("Published TypeScript SDK installed and imported successfully.");
           '

@@ -15,8 +15,8 @@ build/
 .coverage
 *.whl
 
-# AXIOM local state
-.axiom/
+# KRIYA local state
+.kriya/
 test-results/
 playwright-report/
 *.log
@@ -42,11 +42,11 @@ __pycache__/
 *.egg-info/
 build/
 
-# Local AXIOM state
-.axiom/
+# Local KRIYA state
+.kriya/
 
 # Generated web UI bundle
-axiom/webui/
+kriya/webui/
 
 # Local patch backup snapshots (never source files)
-.axiom-patch-backups/
+.kriya-patch-backups/

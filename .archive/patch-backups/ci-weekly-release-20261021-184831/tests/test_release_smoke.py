@@ -4,7 +4,7 @@ import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("axiom_release_smoke", ROOT / "scripts" / "release_smoke.py")
+SPEC = importlib.util.spec_from_file_location("kriya_release_smoke", ROOT / "scripts" / "release_smoke.py")
 assert SPEC and SPEC.loader
 release_smoke = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release_smoke)

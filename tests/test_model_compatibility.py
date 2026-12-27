@@ -3,10 +3,10 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import workspace
-from axiom.core.hardware import HardwareInfo
-from axiom.models.compatibility import estimate_model_compatibility
-from axiom.models.registry import Model
+from kriya.api import workspace
+from kriya.core.hardware import HardwareInfo
+from kriya.models.compatibility import estimate_model_compatibility
+from kriya.models.registry import Model
 
 
 def _hardware(*, ram: float = 16.0, vram: float | None = 4.0) -> HardwareInfo:
@@ -53,8 +53,8 @@ def test_missing_vram_is_unknown_not_reported_as_no_gpu() -> None:
     assert report["gpu_memory_fit"]["status"] == "unknown"
     assert report["gpu_memory_fit"]["physical_gb"] is None
     assert any("does not mean a GPU is absent" in item for item in report["warnings"])
-    assert report["format_compatibility"]["likely_runtimes"] == ["Transformers", "AXIOM Engine"]
-    assert report["format_compatibility"]["matrix"][0]["runtime"] == "AXIOM Engine"
+    assert report["format_compatibility"]["likely_runtimes"] == ["Transformers", "KRIYA Engine"]
+    assert report["format_compatibility"]["matrix"][0]["runtime"] == "KRIYA Engine"
 
 
 def test_unknown_quantization_omits_memory_estimates_instead_of_guessing() -> None:

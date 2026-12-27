@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-import axiom.api.prediction_jobs as prediction_api
-from axiom.api.server import create_app
+import kriya.api.prediction_jobs as prediction_api
+from kriya.api.server import create_app
 
 
 def _client(tmp_path, monkeypatch):
@@ -148,7 +148,7 @@ def test_prediction_job_api_reports_resume_validation_failures(tmp_path, monkeyp
 
 def test_prediction_job_api_maps_active_compute_slot_to_conflict(tmp_path, monkeypatch):
     def occupied(job_id, root):
-        raise ValueError("Another AXIOM local compute job is active; wait before resuming.")
+        raise ValueError("Another KRIYA local compute job is active; wait before resuming.")
 
     monkeypatch.setattr(prediction_api, "resume_prediction_job", occupied)
     with _client(tmp_path, monkeypatch) as client:

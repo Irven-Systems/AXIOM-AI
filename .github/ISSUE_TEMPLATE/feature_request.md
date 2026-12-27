@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an improvement or new capability for AXIOM
+about: Suggest an improvement or new capability for KRIYA
 title: "[Feature] "
 labels: enhancement
 assignees: ""

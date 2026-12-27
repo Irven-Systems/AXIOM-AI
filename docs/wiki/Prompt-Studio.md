@@ -1,6 +1,6 @@
 # Prompt Studio
 
-Prompt Studio stores reusable prompt templates in the active AXIOM workspace. Templates are validated metadata, not executable workflows.
+Prompt Studio stores reusable prompt templates in the active KRIYA workspace. Templates are validated metadata, not executable workflows.
 
 ## Safety and limits
 
@@ -23,20 +23,20 @@ Open **Prompt Studio** from the sidebar or use the global command palette. Creat
 List, inspect, create, update, render, and delete templates locally:
 
 ```bash
-axiom prompt list --json
-axiom prompt create "Research brief" \
+kriya prompt list --json
+kriya prompt create "Research brief" \
   --description "A short structured brief" \
   --body "Write a {{tone}} brief about {{topic}}." \
   --variables-json '[{"name":"tone","type":"choice","choices":["formal","friendly"]},{"name":"topic","type":"string","required":true}]' \
   --json
-axiom prompt show <template-id> --json
-axiom prompt versions <template-id> --json
-axiom prompt render <template-id> \
+kriya prompt show <template-id> --json
+kriya prompt versions <template-id> --json
+kriya prompt render <template-id> \
   --values-json '{"tone":"friendly","topic":"local inference"}' --json
-axiom prompt update <template-id> --expected-version 1 \
+kriya prompt update <template-id> --expected-version 1 \
   --name "Research brief v2" --body "Prepare a {{tone}} brief about {{topic}}." \
   --variables-json '[{"name":"tone","type":"choice","choices":["formal","friendly"]},{"name":"topic","type":"string","required":true}]'
-axiom prompt delete <template-id> --expected-version 2 --yes
+kriya prompt delete <template-id> --expected-version 2 --yes
 ```
 
 For larger bodies, use `--body-file PATH`. The CLI rejects symlinked body files and invalid UTF-8. Deletion requires both the expected current version and explicit `--yes`.
@@ -76,4 +76,4 @@ Validation errors return 422, stale version conflicts return 409, missing templa
 
 - [CLI reference](CLI-Reference.md)
 - [API reference](../API.md)
-- [AXIOM roadmap](../../ROADMAP.md), deliverable R122
+- [KRIYA roadmap](../../ROADMAP.md), deliverable R122

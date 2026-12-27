@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import { Activity, Download, Pause, Play, Trash2 } from "lucide-react";
-import { axiomApi, type AxiomEngineResourceTelemetryMetrics, type AxiomEngineResourceTelemetryRecord, type AxiomEngineSystemTelemetry } from "../api/client";
+import { kriyaApi, type KriyaEngineResourceTelemetryMetrics, type KriyaEngineResourceTelemetryRecord, type KriyaEngineSystemTelemetry } from "../api/client";
 
 const MAX_BROWSER_SAMPLES = 120;
 const INTERVAL_OPTIONS = [1, 2, 5, 10] as const;
 
-type ResourceMonitorSample = AxiomEngineResourceTelemetryMetrics & {
+type ResourceMonitorSample = KriyaEngineResourceTelemetryMetrics & {
   id?: string;
   fingerprint?: string;
 };
 
-function fromRuntimeSample(sample: AxiomEngineSystemTelemetry): ResourceMonitorSample {
+function fromRuntimeSample(sample: KriyaEngineSystemTelemetry): ResourceMonitorSample {
   return {
     sampled_at: sample.sampled_at,
     sample_type: sample.sample_type,
@@ -36,7 +36,7 @@ function fromRuntimeSample(sample: AxiomEngineSystemTelemetry): ResourceMonitorS
   };
 }
 
-function fromHistoryRecord(record: AxiomEngineResourceTelemetryRecord): ResourceMonitorSample {
+function fromHistoryRecord(record: KriyaEngineResourceTelemetryRecord): ResourceMonitorSample {
   return { ...record.metrics, id: record.id, fingerprint: record.fingerprint };
 }
 
@@ -79,7 +79,7 @@ export default function EngineTelemetryMonitor() {
 
   useEffect(() => {
     let active = true;
-    void axiomApi.axiomEngineTelemetryHistory().then((history) => {
+    void kriyaApi.kriyaEngineTelemetryHistory().then((history) => {
       if (!active) return;
       setPersistentHistoryEnabled(history.settings.enabled);
       setMaxSamples(history.settings.max_samples);
@@ -103,11 +103,11 @@ export default function EngineTelemetryMonitor() {
       inFlight = true;
       try {
         const sample = persistentHistoryEnabled
-          ? (await axiomApi.recordAxiomEngineTelemetryHistory()).sample
+          ? (await kriyaApi.recordKriyaEngineTelemetryHistory()).sample
           : null;
         const value = sample
           ? fromHistoryRecord(sample)
-          : fromRuntimeSample(await axiomApi.axiomEngineTelemetry());
+          : fromRuntimeSample(await kriyaApi.kriyaEngineTelemetry());
         if (!disposed) {
           const retentionLimit = persistentHistoryEnabled ? maxSamples : MAX_BROWSER_SAMPLES;
           setSamples((current) => [...current, value].slice(-retentionLimit));
@@ -202,7 +202,7 @@ export default function EngineTelemetryMonitor() {
     const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "axiom-resource-telemetry.json";
+    anchor.download = "kriya-resource-telemetry.json";
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -242,7 +242,7 @@ export default function EngineTelemetryMonitor() {
     const url = URL.createObjectURL(new Blob([contents], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "axiom-resource-telemetry.csv";
+    anchor.download = "kriya-resource-telemetry.csv";
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -254,7 +254,7 @@ export default function EngineTelemetryMonitor() {
     setHistoryBusy(true);
     setError("");
     try {
-      const history = await axiomApi.configureAxiomEngineTelemetryHistory({
+      const history = await kriyaApi.configureKriyaEngineTelemetryHistory({
         enabled: persistentHistoryEnabled,
         max_samples: maxSamples,
         max_age_days: maxAgeDays,
@@ -277,7 +277,7 @@ export default function EngineTelemetryMonitor() {
     setError("");
     try {
       if (persistentHistoryEnabled || samples.some((sample) => sample.id)) {
-        await axiomApi.clearAxiomEngineTelemetryHistory();
+        await kriyaApi.clearKriyaEngineTelemetryHistory();
         setNotice("Cleared persistent workspace resource history.");
       } else {
         setNotice("Cleared the browser's in-memory resource history.");

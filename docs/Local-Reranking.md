@@ -1,7 +1,7 @@
 # Local cross-encoder reranking
 
-AXIOM reranks query/document pairs with a local Transformers sequence
-classification checkpoint. The model scores each pair jointly, then AXIOM
+KRIYA reranks query/document pairs with a local Transformers sequence
+classification checkpoint. The model scores each pair jointly, then KRIYA
 sorts candidates by descending score. This differs from embedding retrieval:
 a cross-encoder is slower but can compare query and candidate content together.
 
@@ -14,14 +14,14 @@ python -m pip install -e '.[embeddings]'
 ~~~
 
 Use a compatible tokenizer and a sequence-classification model with
-model.safetensors (or a safetensors shard index and shards) in a trusted AXIOM
+model.safetensors (or a safetensors shard index and shards) in a trusted KRIYA
 model root. Remote model code, pickle weights, hosted inference, and downloads
 are disabled.
 
 ~~~bash
-axiom engine rerank --model-path ./models/my-reranker --query "local AI" --document "Candidate one" --document "Candidate two" --json
-axiom engine rerank --model-path ./models/my-reranker --query "local AI" --documents-file ./data/candidates.json
-axiom engine rerank-unload
+kriya engine rerank --model-path ./models/my-reranker --query "local AI" --document "Candidate one" --document "Candidate two" --json
+kriya engine rerank --model-path ./models/my-reranker --query "local AI" --documents-file ./data/candidates.json
+kriya engine rerank-unload
 ~~~
 
 The JSON-file option must contain an array of strings. The API equivalent is
@@ -38,7 +38,7 @@ sorted descending; equal scores retain their original input order.
 
 One-logit regression heads return sigmoid(logit); two-logit classifiers return
 softmax(logits)[1]. These are model ranking signals, not calibrated relevance
-probabilities. AXIOM does not reinterpret labels or claim a universal score
+probabilities. KRIYA does not reinterpret labels or claim a universal score
 meaning across different models. The response contains input indices and
 scores, not query/document text. No source text, model files, or results are
 persisted.

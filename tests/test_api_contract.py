@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from axiom.api.server import API_CONTRACT_VERSION, create_app
-from axiom.version import __version__
+from kriya.api.server import API_CONTRACT_VERSION, create_app
+from kriya.version import __version__
 
 
 def test_api_contract_exposes_versioned_openapi_and_policy(tmp_path, monkeypatch):

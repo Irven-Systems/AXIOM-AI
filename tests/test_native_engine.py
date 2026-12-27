@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.native_engine import NativeEngineError, NativeLlamaConfig, _resolve_safetensor_files
+from kriya.core.native_engine import NativeEngineError, NativeLlamaConfig, _resolve_safetensor_files
 
 
 def _config(**overrides):
@@ -32,7 +32,7 @@ def _config(**overrides):
 
 def test_native_sampler_sanitizes_nonfinite_logits_and_rejects_empty_distribution() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import _sanitize_sampling_scores
+    from kriya.core.native_engine import _sanitize_sampling_scores
 
     scores = _sanitize_sampling_scores(
         torch.tensor([[2.0, float("nan"), float("-inf"), -1.0]]),
@@ -63,7 +63,7 @@ def test_native_sampler_sanitizes_nonfinite_logits_and_rejects_empty_distributio
 
 def test_native_top_k_keeps_exact_candidate_count_when_logits_tie() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import _apply_top_k_filter
+    from kriya.core.native_engine import _apply_top_k_filter
 
     logits = torch.tensor([[5.0, 5.0, 3.0, 1.0, -2.0]])
     one = _apply_top_k_filter(logits, 1, torch)
@@ -81,7 +81,7 @@ def test_native_top_k_keeps_exact_candidate_count_when_logits_tie() -> None:
 
 
 def test_validate_min_p_rejects_nonfinite_and_out_of_range_values() -> None:
-    from axiom.core.engine import validate_min_p
+    from kriya.core.engine import validate_min_p
 
     assert validate_min_p(0) == 0.0
     assert validate_min_p(0.05) == 0.05
@@ -93,7 +93,7 @@ def test_validate_min_p_rejects_nonfinite_and_out_of_range_values() -> None:
 
 def test_native_min_p_filters_by_probability_relative_to_best_logit() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import _apply_min_p_filter
+    from kriya.core.native_engine import _apply_min_p_filter
 
     logits = torch.tensor([[0.0, -0.5, -0.8, -2.0]])
     filtered = _apply_min_p_filter(logits, 0.5)
@@ -111,7 +111,7 @@ def test_native_min_p_filters_by_probability_relative_to_best_logit() -> None:
 
 
 def test_stop_sequences_are_bounded_and_deduplicated() -> None:
-    from axiom.core.engine import validate_stop_sequences
+    from kriya.core.engine import validate_stop_sequences
 
     assert validate_stop_sequences(["<END>", "###", "<END>"]) == ("<END>", "###")
     assert validate_stop_sequences([]) == ()
@@ -125,7 +125,7 @@ def test_stop_sequences_are_bounded_and_deduplicated() -> None:
 
 def test_native_stream_stops_on_a_sequence_spanning_token_boundaries(monkeypatch) -> None:
     from types import SimpleNamespace
-    from axiom.core import engine
+    from kriya.core import engine
 
     class TokenizerFixture:
         def encode(self, _prompt, add_special_tokens=False):
@@ -142,7 +142,7 @@ def test_native_stream_stops_on_a_sequence_spanning_token_boundaries(monkeypatch
 
     class RuntimeFixture:
         config = SimpleNamespace(max_position_embeddings=64, bos_token_id=None, eos_token_ids=())
-        last_attention_backend = "axiom-manual-matmul-attention"
+        last_attention_backend = "kriya-manual-matmul-attention"
 
         def __init__(self):
             self.requested = 0
@@ -155,7 +155,7 @@ def test_native_stream_stops_on_a_sequence_spanning_token_boundaries(monkeypatch
                     yield token_id
             finally:
                 self.last_generation.update({
-                    "decoder": "axiom-autoregressive-kv-cache",
+                    "decoder": "kriya-autoregressive-kv-cache",
                     "prompt_tokens": 1,
                     "completion_tokens": self.requested,
                     "cache_layers": 1,
@@ -227,7 +227,7 @@ def test_native_config_accepts_llama_mistral_qwen2_and_qwen3() -> None:
 
 def test_native_config_supports_linear_rope_scaling() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     default_config = NativeLlamaConfig.from_mapping(_config())
     linear_config = NativeLlamaConfig.from_mapping(_config(
@@ -247,7 +247,7 @@ def test_native_config_supports_linear_rope_scaling() -> None:
 
 def test_native_config_supports_llama3_rope_scaling_formula() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config(
         rope_scaling={
@@ -286,7 +286,7 @@ def test_native_config_supports_llama3_rope_scaling_formula() -> None:
 
 def test_dynamic_ntk_rope_scaling_extends_context_and_matches_frequency_formula() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config(
         max_position_embeddings=8,
@@ -351,7 +351,7 @@ def test_dynamic_ntk_rope_scaling_extends_context_and_matches_frequency_formula(
 
 def test_native_config_supports_yarn_rope_scaling_formula() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config(
         rope_scaling={
@@ -463,7 +463,7 @@ def test_safetensor_index_rejects_relative_path_traversal(tmp_path: Path) -> Non
 
 
 def test_native_asset_symlink_must_resolve_inside_trusted_roots(tmp_path: Path) -> None:
-    from axiom.core.native_engine import _resolve_trusted_file
+    from kriya.core.native_engine import _resolve_trusted_file
 
     trusted = tmp_path / "trusted"
     blobs = trusted / "blobs"
@@ -514,7 +514,7 @@ def _tiny_weights(torch, vocab_size=8, hidden=8, intermediate=12):
 @pytest.mark.parametrize("force_manual", [False, True])
 def test_native_grouped_query_attention_matches_expanded_reference(force_manual: bool, monkeypatch) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -550,7 +550,7 @@ def test_native_grouped_query_attention_matches_expanded_reference(force_manual:
 
     assert torch.allclose(actual, expected, atol=2e-5, rtol=1e-4)
     if force_manual:
-        assert runtime.last_attention_backend == "axiom-manual-matmul-attention-gqa"
+        assert runtime.last_attention_backend == "kriya-manual-matmul-attention-gqa"
     else:
         assert runtime.last_attention_backend in {
             "pytorch-scaled-dot-product-attention-gqa",
@@ -567,7 +567,7 @@ def test_native_grouped_query_attention_matches_expanded_reference(force_manual:
 
 def test_native_gqa_falls_back_when_backend_reports_unsupported_kernel(monkeypatch) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     runtime = NativeLlamaRuntime(
         NativeLlamaConfig.from_mapping(_config()),
@@ -607,7 +607,7 @@ def test_native_gqa_falls_back_when_backend_reports_unsupported_kernel(monkeypat
 @pytest.mark.parametrize("force_manual", [False, True])
 def test_native_attention_sdpa_and_manual_paths_match_reference(force_manual: bool, monkeypatch) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -625,7 +625,7 @@ def test_native_attention_sdpa_and_manual_paths_match_reference(force_manual: bo
     expected = torch.matmul(expected_probs, value)
     assert torch.allclose(actual, expected, atol=2e-5, rtol=1e-4)
     assert runtime.last_attention_backend == (
-        "axiom-manual-matmul-attention" if force_manual else "pytorch-scaled-dot-product-attention"
+        "kriya-manual-matmul-attention" if force_manual else "pytorch-scaled-dot-product-attention"
     )
 
 
@@ -643,7 +643,7 @@ def test_native_attention_sdpa_and_manual_paths_match_reference(force_manual: bo
 )
 def test_native_forward_rejects_malformed_kv_cache(cache_kind: str, detail: str) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -673,7 +673,7 @@ def test_native_forward_rejects_malformed_kv_cache(cache_kind: str, detail: str)
 
 def test_native_forward_computes_rope_embeddings_once_for_all_layers(monkeypatch) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config(num_hidden_layers=2))
     weights = _tiny_weights(torch)
@@ -698,7 +698,7 @@ def test_native_forward_computes_rope_embeddings_once_for_all_layers(monkeypatch
 
 def test_native_forward_uses_implicit_causal_prefill_and_unmasked_decode(monkeypatch) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -723,7 +723,7 @@ def test_native_forward_uses_implicit_causal_prefill_and_unmasked_decode(monkeyp
 
 def test_native_attention_implicit_causal_mask_matches_explicit_reference() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     runtime = NativeLlamaRuntime(
         NativeLlamaConfig.from_mapping(_config()),
@@ -749,7 +749,7 @@ def test_native_attention_implicit_causal_mask_matches_explicit_reference() -> N
 
 def test_native_generate_batch_matches_serial_greedy_generation() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -772,7 +772,7 @@ def test_native_generate_batch_matches_serial_greedy_generation() -> None:
 
 def test_native_generate_batch_buckets_different_prompt_lengths() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -795,7 +795,7 @@ def test_native_generate_batch_buckets_different_prompt_lengths() -> None:
 
 def test_native_generate_batch_bounds_same_length_microbatches_and_preserves_order(monkeypatch) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -828,7 +828,7 @@ def test_native_generate_batch_bounds_same_length_microbatches_and_preserves_ord
 
 def test_native_generate_batch_handles_eos_and_validates_prompts(monkeypatch) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeEngineError, NativeLlamaRuntime
+    from kriya.core.native_engine import NativeEngineError, NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -865,7 +865,7 @@ def test_native_generate_batch_handles_eos_and_validates_prompts(monkeypatch) ->
 
 def test_native_forward_supports_batched_prefill_and_incremental_decode() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -907,7 +907,7 @@ def test_native_forward_supports_batched_prefill_and_incremental_decode() -> Non
 
 def test_native_forward_rejects_zero_sized_batches() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeEngineError, NativeLlamaRuntime
+    from kriya.core.native_engine import NativeEngineError, NativeLlamaRuntime
 
     runtime = NativeLlamaRuntime(
         NativeLlamaConfig.from_mapping(_config()), _tiny_weights(torch), torch, torch.device("cpu")
@@ -918,7 +918,7 @@ def test_native_forward_rejects_zero_sized_batches() -> None:
 
 def test_native_forward_and_incremental_kv_cache_run_without_transformers() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -937,7 +937,7 @@ def test_native_forward_and_incremental_kv_cache_run_without_transformers() -> N
 
 def test_mistral_sliding_window_bounds_cache_and_preserves_absolute_rope_positions(monkeypatch) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config(
         model_type="mistral",
@@ -986,7 +986,7 @@ def test_mistral_sliding_window_bounds_cache_and_preserves_absolute_rope_positio
 
 def test_native_forward_validates_input_tensor_shape_dtype_and_empty_sequences() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -1008,7 +1008,7 @@ def test_native_forward_validates_input_tensor_shape_dtype_and_empty_sequences()
 @pytest.mark.parametrize("token_ids", [[-1], [8], [True], ["1"]])
 def test_native_decoder_rejects_prompt_token_ids_outside_checkpoint_vocabulary(token_ids) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -1022,7 +1022,7 @@ def test_native_decoder_rejects_prompt_token_ids_outside_checkpoint_vocabulary(t
 
 def test_native_decoder_stops_before_emitting_eos_and_does_not_step_past_output_limit() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config(max_position_embeddings=2))
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -1039,7 +1039,7 @@ def test_native_decoder_stops_before_emitting_eos_and_does_not_step_past_output_
 
 def test_complete_native_generate_forwards_min_p_to_shared_decoder() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     runtime = NativeLlamaRuntime(
         NativeLlamaConfig.from_mapping(_config()),
@@ -1071,7 +1071,7 @@ def test_complete_native_generate_forwards_min_p_to_shared_decoder() -> None:
 )
 def test_native_runtime_rejects_boolean_or_nonfinite_sampling_values(parameter, value) -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     runtime = NativeLlamaRuntime(
         NativeLlamaConfig.from_mapping(_config()),
@@ -1094,7 +1094,7 @@ def test_native_iterator_honors_cancellation_before_prompt_prefill(monkeypatch) 
     from threading import Event
 
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -1115,7 +1115,7 @@ def test_native_iterator_stops_before_next_token_forward_when_cancelled(monkeypa
     from threading import Event
 
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     runtime = NativeLlamaRuntime(config, _tiny_weights(torch), torch, torch.device("cpu"))
@@ -1164,7 +1164,7 @@ def _tiny_adapter_file(safetensors_torch, torch, root: Path, *, bad_a_shape: boo
 def test_native_lora_adapter_executes_on_cpu_with_real_safetensors(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     torch.manual_seed(7)
     root = tmp_path / "trusted"
@@ -1202,7 +1202,7 @@ def test_native_lora_adapter_executes_on_cpu_with_real_safetensors(tmp_path: Pat
 def test_native_adapter_compatibility_checks_tensor_shapes_and_device_presence(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import inspect_native_adapter_compatibility
+    from kriya.core.native_engine import inspect_native_adapter_compatibility
 
     root = tmp_path / "trusted"
     model = root / "base"
@@ -1246,7 +1246,7 @@ def test_native_adapter_compatibility_classifies_accelerator_availability(
 
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import inspect_native_adapter_compatibility
+    from kriya.core.native_engine import inspect_native_adapter_compatibility
 
     monkeypatch.setattr(torch.cuda, "is_available", lambda: backend in {"cuda", "rocm"})
     monkeypatch.setattr(torch.version, "hip", hip_version, raising=False)
@@ -1298,7 +1298,7 @@ def test_native_adapter_preflight_rejects_unsupported_or_malformed_peft_metadata
 ) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import inspect_native_adapter_compatibility
+    from kriya.core.native_engine import inspect_native_adapter_compatibility
 
     root = tmp_path / "trusted"
     model = root / "base"
@@ -1322,7 +1322,7 @@ def test_native_adapter_preflight_rejects_unsupported_or_malformed_peft_metadata
 def test_native_adapter_compatibility_rejects_projection_shape_mismatch(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import inspect_native_adapter_compatibility
+    from kriya.core.native_engine import inspect_native_adapter_compatibility
 
     root = tmp_path / "trusted"
     model = root / "base"
@@ -1339,9 +1339,9 @@ def test_native_adapter_compatibility_rejects_projection_shape_mismatch(tmp_path
     assert next(device for device in report["devices"] if device["name"] == "CPU")["compatible"] is False
 
 
-def test_native_adapter_delta_is_applied_in_axiom_linear_path() -> None:
+def test_native_adapter_delta_is_applied_in_kriya_linear_path() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     weights = _tiny_weights(torch)
@@ -1363,19 +1363,19 @@ def test_native_adapter_delta_is_applied_in_axiom_linear_path() -> None:
     assert torch.allclose(actual, expected)
 
 
-def test_tiny_safetensors_checkpoint_generates_through_axiom_native_loop(
+def test_tiny_safetensors_checkpoint_generates_through_kriya_native_loop(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     torch = pytest.importorskip("torch")
     pytest.importorskip("tokenizers")
     safetensors_torch = pytest.importorskip("safetensors.torch")
     from tokenizers import AddedToken, Tokenizer, models, pre_tokenizers
-    from axiom.core.engine import generate_local, generate_local_stream
+    from kriya.core.engine import generate_local, generate_local_stream
 
     model_root = tmp_path / "models"
     model_dir = model_root / "tiny-llama"
     model_dir.mkdir(parents=True)
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(model_root))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(model_root))
     (model_dir / "config.json").write_text(json.dumps(_config()), encoding="utf-8")
     (model_dir / "tokenizer_config.json").write_text(json.dumps({"add_bos_token": True}), encoding="utf-8")
     tokenizer = Tokenizer(models.WordLevel(
@@ -1393,20 +1393,20 @@ def test_tiny_safetensors_checkpoint_generates_through_axiom_native_loop(
 
     result = generate_local(str(model_dir), "hello world", max_new_tokens=2, temperature=0)
 
-    assert result["engine"] == "axiom-native-engine"
-    assert result["execution_backend"] == "pytorch-native-axiom"
+    assert result["engine"] == "kriya-native-engine"
+    assert result["execution_backend"] == "pytorch-native-kriya"
     assert result["transformers_generation_used"] is False
     assert result["ollama_used"] is False
     assert result["checkpoint_format"] == "safetensors"
     assert result["prompt_tokens"] == 3
     assert result["completion_tokens"] == 2
-    assert result["decoder"] == "axiom-autoregressive-kv-cache"
+    assert result["decoder"] == "kriya-autoregressive-kv-cache"
     assert result["attention_backend"] in {
         "pytorch-scaled-dot-product-attention",
         "pytorch-scaled-dot-product-attention-gqa",
         "pytorch-scaled-dot-product-attention-expanded-gqa",
-        "axiom-manual-matmul-attention",
-        "axiom-manual-matmul-attention-gqa",
+        "kriya-manual-matmul-attention",
+        "kriya-manual-matmul-attention-gqa",
     }
     assert result["prefill_ms"] >= 0
     assert result["decode_ms"] >= 0
@@ -1437,7 +1437,7 @@ def test_tiny_safetensors_checkpoint_generates_through_axiom_native_loop(
 
 def test_device_selection_prefers_available_accelerator_and_reports_choice(monkeypatch) -> None:
     from types import SimpleNamespace
-    from axiom.core import engine
+    from kriya.core import engine
 
     rows = [
         {"id": "cuda", "name": "NVIDIA CUDA", "available": False, "reason": "not present", "memory_free_gib": None, "memory_total_gib": None},
@@ -1459,7 +1459,7 @@ def test_device_selection_prefers_available_accelerator_and_reports_choice(monke
 
 def test_device_selection_rejects_unavailable_or_invalid_explicit_backend(monkeypatch) -> None:
     from types import SimpleNamespace
-    from axiom.core.engine import AxiomEngineError, _resolve_execution_device
+    from kriya.core.engine import KriyaEngineError, _resolve_execution_device
 
     rows = [
         {"id": "cuda", "name": "NVIDIA CUDA", "available": False, "reason": "CUDA is not available", "memory_free_gib": None, "memory_total_gib": None},
@@ -1468,10 +1468,10 @@ def test_device_selection_rejects_unavailable_or_invalid_explicit_backend(monkey
         {"id": "xpu", "name": "Intel XPU", "available": False, "reason": "XPU is not available", "memory_free_gib": None, "memory_total_gib": None},
         {"id": "cpu", "name": "CPU", "available": True, "reason": "available", "memory_free_gib": None, "memory_total_gib": None},
     ]
-    monkeypatch.setattr("axiom.core.engine._device_capability_rows", lambda _torch=None: rows)
+    monkeypatch.setattr("kriya.core.engine._device_capability_rows", lambda _torch=None: rows)
     fake_torch = SimpleNamespace(device=lambda name: name)
 
-    with pytest.raises(AxiomEngineError, match="unavailable"):
+    with pytest.raises(KriyaEngineError, match="unavailable"):
         _resolve_execution_device(fake_torch, "cuda")
     with pytest.raises(ValueError, match="Execution device must be one of"):
         _resolve_execution_device(fake_torch, "network")
@@ -1480,7 +1480,7 @@ def test_device_selection_rejects_unavailable_or_invalid_explicit_backend(monkey
 def test_process_peak_rss_is_reported_in_device_and_system_telemetry(monkeypatch) -> None:
     import sys
     from types import SimpleNamespace
-    from axiom.core import engine
+    from kriya.core import engine
 
     peaks = iter((8_192, 12_288, 16_384))
     monkeypatch.setattr(engine, "_process_peak_rss_bytes", lambda: next(peaks))
@@ -1517,8 +1517,8 @@ def test_process_peak_rss_is_reported_in_device_and_system_telemetry(monkeypatch
 def test_auto_device_falls_back_when_accelerator_memory_plan_cannot_fit(monkeypatch, tmp_path: Path) -> None:
     import sys
     from types import SimpleNamespace
-    from axiom.core import engine
-    from axiom.core.engine import AxiomEngineError
+    from kriya.core import engine
+    from kriya.core.engine import KriyaEngineError
 
     model_dir = tmp_path / "model"
     model_dir.mkdir()
@@ -1550,7 +1550,7 @@ def test_auto_device_falls_back_when_accelerator_memory_plan_cannot_fit(monkeypa
         selected = str(device)
         planner_devices.append(selected)
         if selected == "cuda":
-            raise AxiomEngineError(
+            raise KriyaEngineError(
                 "Automatic memory planning could not find an estimated strategy that fits this device."
             )
         assert device_selection["selected"] == "cpu"
@@ -1571,7 +1571,7 @@ def test_auto_device_falls_back_when_accelerator_memory_plan_cannot_fit(monkeypa
         }
 
     monkeypatch.setattr(engine, "_choose_memory_mode", fake_plan)
-    monkeypatch.setattr("axiom.core.native_engine.load_native_runtime", fake_load)
+    monkeypatch.setattr("kriya.core.native_engine.load_native_runtime", fake_load)
 
     _model, _tokenizer, _torch, device, details = engine._load_local_model(
         str(model_dir), None, device_preference="auto", memory_mode="auto"
@@ -1589,7 +1589,7 @@ def test_auto_device_falls_back_when_accelerator_memory_plan_cannot_fit(monkeypa
 def test_native_stream_retries_cpu_on_auto_accelerator_oom_before_first_token(monkeypatch) -> None:
     from types import SimpleNamespace
 
-    from axiom.core import engine
+    from kriya.core import engine
 
     calls: list[str] = []
 
@@ -1622,7 +1622,7 @@ def test_native_stream_retries_cpu_on_auto_accelerator_oom_before_first_token(mo
                 yield 7
             finally:
                 self.last_generation.update({
-                    "decoder": "axiom-autoregressive-kv-cache",
+                    "decoder": "kriya-autoregressive-kv-cache",
                     "prompt_tokens": 2,
                     "completion_tokens": 1 if self.device == "cpu" else 0,
                     "prefill_ms": 1.0,
@@ -1683,8 +1683,8 @@ def test_native_stream_retries_cpu_on_auto_accelerator_oom_before_first_token(mo
 def test_native_stream_does_not_retry_on_cpu_after_partial_output(monkeypatch) -> None:
     from types import SimpleNamespace
 
-    from axiom.core import engine
-    from axiom.core.engine import AxiomEngineError
+    from kriya.core import engine
+    from kriya.core.engine import KriyaEngineError
 
     calls: list[str] = []
 
@@ -1715,7 +1715,7 @@ def test_native_stream_does_not_retry_on_cpu_after_partial_output(monkeypatch) -
                 raise RuntimeError("CUDA out of memory after first token")
             finally:
                 self.last_generation.update({
-                    "decoder": "axiom-autoregressive-kv-cache",
+                    "decoder": "kriya-autoregressive-kv-cache",
                     "prompt_tokens": 1,
                     "completion_tokens": 1,
                     "prefill_ms": 1.0,
@@ -1752,7 +1752,7 @@ def test_native_stream_does_not_retry_on_cpu_after_partial_output(monkeypatch) -
     )
     first_event = next(stream)
     assert first_event == {"type": "token", "response": "partial", "completion_tokens": 1}
-    with pytest.raises(AxiomEngineError, match="only before any output token is emitted"):
+    with pytest.raises(KriyaEngineError, match="only before any output token is emitted"):
         next(stream)
     assert calls == ["auto"]
 
@@ -1760,8 +1760,8 @@ def test_native_stream_does_not_retry_on_cpu_after_partial_output(monkeypatch) -
 def test_auto_device_retries_cpu_after_accelerator_oom(monkeypatch, tmp_path: Path) -> None:
     import sys
     from types import SimpleNamespace
-    from axiom.core import engine
-    from axiom.core.native_engine import NativeEngineError
+    from kriya.core import engine
+    from kriya.core.native_engine import NativeEngineError
 
     model_dir = tmp_path / "model"
     model_dir.mkdir()
@@ -1776,7 +1776,7 @@ def test_auto_device_retries_cpu_after_accelerator_oom(monkeypatch, tmp_path: Pa
     monkeypatch.setattr(engine, "_inspect_model_config", lambda _path: {
         "config": config, "model_type": "llama", "architecture": "LlamaForCausalLM",
     })
-    monkeypatch.setattr("axiom.core.native_engine._resolve_safetensor_files", lambda *_args, **_kwargs: (
+    monkeypatch.setattr("kriya.core.native_engine._resolve_safetensor_files", lambda *_args, **_kwargs: (
         [shard], {"model.embed_tokens.weight": "model.safetensors"}
     ))
     monkeypatch.setattr(engine, "_available_system_memory_bytes", lambda: 8 * 1024**3)
@@ -1804,7 +1804,7 @@ def test_auto_device_retries_cpu_after_accelerator_oom(monkeypatch, tmp_path: Pa
             "adapter_directory_name": None,
         }
 
-    monkeypatch.setattr("axiom.core.native_engine.load_native_runtime", fake_load)
+    monkeypatch.setattr("kriya.core.native_engine.load_native_runtime", fake_load)
     _model, _tokenizer, _torch, device, details = engine._load_local_model(str(model_dir), None, "auto")
 
     assert calls == ["cuda", "cpu"]
@@ -1817,8 +1817,8 @@ def test_auto_device_retries_cpu_after_accelerator_oom(monkeypatch, tmp_path: Pa
 def test_explicit_accelerator_does_not_silently_fall_back_after_oom(monkeypatch, tmp_path: Path) -> None:
     import sys
     from types import SimpleNamespace
-    from axiom.core import engine
-    from axiom.core.native_engine import NativeEngineError
+    from kriya.core import engine
+    from kriya.core.native_engine import NativeEngineError
 
     model_dir = tmp_path / "model"
     model_dir.mkdir()
@@ -1833,7 +1833,7 @@ def test_explicit_accelerator_does_not_silently_fall_back_after_oom(monkeypatch,
     monkeypatch.setattr(engine, "_inspect_model_config", lambda _path: {
         "config": config, "model_type": "llama", "architecture": "LlamaForCausalLM",
     })
-    monkeypatch.setattr("axiom.core.native_engine._resolve_safetensor_files", lambda *_args, **_kwargs: (
+    monkeypatch.setattr("kriya.core.native_engine._resolve_safetensor_files", lambda *_args, **_kwargs: (
         [shard], {"model.embed_tokens.weight": "model.safetensors"}
     ))
     monkeypatch.setattr(engine, "_available_system_memory_bytes", lambda: 8 * 1024**3)
@@ -1851,7 +1851,7 @@ def test_explicit_accelerator_does_not_silently_fall_back_after_oom(monkeypatch,
         calls.append(str(device))
         raise NativeEngineError("Checkpoint loading ran out of memory on the selected device.")
 
-    monkeypatch.setattr("axiom.core.native_engine.load_native_runtime", fake_load)
+    monkeypatch.setattr("kriya.core.native_engine.load_native_runtime", fake_load)
     with pytest.raises(ValueError, match="out of memory"):
         engine._load_local_model(str(model_dir), None, "cuda")
     assert calls == ["cuda"]
@@ -1859,7 +1859,7 @@ def test_explicit_accelerator_does_not_silently_fall_back_after_oom(monkeypatch,
 
 def test_layer_streaming_mode_matches_full_cpu_forward_and_offloads_kv_cache() -> None:
     torch = pytest.importorskip("torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     config = NativeLlamaConfig.from_mapping(_config())
     base_weights = _tiny_weights(torch)
@@ -1888,7 +1888,7 @@ def test_layer_streaming_mode_matches_full_cpu_forward_and_offloads_kv_cache() -
 def test_qwen3_native_loader_applies_query_key_rms_norm(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     root = tmp_path / "trusted"
     model_dir = root / "tiny-qwen3"
@@ -1918,7 +1918,7 @@ def test_native_loader_rejects_unsupported_embedding_weight_dtype(
 ) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import NativeEngineError, NativeLlamaRuntime
+    from kriya.core.native_engine import NativeEngineError, NativeLlamaRuntime
 
     root = tmp_path / "trusted"
     model_dir = root / "invalid-embedding-dtype"
@@ -1954,7 +1954,7 @@ def test_native_loader_rejects_projection_bias_shape_mismatches(
 ) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import NativeEngineError, NativeLlamaRuntime
+    from kriya.core.native_engine import NativeEngineError, NativeLlamaRuntime
 
     root = tmp_path / "trusted"
     model_dir = root / "bad-bias"
@@ -1977,7 +1977,7 @@ def test_native_loader_rejects_projection_bias_shape_mismatches(
 def test_native_loader_accepts_qwen2_query_key_value_biases(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     root = tmp_path / "trusted"
     model_dir = root / "qwen2-with-biases"
@@ -2008,7 +2008,7 @@ def test_native_loader_accepts_qwen2_query_key_value_biases(tmp_path: Path) -> N
 def test_native_loader_explicit_fp16_precision_casts_model_weights(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     root = tmp_path / "trusted"
     model_dir = root / "tiny-fp32"
@@ -2029,10 +2029,10 @@ def test_native_loader_explicit_fp16_precision_casts_model_weights(tmp_path: Pat
 
 
 def test_native_loader_rejects_unsupported_precision(tmp_path: Path) -> None:
-    from axiom.core.native_engine import NativeEngineError
+    from kriya.core.native_engine import NativeEngineError
 
     with pytest.raises(NativeEngineError, match="Precision must be auto, fp32, fp16, or bf16"):
-        from axiom.core.native_engine import NativeLlamaRuntime
+        from kriya.core.native_engine import NativeLlamaRuntime
         NativeLlamaRuntime.from_directory(
             tmp_path, object(), object(), trusted_roots=(tmp_path.resolve(),), precision="int4",
         )
@@ -2041,7 +2041,7 @@ def test_native_loader_rejects_unsupported_precision(tmp_path: Path) -> None:
 def test_disk_streaming_reads_layer_weights_on_demand_and_matches_full_forward(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     root = tmp_path / "trusted"
     model_dir = root / "tiny-llama"
@@ -2077,7 +2077,7 @@ def test_disk_streaming_reads_layer_weights_on_demand_and_matches_full_forward(t
 
 
 def test_native_benchmark_excludes_warmups_and_never_returns_prompt_or_response(monkeypatch) -> None:
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     calls = []
 
@@ -2161,7 +2161,7 @@ def test_native_benchmark_excludes_warmups_and_never_returns_prompt_or_response(
 def test_native_benchmark_cancellation_stops_before_next_measured_run(monkeypatch) -> None:
     from threading import Event
 
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     cancel_event = Event()
     calls = []
@@ -2182,7 +2182,7 @@ def test_native_benchmark_cancellation_stops_before_next_measured_run(monkeypatc
         }
 
     monkeypatch.setattr(engine_module, "generate_local", fake_generate)
-    with pytest.raises(engine_module.AxiomEngineError, match="Native benchmark was cancelled"):
+    with pytest.raises(engine_module.KriyaEngineError, match="Native benchmark was cancelled"):
         engine_module.benchmark_local(
             "/trusted/model", "private prompt",
             warmup_runs=0, iterations=3, cancel_event=cancel_event,
@@ -2192,7 +2192,7 @@ def test_native_benchmark_cancellation_stops_before_next_measured_run(monkeypatc
 
 
 def test_native_benchmark_rejects_unbounded_work_before_generation(monkeypatch) -> None:
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     monkeypatch.setattr(
         engine_module,
@@ -2209,14 +2209,14 @@ def _planner_fixture(tmp_path: Path, monkeypatch, *, system_memory: int | None):
     from types import SimpleNamespace
     import shutil
 
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     model_dir = tmp_path / "model"
     model_dir.mkdir()
     shard = model_dir / "model.safetensors"
     shard.write_bytes(b"x" * 8192)
     monkeypatch.setattr(
-        "axiom.core.native_engine._resolve_safetensor_files",
+        "kriya.core.native_engine._resolve_safetensor_files",
         lambda *_args, **_kwargs: ([shard], {"model.embed_tokens.weight": "model.safetensors"}),
     )
     monkeypatch.setattr(engine_module, "_available_system_memory_bytes", lambda: system_memory)
@@ -2235,8 +2235,8 @@ def test_mistral_sliding_window_memory_estimate_bounds_retained_cache_and_accoun
 ) -> None:
     from types import SimpleNamespace
 
-    from axiom.core import engine as engine_module
-    from axiom.core.native_engine import NativeLlamaConfig
+    from kriya.core import engine as engine_module
+    from kriya.core.native_engine import NativeLlamaConfig
 
     module, model_dir, inspected = _planner_fixture(
         tmp_path, monkeypatch, system_memory=8 * 1024**3
@@ -2291,7 +2291,7 @@ def test_mistral_sliding_window_memory_estimate_bounds_retained_cache_and_accoun
 def test_mistral_estimator_bounds_retained_kv_cache_and_reports_prefill_temporary(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     model_dir = tmp_path / "mistral-model"
     model_dir.mkdir()
@@ -2334,7 +2334,7 @@ def test_mistral_estimator_bounds_retained_kv_cache_and_reports_prefill_temporar
 def test_non_sliding_estimator_does_not_double_count_prefill_kv(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     model_dir = tmp_path / "llama-model"
     model_dir.mkdir()
@@ -2358,7 +2358,7 @@ def test_non_sliding_estimator_does_not_double_count_prefill_kv(
 def test_auto_memory_planner_selects_full_mode_when_cpu_ram_is_sufficient(tmp_path: Path, monkeypatch) -> None:
     from types import SimpleNamespace
 
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     memory = 8 * 1024**3
     module, model_dir, inspected = _planner_fixture(tmp_path, monkeypatch, system_memory=memory)
@@ -2374,7 +2374,7 @@ def test_auto_memory_planner_selects_full_mode_when_cpu_ram_is_sufficient(tmp_pa
 def test_auto_memory_planner_counts_adapter_weights(tmp_path: Path, monkeypatch) -> None:
     from types import SimpleNamespace
 
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     module, model_dir, inspected = _planner_fixture(tmp_path, monkeypatch, system_memory=8 * 1024**3)
     adapter_dir = tmp_path / "adapter"
@@ -2391,10 +2391,10 @@ def test_auto_memory_planner_counts_adapter_weights(tmp_path: Path, monkeypatch)
 def test_auto_memory_planner_fails_closed_when_cpu_ram_is_unknown(tmp_path: Path, monkeypatch) -> None:
     from types import SimpleNamespace
 
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     module, model_dir, inspected = _planner_fixture(tmp_path, monkeypatch, system_memory=None)
-    with pytest.raises(engine_module.AxiomEngineError, match="available system RAM could not be measured"):
+    with pytest.raises(engine_module.KriyaEngineError, match="available system RAM could not be measured"):
         module._choose_memory_mode(
             model_dir, inspected, object(), SimpleNamespace(type="cpu"), {"selected": "cpu"}
         )
@@ -2403,7 +2403,7 @@ def test_auto_memory_planner_fails_closed_when_cpu_ram_is_unknown(tmp_path: Path
 def test_auto_memory_planner_does_not_choose_streaming_without_memory_measurements(tmp_path: Path, monkeypatch) -> None:
     from types import SimpleNamespace
 
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     module, model_dir, inspected = _planner_fixture(tmp_path, monkeypatch, system_memory=None)
     monkeypatch.setattr(
@@ -2411,14 +2411,14 @@ def test_auto_memory_planner_does_not_choose_streaming_without_memory_measuremen
         "_device_capability_rows",
         lambda _torch: [{"id": "cuda", "memory_free_gib": None, "memory_total_gib": None}],
     )
-    with pytest.raises(engine_module.AxiomEngineError, match="neither free accelerator memory nor available system RAM"):
+    with pytest.raises(engine_module.KriyaEngineError, match="neither free accelerator memory nor available system RAM"):
         module._choose_memory_mode(
             model_dir, inspected, object(), SimpleNamespace(type="cuda"), {"selected": "cuda"}
         )
 
 
 def test_qwen2_prompt_uses_chatml_when_template_metadata_is_missing(tmp_path: Path) -> None:
-    from axiom.core.engine import _format_prompt_for_native_model
+    from kriya.core.engine import _format_prompt_for_native_model
 
     class TinyTokenizer:
         def token_to_id(self, token: str):
@@ -2433,7 +2433,7 @@ def test_qwen2_prompt_uses_chatml_when_template_metadata_is_missing(tmp_path: Pa
 
 def test_native_prompt_renders_checkpoint_chat_template_in_sandbox(tmp_path: Path) -> None:
     pytest.importorskip("jinja2")
-    from axiom.core.engine import _format_prompt_for_native_model
+    from kriya.core.engine import _format_prompt_for_native_model
 
     template = "{% for message in messages %}{{ '<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>\\n' }}{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{% endif %}"
     (tmp_path / "tokenizer_config.json").write_text(json.dumps({
@@ -2458,7 +2458,7 @@ def test_native_prompt_renders_checkpoint_chat_template_in_sandbox(tmp_path: Pat
 
 
 def test_qwen2_chat_fallback_preserves_all_turns(tmp_path: Path) -> None:
-    from axiom.core.engine import _format_prompt_for_native_model
+    from kriya.core.engine import _format_prompt_for_native_model
 
     class TinyTokenizer:
         def token_to_id(self, token: str):
@@ -2484,7 +2484,7 @@ def test_qwen2_chat_fallback_preserves_all_turns(tmp_path: Path) -> None:
 
 
 def test_native_prompt_rejects_invalid_chat_template_json(tmp_path: Path) -> None:
-    from axiom.core.engine import _format_prompt_for_native_model, AxiomEngineError
+    from kriya.core.engine import _format_prompt_for_native_model, KriyaEngineError
 
     (tmp_path / "tokenizer_config.json").write_text("{bad", encoding="utf-8")
 
@@ -2492,14 +2492,14 @@ def test_native_prompt_rejects_invalid_chat_template_json(tmp_path: Path) -> Non
         def token_to_id(self, token: str):
             return None
 
-    with pytest.raises(AxiomEngineError, match="chat template"):
+    with pytest.raises(KriyaEngineError, match="chat template"):
         _format_prompt_for_native_model("Hello", tmp_path, "llama", TinyTokenizer())
 
 
 
 def test_native_context_trims_old_history_before_token_truncation(monkeypatch, tmp_path: Path) -> None:
     from types import SimpleNamespace
-    from axiom.core import engine
+    from kriya.core import engine
 
     class TokenizerFixture:
         def encode(self, text, add_special_tokens=False):
@@ -2510,7 +2510,7 @@ def test_native_context_trims_old_history_before_token_truncation(monkeypatch, t
 
     class RuntimeFixture:
         config = SimpleNamespace(max_position_embeddings=64, bos_token_id=None, eos_token_ids=())
-        last_attention_backend = "axiom-manual-matmul-attention"
+        last_attention_backend = "kriya-manual-matmul-attention"
         memory_mode = "full"
         memory_stats = {}
 
@@ -2526,7 +2526,7 @@ def test_native_context_trims_old_history_before_token_truncation(monkeypatch, t
                 self.last_generation.update({
                     "prompt_tokens": len(prompt_token_ids),
                     "completion_tokens": 1,
-                    "decoder": "axiom-autoregressive-kv-cache",
+                    "decoder": "kriya-autoregressive-kv-cache",
                     "prefill_ms": 1.0,
                     "decode_ms": 1.0,
                     "time_to_first_token_ms": 1.0,
@@ -2568,8 +2568,8 @@ def test_native_context_trims_old_history_before_token_truncation(monkeypatch, t
 
 
 def test_engine_admission_wait_is_bounded(monkeypatch) -> None:
-    from axiom.core import engine as engine_module
-    from axiom.core.request_admission import RequestAdmissionTimeout
+    from kriya.core import engine as engine_module
+    from kriya.core.request_admission import RequestAdmissionTimeout
 
     monkeypatch.setattr(engine_module, "_MAX_ENGINE_QUEUE_WAIT_SECONDS", 0.01)
     engine_module.ENGINE_REQUEST_ADMISSION.acquire(queue_limit=32, timeout_seconds=1)
@@ -2583,8 +2583,8 @@ def test_engine_admission_wait_is_bounded(monkeypatch) -> None:
 
 def test_engine_admission_wait_honors_cancellation(monkeypatch) -> None:
     from threading import Event
-    from axiom.core import engine as engine_module
-    from axiom.core.request_admission import RequestAdmissionCancelled
+    from kriya.core import engine as engine_module
+    from kriya.core.request_admission import RequestAdmissionCancelled
 
     cancelled = Event()
     cancelled.set()
@@ -2594,7 +2594,7 @@ def test_engine_admission_wait_honors_cancellation(monkeypatch) -> None:
 
 
 def test_engine_admission_uses_one_shared_manager_and_releases_slots():
-    from axiom.core import engine as engine_module
+    from kriya.core import engine as engine_module
 
     assert engine_module.ENGINE_REQUEST_ADMISSION.max_active if hasattr(engine_module.ENGINE_REQUEST_ADMISSION, "max_active") else True
     before = engine_module.ENGINE_REQUEST_ADMISSION.active_count
@@ -2604,15 +2604,15 @@ def test_engine_admission_uses_one_shared_manager_and_releases_slots():
 
 
 @pytest.mark.skipif(
-    not os.environ.get("AXIOM_ACCELERATOR_DEVICE"),
+    not os.environ.get("KRIYA_ACCELERATOR_DEVICE"),
     reason="Runs only on explicitly provisioned physical accelerator runners.",
 )
 def test_native_lora_adapter_executes_on_configured_accelerator(tmp_path: Path) -> None:
     """Load a real safetensors checkpoint and LoRA adapter on the selected accelerator."""
-    requested = os.environ["AXIOM_ACCELERATOR_DEVICE"].strip().lower()
+    requested = os.environ["KRIYA_ACCELERATOR_DEVICE"].strip().lower()
     torch = pytest.importorskip("torch")
     safetensors_torch = pytest.importorskip("safetensors.torch")
-    from axiom.core.native_engine import NativeLlamaRuntime
+    from kriya.core.native_engine import NativeLlamaRuntime
 
     if requested == "cuda":
         assert torch.version.cuda is not None, "CUDA runner needs a CUDA-enabled PyTorch build."
@@ -2631,7 +2631,7 @@ def test_native_lora_adapter_executes_on_configured_accelerator(tmp_path: Path) 
         assert xpu is not None and xpu.is_available(), "A physical Intel XPU device must be available."
         device = torch.device("xpu")
     else:
-        pytest.fail(f"Unsupported AXIOM_ACCELERATOR_DEVICE value: {requested!r}")
+        pytest.fail(f"Unsupported KRIYA_ACCELERATOR_DEVICE value: {requested!r}")
 
     torch.manual_seed(7)
     root = tmp_path / "trusted-accelerator"

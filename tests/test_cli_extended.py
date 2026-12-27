@@ -3,8 +3,8 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
-from axiom.core.security_events import SecurityEventStore
+from kriya.cli.main import app
+from kriya.core.security_events import SecurityEventStore
 
 runner = CliRunner()
 
@@ -18,7 +18,7 @@ def test_cli_help():
 def test_version():
     result = runner.invoke(app, ["version"])
     assert result.exit_code == 0
-    assert "AXIOM" in result.stdout
+    assert "KRIYA" in result.stdout
 
 
 def test_status():
@@ -59,7 +59,7 @@ def test_summary_json_describes_the_current_directory(tmp_path: Path, monkeypatc
     assert result.exit_code == 0, result.stdout
     payload = json.loads(result.stdout)
     assert payload["project"]["detected"] is False
-    assert payload["recommended"]["command"] == "axiom init my-ai"
+    assert payload["recommended"]["command"] == "kriya init my-ai"
     assert payload["hardware"]["cpu_cores"] >= 1
 
 
@@ -91,13 +91,13 @@ def test_project_validate(tmp_path: Path, monkeypatch):
     ):
         (tmp_path / folder).mkdir()
 
-    (tmp_path / "axiom.yaml").write_text(
+    (tmp_path / "kriya.yaml").write_text(
         "project:\n  name: test\n",
         encoding="utf-8",
     )
 
     (tmp_path / "README.md").write_text(
-        "# AXIOM test\n",
+        "# KRIYA test\n",
         encoding="utf-8",
     )
 
@@ -118,7 +118,7 @@ def test_module_entrypoint_registers_mcp_command():
 
 
 def test_config_validate_rejects_invalid_yaml_with_safe_repair_suggestions(tmp_path: Path):
-    config = tmp_path / "axiom.yaml"
+    config = tmp_path / "kriya.yaml"
     original = "project: [\napi_token: DO_NOT_PRINT_THIS_SECRET\n"
     config.write_text(original, encoding="utf-8")
 
@@ -152,12 +152,12 @@ def test_config_validate_suggests_safe_action_when_file_is_missing(tmp_path: Pat
     assert payload["error_code"] == "config_not_found"
     assert payload["valid"] is False
     assert payload["repair_applied"] is False
-    assert any("axiom init" in item for item in payload["suggestions"])
+    assert any("kriya init" in item for item in payload["suggestions"])
     assert not config.exists()
 
 
 def test_config_validate_reports_wrong_top_level_shape_without_rewriting(tmp_path: Path):
-    config = tmp_path / "axiom.yaml"
+    config = tmp_path / "kriya.yaml"
     original = "- one\n- two\n"
     config.write_text(original, encoding="utf-8")
 
@@ -172,7 +172,7 @@ def test_config_validate_reports_wrong_top_level_shape_without_rewriting(tmp_pat
 
 
 def test_config_validate_reports_oversized_file_without_rewriting(tmp_path: Path):
-    config = tmp_path / "axiom.yaml"
+    config = tmp_path / "kriya.yaml"
     original = "x" * (256 * 1024 + 1)
     config.write_text(original, encoding="utf-8")
 
@@ -190,7 +190,7 @@ def test_config_validate_rejects_symlink_without_following_or_replacing_it(tmp_p
 
     target = tmp_path / "target.yaml"
     target.write_text("project:\n  name: do-not-change\n", encoding="utf-8")
-    config = tmp_path / "axiom.yaml"
+    config = tmp_path / "kriya.yaml"
     try:
         config.symlink_to(target)
     except (OSError, NotImplementedError) as exc:
@@ -207,7 +207,7 @@ def test_config_validate_rejects_symlink_without_following_or_replacing_it(tmp_p
 
 
 def test_config_validate_accepts_yaml_mapping(tmp_path: Path):
-    config = tmp_path / "axiom.yaml"
+    config = tmp_path / "kriya.yaml"
     config.write_text("project:\n  name: demo\n", encoding="utf-8")
 
     result = runner.invoke(
@@ -230,7 +230,7 @@ def test_doctor_json_reports_exit_code_without_strict_warnings(tmp_path: Path):
 
 
 def test_doctor_json_reports_dependency_versions_and_schema(tmp_path: Path):
-    (tmp_path / "axiom.yaml").write_text("project:\n  name: doctor-json\n", encoding="utf-8")
+    (tmp_path / "kriya.yaml").write_text("project:\n  name: doctor-json\n", encoding="utf-8")
     result = runner.invoke(app, ["doctor", "--workspace", str(tmp_path), "--json"])
 
     assert result.exit_code == 0, result.stdout
@@ -247,11 +247,11 @@ def test_doctor_json_reports_dependency_versions_and_schema(tmp_path: Path):
 
 
 def test_security_audit_json_reports_checks_without_secrets(tmp_path: Path, monkeypatch):
-    (tmp_path / "axiom.yaml").write_text("project:\n  name: security-cli\n", encoding="utf-8")
-    monkeypatch.delenv("AXIOM_API_READ_TOKEN", raising=False)
-    monkeypatch.delenv("AXIOM_API_WRITE_TOKEN", raising=False)
-    monkeypatch.delenv("AXIOM_OPENAI_API_TOKEN", raising=False)
-    monkeypatch.delenv("AXIOM_CORS_ORIGINS", raising=False)
+    (tmp_path / "kriya.yaml").write_text("project:\n  name: security-cli\n", encoding="utf-8")
+    monkeypatch.delenv("KRIYA_API_READ_TOKEN", raising=False)
+    monkeypatch.delenv("KRIYA_API_WRITE_TOKEN", raising=False)
+    monkeypatch.delenv("KRIYA_OPENAI_API_TOKEN", raising=False)
+    monkeypatch.delenv("KRIYA_CORS_ORIGINS", raising=False)
 
     result = runner.invoke(app, ["security", "audit", "--workspace", str(tmp_path), "--json"])
 

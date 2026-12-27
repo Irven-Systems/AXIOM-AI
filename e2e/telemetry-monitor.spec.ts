@@ -97,7 +97,7 @@ test("Runtime resource monitoring is opt-in, bounded, exportable, and clearable"
       } });
     } else if (url.pathname === "/api/engine/status") {
       await route.fulfill({ json: {
-        engine: "axiom-local-engine", ready: false, packages: {}, versions: {}, loaded: false,
+        engine: "kriya-local-engine", ready: false, packages: {}, versions: {}, loaded: false,
         architecture: null, model_loading: "local_files_only", remote_code: false,
         setup_note: "Optional local dependencies are not installed.", scope_note: "Test stub.",
         checked_at: "2026-11-13T00:00:00Z",
@@ -144,7 +144,7 @@ test("Runtime resource monitoring is opt-in, bounded, exportable, and clearable"
   const downloadPromise = page.waitForEvent("download");
   await monitor.getByRole("button", { name: "Export JSON" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("axiom-resource-telemetry.json");
+  expect(download.suggestedFilename()).toBe("kriya-resource-telemetry.json");
   const downloadPath = await download.path();
   expect(downloadPath).not.toBeNull();
   const exported = await (await import("node:fs/promises")).readFile(downloadPath as string, "utf8");
@@ -160,7 +160,7 @@ test("Runtime resource monitoring is opt-in, bounded, exportable, and clearable"
   const csvDownloadPromise = page.waitForEvent("download");
   await monitor.getByRole("button", { name: "Export CSV" }).click();
   const csvDownload = await csvDownloadPromise;
-  expect(csvDownload.suggestedFilename()).toBe("axiom-resource-telemetry.csv");
+  expect(csvDownload.suggestedFilename()).toBe("kriya-resource-telemetry.csv");
   const csvPath = await csvDownload.path();
   expect(csvPath).not.toBeNull();
   const csv = await (await import("node:fs/promises")).readFile(csvPath as string, "utf8");

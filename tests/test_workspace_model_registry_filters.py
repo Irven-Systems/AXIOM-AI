@@ -3,8 +3,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import workspace
-from axiom.models.registry import Model
+from kriya.api import workspace
+from kriya.models.registry import Model
 
 
 def _models() -> list[Model]:

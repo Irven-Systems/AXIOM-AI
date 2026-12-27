@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Check, Clock3, Plus, RefreshCcw, Save, Sparkles, Trash2 } from "lucide-react";
 import {
-  axiomApi,
+  kriyaApi,
   type PromptTemplate,
   type PromptTemplateVersion,
   type PromptTemplateVariable,
@@ -54,13 +54,13 @@ export default function PromptStudioPanel() {
     setLoading(true);
     setError("");
     try {
-      const result = await axiomApi.promptTemplates({ limit: 100, offset: 0, search });
+      const result = await kriyaApi.promptTemplates({ limit: 100, offset: 0, search });
       const ids = result.templates.map((item) => item.id);
       setTemplates(result.templates.map((item) => ({ ...item, body: "", variables: [] } as PromptTemplate)));
       const nextId = preferredId && ids.includes(preferredId) ? preferredId : ids.includes(selectedId) ? selectedId : "";
       setSelectedId(nextId);
       if (nextId) {
-        const detail = await axiomApi.promptTemplate(nextId);
+        const detail = await kriyaApi.promptTemplate(nextId);
         setDraft({
           name: detail.template.name,
           description: detail.template.description,
@@ -68,7 +68,7 @@ export default function PromptStudioPanel() {
           variables: JSON.stringify(detail.template.variables, null, 2),
         });
         setTemplates((current) => current.map((item) => item.id === nextId ? detail.template : item));
-        const history = await axiomApi.promptTemplateVersions(nextId);
+        const history = await kriyaApi.promptTemplateVersions(nextId);
         setVersions(history.versions);
       } else {
         setDraft({ name: "", description: "", body: "", variables: EMPTY_VARIABLES });
@@ -91,8 +91,8 @@ export default function PromptStudioPanel() {
     setBusy(true);
     try {
       const [detail, history] = await Promise.all([
-        axiomApi.promptTemplate(id),
-        axiomApi.promptTemplateVersions(id),
+        kriyaApi.promptTemplate(id),
+        kriyaApi.promptTemplateVersions(id),
       ]);
       setDraft({
         name: detail.template.name,
@@ -117,7 +117,7 @@ export default function PromptStudioPanel() {
     setError("");
     setNotice("");
     try {
-      const result = await axiomApi.createPromptTemplate({
+      const result = await kriyaApi.createPromptTemplate({
         name,
         description: "New workspace prompt template",
         body: "Write a response about {{topic}}.",
@@ -140,7 +140,7 @@ export default function PromptStudioPanel() {
     setNotice("");
     try {
       const variables = parseVariables(draft.variables);
-      const result = await axiomApi.updatePromptTemplate(selected.id, {
+      const result = await kriyaApi.updatePromptTemplate(selected.id, {
         expected_version: selected.version,
         name: draft.name,
         description: draft.description,
@@ -154,7 +154,7 @@ export default function PromptStudioPanel() {
         body: result.template.body,
         variables: JSON.stringify(result.template.variables, null, 2),
       });
-      const history = await axiomApi.promptTemplateVersions(selected.id);
+      const history = await kriyaApi.promptTemplateVersions(selected.id);
       setVersions(history.versions);
       setNotice(`Saved ${result.template.name} as version ${result.template.version}.`);
     } catch (cause) {
@@ -172,7 +172,7 @@ export default function PromptStudioPanel() {
     setNotice("");
     setRendered("");
     try {
-      const result = await axiomApi.renderPromptTemplate(selected.id, { values: parseJsonObject(valuesJson, "Values") });
+      const result = await kriyaApi.renderPromptTemplate(selected.id, { values: parseJsonObject(valuesJson, "Values") });
       setRendered(result.rendered);
       setNotice(`Rendered revision ${result.version}. No model or tool was invoked.`);
     } catch (cause) {
@@ -188,7 +188,7 @@ export default function PromptStudioPanel() {
     setError("");
     setNotice("");
     try {
-      await axiomApi.deletePromptTemplate(selected.id, selected.version);
+      await kriyaApi.deletePromptTemplate(selected.id, selected.version);
       setSelectedId("");
       setRendered("");
       await refresh();
@@ -205,7 +205,7 @@ export default function PromptStudioPanel() {
     setBusy(true);
     setError("");
     try {
-      const result = await axiomApi.promptTemplateRevision(selected.id, revision);
+      const result = await kriyaApi.promptTemplateRevision(selected.id, revision);
       setDraft({
         name: result.revision.name,
         description: result.revision.description,

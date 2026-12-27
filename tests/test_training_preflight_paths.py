@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.training_preflight import resolve_workspace_input
+from kriya.core.training_preflight import resolve_workspace_input
 
 
 def test_training_preflight_resolves_existing_files_and_directories_from_workspace_entries(tmp_path: Path) -> None:

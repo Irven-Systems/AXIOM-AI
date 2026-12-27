@@ -6,7 +6,7 @@ from pathlib import Path
 import typer
 from typer.testing import CliRunner
 
-from axiom.cli.prompt_templates import register
+from kriya.cli.prompt_templates import register
 
 
 def _app() -> typer.Typer:
@@ -81,14 +81,14 @@ def test_prompt_template_cli_enforces_core_text_limits(monkeypatch, tmp_path: Pa
         "prompt", "create", "N" * 81, "--body", "Prompt", "--json",
     ])
     assert too_long_name.exit_code != 0
-    assert not (tmp_path / ".axiom" / "prompt-templates.json").exists()
+    assert not (tmp_path / ".kriya" / "prompt-templates.json").exists()
 
     too_long_description = runner.invoke(app, [
         "prompt", "create", "Valid name", "--body", "Prompt",
         "--description", "D" * 241, "--json",
     ])
     assert too_long_description.exit_code != 0
-    assert not (tmp_path / ".axiom" / "prompt-templates.json").exists()
+    assert not (tmp_path / ".kriya" / "prompt-templates.json").exists()
 
 
 def test_prompt_template_cli_reads_bounded_regular_body_file(monkeypatch, tmp_path: Path) -> None:

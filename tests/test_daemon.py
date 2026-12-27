@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-import axiom.daemon as daemon_module
+import kriya.daemon as daemon_module
 
 daemon_ready_payload = daemon_module.daemon_ready_payload
 run_daemon = daemon_module.run_daemon
@@ -45,7 +45,7 @@ def test_daemon_chooses_an_available_loopback_port(daemon_server):
     status, payload = get_json(host, port, "/health")
 
     assert status == 200
-    assert payload["name"] == "AXIOM"
+    assert payload["name"] == "KRIYA"
     assert payload["status"] == "ok"
     assert payload["version"]
 
@@ -58,7 +58,7 @@ def test_daemon_ready_payload_contains_absolute_inspection_urls(daemon_server):
     assert payload["endpoints"]["health"] == f"{payload['url']}/health"
     assert payload["endpoints"]["summary"] == f"{payload['url']}/api/summary"
     assert payload["next_commands"] == [
-        "axiom summary --json",
+        "kriya summary --json",
         f"curl -sS {payload['url']}/health",
         f"curl -sS {payload['url']}/api/summary",
     ]
@@ -80,7 +80,7 @@ def test_run_daemon_can_emit_machine_readable_lifecycle_records(monkeypatch):
     assert records[0]["status"] == "ready"
     assert records[0]["endpoints"]["health"].endswith("/health")
     assert records[-1] == {
-        "name": "AXIOM",
+        "name": "KRIYA",
         "service": "local-daemon",
         "status": "stopped",
     }
@@ -90,7 +90,7 @@ def test_daemon_info_describes_the_local_capabilities(
     daemon_server, tmp_path: Path, monkeypatch
 ):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "axiom.yaml").write_text("name: local\n", encoding="utf-8")
+    (tmp_path / "kriya.yaml").write_text("name: local\n", encoding="utf-8")
     host, port = daemon_server.server_address[:2]
 
     status, payload = get_json(host, port, "/api/info")
@@ -108,7 +108,7 @@ def test_daemon_exposes_local_actions_hardware_and_tool_presence(daemon_server):
 
     status, actions = get_json(host, port, "/api/actions")
     assert status == 200
-    assert actions["actions"][0]["command"] == "axiom guide"
+    assert actions["actions"][0]["command"] == "kriya guide"
 
     status, hardware = get_json(host, port, "/api/hardware")
     assert status == 200
@@ -127,7 +127,7 @@ def test_daemon_summary_recommends_a_safe_next_command(
     monkeypatch,
 ):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "axiom.yaml").write_text("project:\n  name: local\n", encoding="utf-8")
+    (tmp_path / "kriya.yaml").write_text("project:\n  name: local\n", encoding="utf-8")
 
     host, port = daemon_server.server_address[:2]
     status, payload = get_json(host, port, "/api/summary")
@@ -135,7 +135,7 @@ def test_daemon_summary_recommends_a_safe_next_command(
     assert status == 200
     assert payload["project"]["detected"] is True
     assert "README.md" in payload["project"]["missing_paths"]
-    assert payload["recommended"]["command"] == "axiom config validate"
+    assert payload["recommended"]["command"] == "kriya config validate"
     assert payload["tools"]["total"] >= payload["tools"]["available"]
 
 

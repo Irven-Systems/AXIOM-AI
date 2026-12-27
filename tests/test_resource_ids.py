@@ -5,17 +5,17 @@ import re
 
 import pytest
 
-from axiom.core.agent_profiles import AgentProfileError, AgentProfileStore
-from axiom.core.experiments import ExperimentStore
-from axiom.core.resource_ids import (
+from kriya.core.agent_profiles import AgentProfileError, AgentProfileStore
+from kriya.core.experiments import ExperimentStore
+from kriya.core.resource_ids import (
     RESOURCE_ID_FORMAT,
     is_resource_id,
     legacy_resource_id,
     new_resource_id,
 )
-from axiom.evaluation.store import EvaluationStore
-from axiom.models.registry import ModelRegistry
-from axiom.core.workflows import WorkflowStore
+from kriya.evaluation.store import EvaluationStore
+from kriya.models.registry import ModelRegistry
+from kriya.core.workflows import WorkflowStore
 
 
 def test_new_resource_ids_follow_canonical_uuid4_hex_contract():

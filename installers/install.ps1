@@ -3,14 +3,14 @@ param(
     [string]$Tag,
     [ValidateSet("beta", "stable")]
     [string]$Channel,
-    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "AXIOM"),
+    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "KRIYA"),
     [switch]$Force,
     [switch]$NoPathUpdate
 )
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
-$Repo = "manit6752025/AXIOM-AI"
+$Repo = "manit6752025/KRIYA-AI"
 $TempDir = $null
 
 function Write-Step([string]$Message) {
@@ -18,7 +18,7 @@ function Write-Step([string]$Message) {
     Write-Host ("> " + $Message) -ForegroundColor Cyan
 }
 function Stop-Install([string]$Message) {
-    throw ("AXIOM installer: " + $Message)
+    throw ("KRIYA installer: " + $Message)
 }
 
 try {
@@ -28,8 +28,8 @@ try {
     $InstallDir = [IO.Path]::GetFullPath($InstallDir)
     if ($Tag) {
         if ($Tag -notmatch '^v\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?
-        Write-Step "Looking up the latest published AXIOM release"
-        $Releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=30" -Headers @{ "User-Agent" = "AXIOM-Installer" }
+        Write-Step "Looking up the latest published KRIYA release"
+        $Releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=30" -Headers @{ "User-Agent" = "KRIYA-Installer" }
         if ($Channel -eq "stable") {
             $Release = $Releases | Where-Object { -not $_.draft -and -not $_.prerelease } | Select-Object -First 1
         } else {
@@ -43,36 +43,36 @@ try {
         if ($Tag -notmatch '^v\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$') {
             Stop-Install "Invalid release tag. Expected a version such as v0.3.0-beta.6."
         }
-        $Release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/$Tag" -Headers @{ "User-Agent" = "AXIOM-Installer" }
+        $Release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/$Tag" -Headers @{ "User-Agent" = "KRIYA-Installer" }
         if ($Release.draft) {
             Stop-Install "Release $Tag is a draft and cannot be installed."
         }
     }
 
-    $AssetName = "AXIOM-$Tag-windows-x64.exe"
+    $AssetName = "KRIYA-$Tag-windows-x64.exe"
     $DownloadUrl = "https://github.com/$Repo/releases/download/$Tag/$AssetName"
     $ChecksumsUrl = "https://github.com/$Repo/releases/download/$Tag/SHA256SUMS"
 
-    Write-Host "AXIOM Windows Installer" -ForegroundColor White
+    Write-Host "KRIYA Windows Installer" -ForegroundColor White
     Write-Host ("Release : " + $Tag) -ForegroundColor Green
     Write-Host ("Target  : " + $InstallDir)
     Write-Host ("Asset   : " + $AssetName)
-    if (-not $Force -and (Test-Path (Join-Path $InstallDir "AXIOM.exe"))) {
-        $Answer = Read-Host "AXIOM is already installed. Replace it with $Tag? [y/N]"
+    if (-not $Force -and (Test-Path (Join-Path $InstallDir "KRIYA.exe"))) {
+        $Answer = Read-Host "KRIYA is already installed. Replace it with $Tag? [y/N]"
         if ($Answer -notmatch '^(y|yes)$') {
             Write-Host "Cancelled; existing installation was not changed."
             return
         }
     }
 
-    $TempDir = Join-Path ([IO.Path]::GetTempPath()) ("axiom-install-" + [guid]::NewGuid().ToString("N"))
+    $TempDir = Join-Path ([IO.Path]::GetTempPath()) ("kriya-install-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
     $DownloadPath = Join-Path $TempDir $AssetName
     $ChecksumPath = Join-Path $TempDir "SHA256SUMS"
 
     Write-Step "Downloading the release binary and checksum manifest"
-    Invoke-WebRequest -Uri $DownloadUrl -OutFile $DownloadPath -Headers @{ "User-Agent" = "AXIOM-Installer" }
-    Invoke-WebRequest -Uri $ChecksumsUrl -OutFile $ChecksumPath -Headers @{ "User-Agent" = "AXIOM-Installer" }
+    Invoke-WebRequest -Uri $DownloadUrl -OutFile $DownloadPath -Headers @{ "User-Agent" = "KRIYA-Installer" }
+    Invoke-WebRequest -Uri $ChecksumsUrl -OutFile $ChecksumPath -Headers @{ "User-Agent" = "KRIYA-Installer" }
     if (-not (Test-Path $DownloadPath) -or (Get-Item $DownloadPath).Length -lt 1) {
         Stop-Install "The release download is empty."
     }
@@ -92,11 +92,11 @@ try {
 
     Write-Step "Installing the verified binary"
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    $Destination = Join-Path $InstallDir "AXIOM.exe"
-    $Staged = Join-Path $InstallDir ("AXIOM.exe.new-" + [guid]::NewGuid().ToString("N"))
-    $Backup = Join-Path $InstallDir ("AXIOM.exe.previous-" + [guid]::NewGuid().ToString("N"))
-    $MarkerPath = Join-Path $InstallDir ".axiom-install.json"
-    $MarkerTemp = Join-Path $InstallDir (".axiom-install.json.tmp-" + [guid]::NewGuid().ToString("N"))
+    $Destination = Join-Path $InstallDir "KRIYA.exe"
+    $Staged = Join-Path $InstallDir ("KRIYA.exe.new-" + [guid]::NewGuid().ToString("N"))
+    $Backup = Join-Path $InstallDir ("KRIYA.exe.previous-" + [guid]::NewGuid().ToString("N"))
+    $MarkerPath = Join-Path $InstallDir ".kriya-install.json"
+    $MarkerTemp = Join-Path $InstallDir (".kriya-install.json.tmp-" + [guid]::NewGuid().ToString("N"))
     Copy-Item -LiteralPath $DownloadPath -Destination $Staged
     $HadPrevious = Test-Path -LiteralPath $Destination
     try {
@@ -157,11 +157,11 @@ try {
 
     Write-Step "Checking the installed executable"
     Write-Host ""
-    Write-Host ("AXIOM " + $Tag + " installed successfully at " + $Destination) -ForegroundColor Green
+    Write-Host ("KRIYA " + $Tag + " installed successfully at " + $Destination) -ForegroundColor Green
     if ($NoPathUpdate) {
         Write-Host "PATH was not changed. Run the executable by its full path."
     } else {
-        Write-Host "Open a new PowerShell window, then run: axiom guide"
+        Write-Host "Open a new PowerShell window, then run: kriya guide"
     }
     Write-Host "For a pinned beta, download this script and run: .\install.ps1 -Tag v0.3.0-beta.6"
 } catch {
@@ -186,8 +186,8 @@ try {
     }
 
     if (-not $Tag) {
-        Write-Step "Looking up the latest published AXIOM release"
-        $Releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=30" -Headers @{ "User-Agent" = "AXIOM-Installer" }
+        Write-Step "Looking up the latest published KRIYA release"
+        $Releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=30" -Headers @{ "User-Agent" = "KRIYA-Installer" }
         if ($Channel -eq "stable") {
             $Release = $Releases | Where-Object { -not $_.draft -and -not $_.prerelease } | Select-Object -First 1
         } else {
@@ -201,36 +201,36 @@ try {
         if ($Tag -notmatch '^v\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$') {
             Stop-Install "Invalid release tag. Expected a version such as v0.3.0-beta.6."
         }
-        $Release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/$Tag" -Headers @{ "User-Agent" = "AXIOM-Installer" }
+        $Release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/$Tag" -Headers @{ "User-Agent" = "KRIYA-Installer" }
         if ($Release.draft) {
             Stop-Install "Release $Tag is a draft and cannot be installed."
         }
     }
 
-    $AssetName = "AXIOM-$Tag-windows-x64.exe"
+    $AssetName = "KRIYA-$Tag-windows-x64.exe"
     $DownloadUrl = "https://github.com/$Repo/releases/download/$Tag/$AssetName"
     $ChecksumsUrl = "https://github.com/$Repo/releases/download/$Tag/SHA256SUMS"
 
-    Write-Host "AXIOM Windows Installer" -ForegroundColor White
+    Write-Host "KRIYA Windows Installer" -ForegroundColor White
     Write-Host ("Release : " + $Tag) -ForegroundColor Green
     Write-Host ("Target  : " + $InstallDir)
     Write-Host ("Asset   : " + $AssetName)
-    if (-not $Force -and (Test-Path (Join-Path $InstallDir "AXIOM.exe"))) {
-        $Answer = Read-Host "AXIOM is already installed. Replace it with $Tag? [y/N]"
+    if (-not $Force -and (Test-Path (Join-Path $InstallDir "KRIYA.exe"))) {
+        $Answer = Read-Host "KRIYA is already installed. Replace it with $Tag? [y/N]"
         if ($Answer -notmatch '^(y|yes)$') {
             Write-Host "Cancelled; existing installation was not changed."
             return
         }
     }
 
-    $TempDir = Join-Path ([IO.Path]::GetTempPath()) ("axiom-install-" + [guid]::NewGuid().ToString("N"))
+    $TempDir = Join-Path ([IO.Path]::GetTempPath()) ("kriya-install-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
     $DownloadPath = Join-Path $TempDir $AssetName
     $ChecksumPath = Join-Path $TempDir "SHA256SUMS"
 
     Write-Step "Downloading the release binary and checksum manifest"
-    Invoke-WebRequest -Uri $DownloadUrl -OutFile $DownloadPath -Headers @{ "User-Agent" = "AXIOM-Installer" }
-    Invoke-WebRequest -Uri $ChecksumsUrl -OutFile $ChecksumPath -Headers @{ "User-Agent" = "AXIOM-Installer" }
+    Invoke-WebRequest -Uri $DownloadUrl -OutFile $DownloadPath -Headers @{ "User-Agent" = "KRIYA-Installer" }
+    Invoke-WebRequest -Uri $ChecksumsUrl -OutFile $ChecksumPath -Headers @{ "User-Agent" = "KRIYA-Installer" }
     if (-not (Test-Path $DownloadPath) -or (Get-Item $DownloadPath).Length -lt 1) {
         Stop-Install "The release download is empty."
     }
@@ -250,11 +250,11 @@ try {
 
     Write-Step "Installing the verified binary"
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    $Destination = Join-Path $InstallDir "AXIOM.exe"
-    $Staged = Join-Path $InstallDir ("AXIOM.exe.new-" + [guid]::NewGuid().ToString("N"))
-    $Backup = Join-Path $InstallDir ("AXIOM.exe.previous-" + [guid]::NewGuid().ToString("N"))
-    $MarkerPath = Join-Path $InstallDir ".axiom-install.json"
-    $MarkerTemp = Join-Path $InstallDir (".axiom-install.json.tmp-" + [guid]::NewGuid().ToString("N"))
+    $Destination = Join-Path $InstallDir "KRIYA.exe"
+    $Staged = Join-Path $InstallDir ("KRIYA.exe.new-" + [guid]::NewGuid().ToString("N"))
+    $Backup = Join-Path $InstallDir ("KRIYA.exe.previous-" + [guid]::NewGuid().ToString("N"))
+    $MarkerPath = Join-Path $InstallDir ".kriya-install.json"
+    $MarkerTemp = Join-Path $InstallDir (".kriya-install.json.tmp-" + [guid]::NewGuid().ToString("N"))
     Copy-Item -LiteralPath $DownloadPath -Destination $Staged
     $HadPrevious = Test-Path -LiteralPath $Destination
     try {
@@ -315,11 +315,11 @@ try {
 
     Write-Step "Checking the installed executable"
     Write-Host ""
-    Write-Host ("AXIOM " + $Tag + " installed successfully at " + $Destination) -ForegroundColor Green
+    Write-Host ("KRIYA " + $Tag + " installed successfully at " + $Destination) -ForegroundColor Green
     if ($NoPathUpdate) {
         Write-Host "PATH was not changed. Run the executable by its full path."
     } else {
-        Write-Host "Open a new PowerShell window, then run: axiom guide"
+        Write-Host "Open a new PowerShell window, then run: kriya guide"
     }
     Write-Host "For a pinned beta, download this script and run: .\install.ps1 -Tag v0.3.0-beta.6"
 } catch {

@@ -3,7 +3,7 @@ from __future__ import annotations
 from typer.testing import CliRunner
 from typer.main import get_command
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 
 def test_train_help_exposes_real_fine_tuning_commands():
@@ -28,7 +28,7 @@ def test_train_run_exposes_required_input_options():
 
 def test_train_jobs_supports_offset_and_page_json(monkeypatch):
     import json
-    from axiom.cli import fine_tuning as cli_fine_tuning
+    from kriya.cli import fine_tuning as cli_fine_tuning
 
     expected = {
         "jobs": [{"id": "a" * 32, "status": "completed"}],
@@ -47,7 +47,7 @@ def test_train_jobs_supports_offset_and_page_json(monkeypatch):
 
 def test_train_cancel_requests_cooperative_stop_and_can_print_json(monkeypatch):
     import json
-    from axiom.cli import fine_tuning as cli_fine_tuning
+    from kriya.cli import fine_tuning as cli_fine_tuning
 
     expected = {
         "id": "a" * 32,
@@ -70,7 +70,7 @@ def test_train_cancel_requests_cooperative_stop_and_can_print_json(monkeypatch):
 
 
 def test_train_cancel_reports_when_job_is_already_finalizing(monkeypatch):
-    from axiom.cli import fine_tuning as cli_fine_tuning
+    from kriya.cli import fine_tuning as cli_fine_tuning
 
     expected = {
         "id": "b" * 32,

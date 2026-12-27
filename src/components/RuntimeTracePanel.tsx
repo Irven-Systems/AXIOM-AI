@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Download, RefreshCcw, Search, ShieldCheck, Trash2 } from "lucide-react";
-import { axiomApi, type RuntimeTraceReport } from "../api/client";
+import { kriyaApi, type RuntimeTraceReport } from "../api/client";
 
 function displayDate(value: string): string {
   const parsed = new Date(value);
@@ -22,7 +22,7 @@ export default function RuntimeTracePanel() {
     setLoading(true);
     setError("");
     try {
-      setReport(await axiomApi.runtimeTraces(50, 0, search));
+      setReport(await kriyaApi.runtimeTraces(50, 0, search));
       setAppliedSearch(search);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Runtime request traces are unavailable.");
@@ -36,7 +36,7 @@ export default function RuntimeTracePanel() {
     setLoadingMore(true);
     setError("");
     try {
-      const next = await axiomApi.runtimeTraces(50, report.traces.length, appliedSearch);
+      const next = await kriyaApi.runtimeTraces(50, report.traces.length, appliedSearch);
       setReport((current) => current ? {
         ...next,
         traces: [...current.traces, ...next.traces],
@@ -57,12 +57,12 @@ export default function RuntimeTracePanel() {
       schema_version: report.schema_version,
       privacy: report.privacy,
       traces: report.traces,
-      scope_note: "This file contains request metadata only. AXIOM does not include prompt bodies or generated response text in traces.",
+      scope_note: "This file contains request metadata only. KRIYA does not include prompt bodies or generated response text in traces.",
     }, null, 2);
     const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "axiom-runtime-traces.json";
+    anchor.download = "kriya-runtime-traces.json";
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -76,7 +76,7 @@ export default function RuntimeTracePanel() {
     setError("");
     setNotice("");
     try {
-      const result = await axiomApi.clearRuntimeTraces();
+      const result = await kriyaApi.clearRuntimeTraces();
       await refresh();
       setShowClearConfirmation(false);
       setNotice(`Cleared ${result.cleared} in-memory trace records. Nothing was deleted from disk because traces are not persisted there.`);

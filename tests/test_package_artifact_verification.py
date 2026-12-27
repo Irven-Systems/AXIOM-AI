@@ -15,20 +15,20 @@ from scripts.verify_package_artifacts import PackageArtifactError, verify_packag
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 VERSION = str(Version(PROJECT["version"]))
-DIST_INFO = f"axiom_all-{VERSION}.dist-info"
-WHEEL_NAME = f"axiom_all-{VERSION}-py3-none-any.whl"
+DIST_INFO = f"kriya_all-{VERSION}.dist-info"
+WHEEL_NAME = f"kriya_all-{VERSION}-py3-none-any.whl"
 
 
-def _wheel(path: Path, *, extra: list[tuple[str, bytes, int]] | None = None, entry_point: str = "axiom = axiom.cli.main:main", include_css: bool = True) -> None:
+def _wheel(path: Path, *, extra: list[tuple[str, bytes, int]] | None = None, entry_point: str = "kriya = kriya.cli.main:main", include_css: bool = True) -> None:
     metadata = (
         f"Metadata-Version: 2.1\nName: {PROJECT['name']}\nVersion: {VERSION}\n"
         f"Requires-Python: {PROJECT['requires-python']}\n"
     )
     entries = [
-        ("axiom/__init__.py", b'"""AXIOM package."""\n', 0),
-        ("axiom/webui/index.html", b"<!doctype html><html></html>", 0),
-        ("axiom/webui/assets/app.js", b"console.log('AXIOM');", 0),
-        *([("axiom/webui/assets/app.css", b"body{margin:0}", 0)] if include_css else []),
+        ("kriya/__init__.py", b'"""KRIYA package."""\n', 0),
+        ("kriya/webui/index.html", b"<!doctype html><html></html>", 0),
+        ("kriya/webui/assets/app.js", b"console.log('KRIYA');", 0),
+        *([("kriya/webui/assets/app.css", b"body{margin:0}", 0)] if include_css else []),
         (f"{DIST_INFO}/METADATA", metadata.encode(), 0),
         (f"{DIST_INFO}/WHEEL", b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n", 0),
         (f"{DIST_INFO}/entry_points.txt", f"[console_scripts]\n{entry_point}\n".encode(), 0),
@@ -43,14 +43,14 @@ def _wheel(path: Path, *, extra: list[tuple[str, bytes, int]] | None = None, ent
 
 
 def _sdist(path: Path, *, extra: tuple[str, bytes, int] | None = None, include_css: bool = True) -> None:
-    root = f"axiom_all-{VERSION}"
+    root = f"kriya_all-{VERSION}"
     files = {
         "pyproject.toml": (ROOT / "pyproject.toml").read_bytes(),
         "README.md": (ROOT / "README.md").read_bytes(),
-        "axiom/__init__.py": b'"""AXIOM package."""\n',
-        "axiom/webui/index.html": b"<!doctype html><html></html>",
-        "axiom/webui/assets/app.js": b"console.log('AXIOM');",
-        **({"axiom/webui/assets/app.css": b"body{margin:0}"} if include_css else {}),
+        "kriya/__init__.py": b'"""KRIYA package."""\n',
+        "kriya/webui/index.html": b"<!doctype html><html></html>",
+        "kriya/webui/assets/app.js": b"console.log('KRIYA');",
+        **({"kriya/webui/assets/app.css": b"body{margin:0}"} if include_css else {}),
     }
     with tarfile.open(path, "w:gz") as archive:
         for name, content in files.items():
@@ -67,8 +67,8 @@ def _sdist(path: Path, *, extra: tuple[str, bytes, int] | None = None, include_c
 
 def _dist(tmp_path: Path, *, wheel_extra=None, wheel_entry=None, sdist_extra=None, include_css: bool = True, include_sdist_css: bool = True) -> Path:
     (tmp_path / WHEEL_NAME).write_bytes(b"")
-    _wheel(tmp_path / WHEEL_NAME, extra=wheel_extra, entry_point=wheel_entry or "axiom = axiom.cli.main:main", include_css=include_css)
-    _sdist(tmp_path / f"axiom_all-{VERSION}.tar.gz", extra=sdist_extra, include_css=include_sdist_css)
+    _wheel(tmp_path / WHEEL_NAME, extra=wheel_extra, entry_point=wheel_entry or "kriya = kriya.cli.main:main", include_css=include_css)
+    _sdist(tmp_path / f"kriya_all-{VERSION}.tar.gz", extra=sdist_extra, include_css=include_sdist_css)
     return tmp_path
 
 
@@ -76,7 +76,7 @@ def test_verifies_wheel_and_sdist_bundle_cli_and_control_center(tmp_path: Path) 
     report = verify_package_artifacts(_dist(tmp_path))
     assert report["project"] == PROJECT["name"]
     assert report["version"] == PROJECT["version"]
-    assert report["wheel"]["entry_point"] == "axiom = axiom.cli.main:main"
+    assert report["wheel"]["entry_point"] == "kriya = kriya.cli.main:main"
     assert report["wheel"]["bundled_webui"] is True
     assert report["sdist"]["bundled_webui"] is True
     assert report["wheel_installed_and_imported"] is False
@@ -89,22 +89,22 @@ def test_rejects_wheel_path_traversal_and_special_files(tmp_path: Path) -> None:
 
 def test_rejects_wheel_symlink_members(tmp_path: Path) -> None:
     with pytest.raises(PackageArtifactError, match="symbolic link|special file"):
-        verify_package_artifacts(_dist(tmp_path, wheel_extra=[("axiom/evil", b"target", 0o120777)]))
+        verify_package_artifacts(_dist(tmp_path, wheel_extra=[("kriya/evil", b"target", 0o120777)]))
 
 
 def test_rejects_case_colliding_wheel_paths(tmp_path: Path) -> None:
     with pytest.raises(PackageArtifactError, match="duplicate or case-colliding"):
-        verify_package_artifacts(_dist(tmp_path, wheel_extra=[("AXIOM/__init__.py", b"shadow", 0)]))
+        verify_package_artifacts(_dist(tmp_path, wheel_extra=[("KRIYA/__init__.py", b"shadow", 0)]))
 
 
 def test_rejects_wrong_cli_entry_point(tmp_path: Path) -> None:
     with pytest.raises(PackageArtifactError, match="CLI entry point"):
-        verify_package_artifacts(_dist(tmp_path, wheel_entry="axiom = wrong.module:app"))
+        verify_package_artifacts(_dist(tmp_path, wheel_entry="kriya = wrong.module:app"))
 
 
 def test_rejects_sdist_symbolic_links(tmp_path: Path) -> None:
     with pytest.raises(PackageArtifactError, match="link or special file"):
-        verify_package_artifacts(_dist(tmp_path, sdist_extra=("axiom/webui/linked", b"target", tarfile.SYMTYPE)))
+        verify_package_artifacts(_dist(tmp_path, sdist_extra=("kriya/webui/linked", b"target", tarfile.SYMTYPE)))
 
 
 def test_rejects_wheel_missing_control_center_css_asset(tmp_path: Path) -> None:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.datasets.snapshots import (
+from kriya.datasets.snapshots import (
     DatasetSnapshotCapacityError,
     DatasetSnapshotError,
     DatasetSnapshotStore,
@@ -146,7 +146,7 @@ def test_snapshot_rejects_symlinked_workspace_metadata(tmp_path: Path):
     workspace.mkdir()
     external = tmp_path / "external"
     external.mkdir()
-    (workspace / ".axiom").symlink_to(external, target_is_directory=True)
+    (workspace / ".kriya").symlink_to(external, target_is_directory=True)
     store = DatasetSnapshotStore(workspace)
 
     source = _source(tmp_path, b"{}\n")
