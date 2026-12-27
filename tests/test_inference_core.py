@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from axiom.core import inference
+from kriya.core import inference
 
 
 class FakeResponse:
@@ -196,7 +196,7 @@ def test_structured_generation_passes_validated_schema_to_ollama_format(monkeypa
     def fake_open(request, timeout):
         observed["payload"] = json.loads(request.data.decode("utf-8"))
         return FakeResponse({
-            "response": '{"name":"AXIOM","count":3}',
+            "response": '{"name":"KRIYA","count":3}',
             "done": True,
             "eval_count": 8,
             "total_duration": 10_000_000,
@@ -219,7 +219,7 @@ def test_structured_generation_passes_validated_schema_to_ollama_format(monkeypa
     assert "$schema" not in observed["payload"]["format"]
     assert observed["payload"]["prompt"].startswith("Return a product object.")
     assert "Return only one JSON value" in observed["payload"]["prompt"]
-    assert result["response"] == '{"name":"AXIOM","count":3}'
+    assert result["response"] == '{"name":"KRIYA","count":3}'
 
 
 def test_invalid_structured_schema_is_rejected_before_loopback(monkeypatch):
@@ -279,7 +279,7 @@ def test_local_vision_checks_model_capability_and_sends_only_bounded_workspace_i
     assert report["image"] == {"format": "png", "width": 8, "height": 4, "size_bytes": len(image)}
     assert report["generation"]["total_duration_ms"] == 1500.0
     assert report["privacy"]["network_used"] is False
-    assert report["privacy"]["image_persisted_by_axiom"] is False
+    assert report["privacy"]["image_persisted_by_kriya"] is False
     assert image.hex() not in json.dumps(report)
 
 

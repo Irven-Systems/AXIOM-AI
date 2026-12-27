@@ -4,7 +4,7 @@ import json
 
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 
 runner = CliRunner()
@@ -27,9 +27,9 @@ def test_non_interactive_mode_rejects_the_interactive_model_studio_wizard():
 
 
 def test_non_interactive_cloud_cli_uses_configured_api_key_environment_variable(monkeypatch):
-    from axiom.core import llm_client
+    from kriya.core import llm_client
 
-    monkeypatch.setenv("AXIOM_TEST_PROVIDER_KEY", "test-secret")
+    monkeypatch.setenv("KRIYA_TEST_PROVIDER_KEY", "test-secret")
     observed = {}
 
     def fake_chat(provider, model, messages, **kwargs):
@@ -45,7 +45,7 @@ def test_non_interactive_cloud_cli_uses_configured_api_key_environment_variable(
     result = runner.invoke(app, [
         "--no-banner", "--non-interactive", "llm", "chat",
         "test-model", "hello", "--provider", "openai",
-        "--api-key-env", "AXIOM_TEST_PROVIDER_KEY", "--send-to-provider",
+        "--api-key-env", "KRIYA_TEST_PROVIDER_KEY", "--send-to-provider",
     ])
     assert result.exit_code == 0, result.output
     assert observed == {
@@ -56,16 +56,16 @@ def test_non_interactive_cloud_cli_uses_configured_api_key_environment_variable(
 
 
 def test_non_interactive_cloud_cli_fails_with_env_guidance_instead_of_prompting(monkeypatch):
-    monkeypatch.delenv("AXIOM_MISSING_PROVIDER_KEY", raising=False)
+    monkeypatch.delenv("KRIYA_MISSING_PROVIDER_KEY", raising=False)
     result = runner.invoke(app, [
         "--no-banner", "--json-errors", "--non-interactive", "llm", "models",
-        "--provider", "openai", "--api-key-env", "AXIOM_MISSING_PROVIDER_KEY",
+        "--provider", "openai", "--api-key-env", "KRIYA_MISSING_PROVIDER_KEY",
     ])
     assert result.exit_code == 1
     payload = json.loads(result.stderr or result.stdout)
     assert payload["schema_version"] == 1
     assert payload["error"]["code"] == "interactive_input_required"
-    assert "AXIOM_MISSING_PROVIDER_KEY" in payload["error"]["message"]
+    assert "KRIYA_MISSING_PROVIDER_KEY" in payload["error"]["message"]
 
 
 def test_non_interactive_remote_prompt_requires_explicit_consent():

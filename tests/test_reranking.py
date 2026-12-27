@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from axiom.core.reranking import RerankerError, _ranked_results, validate_rerank_inputs
+from kriya.core.reranking import RerankerError, _ranked_results, validate_rerank_inputs
 
 
 def test_reranker_ranks_descending_and_preserves_original_order_for_ties():
@@ -39,11 +39,11 @@ def test_rerank_input_validation_enforces_candidate_query_and_device_bounds():
 
 
 def test_reranker_executes_a_real_local_safetensors_checkpoint_on_cpu(tiny_local_transformer_checkpoints):
-    from axiom.core.reranking import rerank_local_documents, unload_local_reranker
+    from kriya.core.reranking import rerank_local_documents, unload_local_reranker
 
     checkpoint = tiny_local_transformer_checkpoints["reranker"]
     documents = [
-        "AXIOM uses a local model for semantic document retrieval.",
+        "KRIYA uses a local model for semantic document retrieval.",
         "Sourdough bread uses flour, water and a starter culture.",
     ]
     try:
@@ -55,7 +55,7 @@ def test_reranker_executes_a_real_local_safetensors_checkpoint_on_cpu(tiny_local
             max_length=32,
             device="cpu",
         )
-        assert report["engine"] == "axiom-local-cross-encoder"
+        assert report["engine"] == "kriya-local-cross-encoder"
         assert report["model"]["name"] == checkpoint.name
         assert report["model"]["score_mode"] == "positive_class_softmax"
         assert report["device"] == "cpu"

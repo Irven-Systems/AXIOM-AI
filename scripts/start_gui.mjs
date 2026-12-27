@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 
-const python = process.env.AXIOM_PYTHON || (process.platform === "win32" ? "python" : "python3");
+const python = process.env.KRIYA_PYTHON || (process.platform === "win32" ? "python" : "python3");
 const apiUrl = "http://127.0.0.1:33855/api/health";
 const children = [];
 
@@ -34,11 +34,11 @@ async function waitForApi() {
       // The API process may need a few seconds to import dependencies.
     }
     if (children[0]?.exitCode !== null) {
-      throw new Error("AXIOM API exited before becoming ready");
+      throw new Error("KRIYA API exited before becoming ready");
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error("AXIOM API did not become ready within 30 seconds");
+  throw new Error("KRIYA API did not become ready within 30 seconds");
 }
 
 function stopAll() {
@@ -53,7 +53,7 @@ process.on("SIGTERM", stopAll);
 try {
   start(
     python,
-    ["-m", "uvicorn", "axiom.api.server:create_app", "--factory", "--host", "127.0.0.1", "--port", "33855"],
+    ["-m", "uvicorn", "kriya.api.server:create_app", "--factory", "--host", "127.0.0.1", "--port", "33855"],
     "api",
   );
   await waitForApi();

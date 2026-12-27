@@ -30,14 +30,14 @@ test("MCP Control Center registers versioned manifests and re-reviews stale scop
     }] : [],
     maximum_manifests: 50,
     maximum_tools_per_manifest: 32,
-    execution_note: "Manifests are declarative metadata and permission records only. AXIOM does not load plugin code or execute manifest-defined commands.",
+    execution_note: "Manifests are declarative metadata and permission records only. KRIYA does not load plugin code or execute manifest-defined commands.",
   });
 
   await page.route("**/api/security/tool-permissions", (route) => route.fulfill({
     json: {
       active_profile: "default",
       profiles: [{ name: "default", allowed_tools: [] }],
-      tools: [{ name: "axiom_info", description: "Read AXIOM runtime metadata." }],
+      tools: [{ name: "kriya_info", description: "Read KRIYA runtime metadata." }],
     },
   }));
   await page.route("**/api/mcp/servers", (route) => route.fulfill({

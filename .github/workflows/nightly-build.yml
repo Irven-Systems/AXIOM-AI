@@ -1,5 +1,5 @@
-# AXIOM verified weekly integration
-name: AXIOM verified weekly build and release
+# KRIYA verified weekly integration
+name: KRIYA verified weekly build and release
 
 on:
   # GitHub schedules are evaluated from the repository default branch (main).
@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: axiom-verified-weekly-release
+  group: kriya-verified-weekly-release
   cancel-in-progress: false
 
 jobs:
@@ -124,7 +124,7 @@ jobs:
               raise SystemExit("Could not update [project].version in pyproject.toml")
           pyproject_path.write_text(pyproject, encoding="utf-8")
 
-          runtime_path = Path("axiom/version.py")
+          runtime_path = Path("kriya/version.py")
           runtime = runtime_path.read_text(encoding="utf-8")
           runtime, count = re.subn(
               r"(?m)^(__version__\s*=\s*)['\"][^'\"]+['\"]\s*$",
@@ -133,7 +133,7 @@ jobs:
               count=1,
           )
           if count != 1:
-              raise SystemExit("Could not update __version__ in axiom/version.py")
+              raise SystemExit("Could not update __version__ in kriya/version.py")
           runtime_path.write_text(runtime, encoding="utf-8")
 
           update_version_json("package.json", "version")
@@ -146,8 +146,8 @@ jobs:
           lock_path.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
           update_version_json("packaging/npm/package.json", "version")
-          update_version_json("packaging/scoop/axiom.json.template", "version")
-          update_version_json("packaging/winget/NetCoreTechnologies.AXIOM.yaml.template", "PackageVersion")
+          update_version_json("packaging/scoop/kriya.json.template", "version")
+          update_version_json("packaging/winget/NetCoreTechnologies.KRIYA.yaml.template", "PackageVersion")
 
           release_workflow_path = Path(".github/workflows/release-assets.yml")
           release_workflow = release_workflow_path.read_text(encoding="utf-8")
@@ -178,14 +178,14 @@ jobs:
               app = app_path.read_text(encoding="utf-8")
               app = re.sub(r"\bBETA\s+\d+\b", f"BETA {number}", app)
               app = re.sub(r"\bBeta\s+\d+\b", f"Beta {number}", app)
-              app = re.sub(r"(?<=AXIOM / )" + re.escape(current), version, app)
+              app = re.sub(r"(?<=KRIYA / )" + re.escape(current), version, app)
               app_path.write_text(app, encoding="utf-8")
 
           print(version)
           PYVERSION
           )"
           echo "package_tag=v${VERSION}" >> "$GITHUB_OUTPUT"
-          git add pyproject.toml axiom/version.py package.json package-lock.json packaging/npm/package.json packaging/scoop/axiom.json.template packaging/winget/NetCoreTechnologies.AXIOM.yaml.template README.md src/App.tsx .github/workflows/release-assets.yml
+          git add pyproject.toml kriya/version.py package.json package-lock.json packaging/npm/package.json packaging/scoop/kriya.json.template packaging/winget/NetCoreTechnologies.KRIYA.yaml.template README.md src/App.tsx .github/workflows/release-assets.yml
           git commit -m "chore: prepare verified weekly build v${VERSION}"
 
       - name: Record integration commit

@@ -5,13 +5,13 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import hardware_snapshots as snapshots_api
-from axiom.core import hardware_snapshots as snapshots_core
-from axiom.core.hardware_snapshots import HardwareSnapshotStore
+from kriya.api import hardware_snapshots as snapshots_api
+from kriya.core import hardware_snapshots as snapshots_core
+from kriya.core.hardware_snapshots import HardwareSnapshotStore
 
 
 def test_hardware_snapshot_api_requires_opt_in_and_exposes_explicit_lifecycle(tmp_path, monkeypatch) -> None:
-    store = HardwareSnapshotStore(tmp_path / ".axiom")
+    store = HardwareSnapshotStore(tmp_path / ".kriya")
     monkeypatch.setattr(snapshots_api, "HardwareSnapshotStore", lambda: store)
     monkeypatch.setattr(snapshots_core, "detect_hardware", lambda: SimpleNamespace(
         os_name="Linux", architecture="x86_64", cpu_cores=8, ram_gb=32.0,
@@ -50,7 +50,7 @@ def test_hardware_snapshot_api_requires_opt_in_and_exposes_explicit_lifecycle(tm
 
 
 def test_hardware_snapshot_api_rejects_out_of_range_retention_and_extra_fields(tmp_path, monkeypatch) -> None:
-    store = HardwareSnapshotStore(tmp_path / ".axiom")
+    store = HardwareSnapshotStore(tmp_path / ".kriya")
     monkeypatch.setattr(snapshots_api, "HardwareSnapshotStore", lambda: store)
     app = FastAPI()
     app.include_router(snapshots_api.router)

@@ -1,12 +1,12 @@
-# Contributing to AXIOM
+# Contributing to KRIYA
 
-## AXIOM — NetCore Technologies
+## KRIYA — NetCore Technologies
 
 **Build AI. Own AI.**
 
-Thank you for considering contributing to AXIOM.
+Thank you for considering contributing to KRIYA.
 
-AXIOM is an open-source AI engineering platform built around local-first workflows, observability, performance and practical engineering. Contributions of code, documentation, testing, bug reports and ideas all help move the project forward.
+KRIYA is an open-source AI engineering platform built around local-first workflows, observability, performance and practical engineering. Contributions of code, documentation, testing, bug reports and ideas all help move the project forward.
 
 ---
 
@@ -22,13 +22,13 @@ Before starting a change:
 
 Repository:
 
-https://github.com/manit6752025/AXIOM-AI
+https://github.com/Irven-Systems/Kriya-AI
 
 ---
 
 ## 2. Areas you can contribute to
 
-AXIOM covers several engineering areas.
+KRIYA covers several engineering areas.
 
 ### AI engineering
 
@@ -80,14 +80,14 @@ AXIOM covers several engineering areas.
 
 ## 3. Development environment
 
-AXIOM combines a Python package/CLI with a static landing page and a small
+KRIYA combines a Python package/CLI with a static landing page and a small
 loopback daemon.
 
 Typical setup:
 
 ```bash
-git clone https://github.com/manit6752025/AXIOM-AI.git
-cd AXIOM-AI
+git clone https://github.com/Irven-Systems/Kriya-AI.git
+cd KRIYA-AI
 
 python -m venv .venv
 source .venv/bin/activate
@@ -302,7 +302,7 @@ Before opening a pull request:
 
 A useful bug report should include:
 
-- AXIOM version
+- KRIYA version
 - Operating system
 - Relevant hardware/runtime information
 - What you expected
@@ -314,7 +314,7 @@ Avoid posting sensitive information.
 
 Issue tracker:
 
-https://github.com/manit6752025/AXIOM-AI/issues
+https://github.com/Irven-Systems/Kriya-AI/issues
 
 ---
 
@@ -339,7 +339,7 @@ Do not publicly disclose exploitable vulnerabilities, credentials or other sensi
 
 For security vulnerabilities, follow:
 
-https://github.com/manit6752025/AXIOM-AI/blob/main/SECURITY.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/SECURITY.md
 
 Never commit:
 
@@ -357,7 +357,7 @@ private datasets
 
 ## 16. Release engineering
 
-AXIOM uses automated GitHub Actions for releases.
+KRIYA uses automated GitHub Actions for releases.
 
 Release work may involve:
 
@@ -381,7 +381,7 @@ Changes to release automation should be tested carefully because one workflow ch
 
 ## 17. Architecture principles
 
-AXIOM development generally favours:
+KRIYA development generally favours:
 
 ### Local-first
 
@@ -430,7 +430,7 @@ All contributors are expected to follow the project's Code of Conduct.
 
 See:
 
-https://github.com/manit6752025/AXIOM-AI/blob/main/CODE_OF_CONDUCT.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/CODE_OF_CONDUCT.md
 
 Technical disagreement is welcome.
 
@@ -440,7 +440,7 @@ Personal attacks, harassment, discrimination, malicious behaviour and deliberate
 
 ## 20. License
 
-By contributing to AXIOM, you agree that your contributions will be handled under the project's applicable license and repository contribution terms.
+By contributing to KRIYA, you agree that your contributions will be handled under the project's applicable license and repository contribution terms.
 
 See the repository LICENSE file for the authoritative licensing terms.
 
@@ -454,7 +454,7 @@ For development questions, use the repository's GitHub discussions/issues where 
 
 <div align="center">
 
-**AXIOM — Build AI. Own AI.**
+**KRIYA — Build AI. Own AI.**
 
 *NetCore Technologies*
 

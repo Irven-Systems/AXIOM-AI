@@ -8,7 +8,7 @@ export type FrontendErrorRecord = {
 const MAX_RECORDS = 25;
 const records: FrontendErrorRecord[] = [];
 
-/** Error text can originate outside AXIOM. Never retain values from it. */
+/** Error text can originate outside KRIYA. Never retain values from it. */
 export function redactErrorText(value: unknown): string {
   const text = typeof value === "string" ? value : value instanceof Error ? value.message : "Unexpected frontend error.";
   return text
@@ -23,7 +23,7 @@ export function frontendErrorRecords(): readonly FrontendErrorRecord[] { return 
 
 export function clearFrontendErrorRecords(): void {
   records.splice(0, records.length);
-  window.dispatchEvent(new CustomEvent("axiom:frontend-error"));
+  window.dispatchEvent(new CustomEvent("kriya:frontend-error"));
 }
 
 export function reportFrontendError(source: FrontendErrorRecord["source"], error: unknown): FrontendErrorRecord {
@@ -33,6 +33,6 @@ export function reportFrontendError(source: FrontendErrorRecord["source"], error
   };
   records.unshift(record);
   records.splice(MAX_RECORDS);
-  window.dispatchEvent(new CustomEvent("axiom:frontend-error", { detail: record }));
+  window.dispatchEvent(new CustomEvent("kriya:frontend-error", { detail: record }));
   return record;
 }

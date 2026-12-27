@@ -1,6 +1,6 @@
-# AXIOM frontend compiler and lint toolchain
+# KRIYA frontend compiler and lint toolchain
 
-AXIOM runs the native TypeScript 7.0.2 compiler while keeping the compatible
+KRIYA runs the native TypeScript 7.0.2 compiler while keeping the compatible
 TypeScript 6.0.3 compiler API for typescript-eslint 8.74.0.
 
 The root npm lock deliberately pins two package aliases:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.agent_profiles import AgentProfileError, AgentProfileStore, TASK_CAPABILITIES
+from kriya.core.agent_profiles import AgentProfileError, AgentProfileStore, TASK_CAPABILITIES
 
 
 def test_missing_store_returns_default_deny_without_writing(tmp_path: Path) -> None:
@@ -56,7 +56,7 @@ def test_store_rejects_future_or_malformed_schema(tmp_path: Path) -> None:
 def test_store_rejects_symlinked_metadata_directory(tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
-    (tmp_path / ".axiom").symlink_to(outside, target_is_directory=True)
+    (tmp_path / ".kriya").symlink_to(outside, target_is_directory=True)
     with pytest.raises(AgentProfileError, match="must not be a symbolic link"):
         AgentProfileStore(tmp_path).load()
 
@@ -70,7 +70,7 @@ def test_catalog_is_a_small_explicit_allowlist() -> None:
 def test_store_fails_closed_when_permissions_cannot_be_restricted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from axiom.core import agent_profiles
+    from kriya.core import agent_profiles
 
     store = AgentProfileStore(tmp_path)
 

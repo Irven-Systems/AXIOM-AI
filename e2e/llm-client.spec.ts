@@ -23,7 +23,7 @@ test("unified LLM client runs local chats and requires consent for cloud chats",
       } });
     } else if (path === "/api/engine/status") {
       await route.fulfill({ json: {
-        engine: "axiom-native-pytorch-llama", ready: false, packages: {}, versions: {},
+        engine: "kriya-native-pytorch-llama", ready: false, packages: {}, versions: {},
         loaded: false, architecture: null, model_loading: "local_safetensors_only", remote_code: false,
         setup_note: "Optional dependencies are not installed in this test.", scope_note: "Test fixture.",
         checked_at: "2026-10-24T00:00:00Z",
@@ -80,7 +80,7 @@ test("unified LLM client runs local chats and requires consent for cloud chats",
       await route.fulfill({ json: {
         schema_version: 1, credentials_persisted: false,
         providers: [
-          { id: "axiom-local", label: "AXIOM Native Engine", kind: "local", requires_api_key: false, supports_model_listing: true, privacy: "local-only", note: "Local test model." },
+          { id: "kriya-local", label: "KRIYA Native Engine", kind: "local", requires_api_key: false, supports_model_listing: true, privacy: "local-only", note: "Local test model." },
           { id: "ollama-local", label: "Ollama (local)", kind: "local", requires_api_key: false, supports_model_listing: true, privacy: "local-only", note: "Local Ollama test model." },
           { id: "deepseek", label: "DeepSeek", kind: "cloud", requires_api_key: true, supports_model_listing: true, privacy: "remote-consent-required", note: "Cloud test provider." },
         ],
@@ -92,7 +92,7 @@ test("unified LLM client runs local chats and requires consent for cloud chats",
       else expect(body.api_key).toBeUndefined();
       await route.fulfill({ json: {
         provider: body.provider,
-        models: body.provider === "axiom-local" ? ["tiny-llama"] : body.provider === "ollama-local" ? ["qwen2.5:0.5b"] : ["deepseek-chat"],
+        models: body.provider === "kriya-local" ? ["tiny-llama"] : body.provider === "ollama-local" ? ["qwen2.5:0.5b"] : ["deepseek-chat"],
         count: 1, credential_storage: body.provider === "deepseek" ? "not_saved" : "not_applicable",
         execution: body.provider === "deepseek" ? "remote" : "local",
         note: "Test fixture.",
@@ -107,11 +107,11 @@ test("unified LLM client runs local chats and requires consent for cloud chats",
       await route.fulfill({ json: {
         provider: body.provider,
         model: body.model,
-        response: body.provider === "axiom-local" ? "local-only answer" : body.provider === "ollama-local" ? "ollama local answer" : "cloud answer",
+        response: body.provider === "kriya-local" ? "local-only answer" : body.provider === "ollama-local" ? "ollama local answer" : "cloud answer",
         prompt_tokens: 4, completion_tokens: 3,
         credential_storage: body.provider === "deepseek" ? "not_saved" : "not_applicable",
         execution: body.provider === "deepseek" ? "remote" : "local",
-        device: body.provider === "axiom-local" ? "cpu" : body.provider === "ollama-local" ? "ollama" : undefined,
+        device: body.provider === "kriya-local" ? "cpu" : body.provider === "ollama-local" ? "ollama" : undefined,
         generated_at: "2026-10-24T00:00:00Z",
       } });
     } else {
@@ -130,14 +130,14 @@ test("unified LLM client runs local chats and requires consent for cloud chats",
   await expect.poll(() => chatRequests.length).toBe(1);
   await expect(panel.locator(".llm-message.assistant-message").last()).toContainText("local-only answer");
   expect(chatRequests).toHaveLength(1);
-  expect(chatRequests[0]["provider"]).toBe("axiom-local");
+  expect(chatRequests[0]["provider"]).toBe("kriya-local");
   expect(chatRequests[0]["consent"]).toBe(true);
 
   await panel.getByLabel("Prompt").fill("Continue our previous answer");
   await panel.getByRole("button", { name: "Generate locally" }).click();
   await expect(panel.locator(".llm-message.assistant-message")).toHaveCount(2);
   expect(chatRequests).toHaveLength(2);
-  expect(chatRequests[1]["provider"]).toBe("axiom-local");
+  expect(chatRequests[1]["provider"]).toBe("kriya-local");
   const continuedMessages = chatRequests[1]["messages"] as Array<{ role: string; content: string }>;
   expect(continuedMessages.some((message) => message.role === "user" && message.content === "Hello local model")).toBe(true);
   expect(continuedMessages.some((message) => message.role === "assistant" && message.content === "local-only answer")).toBe(true);
@@ -177,11 +177,11 @@ test("unified LLM client runs local chats and requires consent for cloud chats",
   await expect(panel).not.toContainText("never-return-this");
 
   await panel.getByLabel("Provider profile name").fill("DeepSeek team");
-  await panel.getByLabel("API-key environment reference").fill("AXIOM_DEEPSEEK_API_KEY");
+  await panel.getByLabel("API-key environment reference").fill("KRIYA_DEEPSEEK_API_KEY");
   await panel.getByRole("button", { name: "Save profile" }).click();
-  const storedProfiles = await page.evaluate(() => localStorage.getItem("axiom-llm-provider-profiles-v1") || "");
+  const storedProfiles = await page.evaluate(() => localStorage.getItem("kriya-llm-provider-profiles-v1") || "");
   expect(storedProfiles).toContain("DeepSeek team");
-  expect(storedProfiles).toContain("AXIOM_DEEPSEEK_API_KEY");
+  expect(storedProfiles).toContain("KRIYA_DEEPSEEK_API_KEY");
   expect(storedProfiles).not.toContain("never-return-this");
   expect(storedProfiles).not.toContain("Hello cloud model");
   expect(workspaceProfile?.["name"]).toBe("DeepSeek team");
@@ -194,7 +194,7 @@ test("unified LLM client runs local chats and requires consent for cloud chats",
   await expect(reloadedPanel.getByLabel("LLM provider")).toHaveValue("deepseek");
   await expect(reloadedPanel.getByLabel("Provider API key")).toHaveValue("");
   await expect(reloadedPanel.getByLabel("Model ID")).toHaveValue("deepseek-chat");
-  await expect(reloadedPanel.getByLabel("API-key environment reference")).toHaveValue("AXIOM_DEEPSEEK_API_KEY");
+  await expect(reloadedPanel.getByLabel("API-key environment reference")).toHaveValue("KRIYA_DEEPSEEK_API_KEY");
   await reloadedPanel.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(reloadedPanel.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await reloadedPanel.getByRole("button", { name: "Disconnect" }).click();
@@ -207,7 +207,7 @@ test("unified LLM client runs local chats and requires consent for cloud chats",
   expect(chatRequests[4]["profile_id"]).toBe("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
   expect(chatRequests[4]["api_key"]).toBeUndefined();
   await expect(reloadedPanel).not.toContainText("never-return-this");
-  const afterDisconnect = await page.evaluate(() => localStorage.getItem("axiom-llm-provider-profiles-v1") || "");
+  const afterDisconnect = await page.evaluate(() => localStorage.getItem("kriya-llm-provider-profiles-v1") || "");
   expect(afterDisconnect).not.toContain("never-return-this");
   expect(JSON.stringify(workspaceProfile)).not.toContain("never-return-this");
 });

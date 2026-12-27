@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import runtime_discovery
+from kriya.api import runtime_discovery
 
 
 def test_runtime_connector_route_returns_passive_inventory(monkeypatch) -> None:

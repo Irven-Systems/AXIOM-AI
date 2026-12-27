@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from axiom.core.secret_refs import (
+from kriya.core.secret_refs import (
     SecretReferenceError,
     normalize_secret_reference,
     resolve_secret_reference,
@@ -10,7 +10,7 @@ from axiom.core.secret_refs import (
 
 
 @pytest.mark.parametrize("name", [
-    "AXIOM_PROVIDER_KEY",
+    "KRIYA_PROVIDER_KEY",
     "provider_key",
     "_PRIVATE_TOKEN",
     "A",
@@ -42,12 +42,12 @@ def test_empty_reference_means_no_configured_secret() -> None:
 
 
 def test_secret_value_is_resolved_only_from_the_named_environment_variable(monkeypatch) -> None:
-    monkeypatch.setenv("AXIOM_TEST_PROVIDER_KEY", "value-never-persisted-or-rendered")
-    assert resolve_secret_reference("AXIOM_TEST_PROVIDER_KEY") == "value-never-persisted-or-rendered"
+    monkeypatch.setenv("KRIYA_TEST_PROVIDER_KEY", "value-never-persisted-or-rendered")
+    assert resolve_secret_reference("KRIYA_TEST_PROVIDER_KEY") == "value-never-persisted-or-rendered"
 
 
 @pytest.mark.parametrize("value", ["", "   ", "contains\nnewline", "x" * 513])
 def test_missing_blank_or_unsafe_environment_values_fail_closed(monkeypatch, value: str) -> None:
-    monkeypatch.setenv("AXIOM_TEST_PROVIDER_KEY", value)
+    monkeypatch.setenv("KRIYA_TEST_PROVIDER_KEY", value)
     with pytest.raises(SecretReferenceError, match="missing or invalid"):
-        resolve_secret_reference("AXIOM_TEST_PROVIDER_KEY")
+        resolve_secret_reference("KRIYA_TEST_PROVIDER_KEY")

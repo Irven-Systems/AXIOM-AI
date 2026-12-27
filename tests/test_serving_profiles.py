@@ -6,9 +6,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-import axiom.api.engine as engine_api
-import axiom.core.engine as engine_core
-from axiom.core.serving_profiles import (
+import kriya.api.engine as engine_api
+import kriya.core.engine as engine_core
+from kriya.core.serving_profiles import (
     ServingProfileError,
     ServingProfileStore,
     generate_from_profile,
@@ -58,7 +58,7 @@ def _ready_runtime():
 
 
 def test_serving_profile_store_is_bounded_unique_and_workspace_local(tmp_path):
-    store = ServingProfileStore(tmp_path / ".axiom")
+    store = ServingProfileStore(tmp_path / ".kriya")
     first = store.save(_config(tmp_path))
     assert first["id"]
     assert first["context_length"] == 4096
@@ -94,7 +94,7 @@ def test_serving_profile_schema_rejects_unbounded_or_untrusted_configuration(tmp
 
 
 def test_serving_profile_store_rejects_tampered_schema_and_symlink(tmp_path):
-    root = tmp_path / ".axiom"
+    root = tmp_path / ".kriya"
     root.mkdir()
     path = root / "serving-profiles.json"
     path.write_text('{"schema_version":1,"profiles":[{"id":"x","unexpected":"credential"}]}', encoding="utf-8")
@@ -112,11 +112,11 @@ def test_serving_profile_store_rejects_tampered_schema_and_symlink(tmp_path):
 
 
 def test_serving_profile_schema_supports_bounded_opt_in_queue_depth(tmp_path):
-    profile = ServingProfileStore(tmp_path / ".axiom").save(_config(tmp_path, max_queued_requests=8))
+    profile = ServingProfileStore(tmp_path / ".kriya").save(_config(tmp_path, max_queued_requests=8))
     assert profile["max_concurrent_requests"] == 1
     assert profile["max_queued_requests"] == 8
 def test_serving_profile_readiness_reports_runtime_device_and_context_without_loading_weights(tmp_path, monkeypatch):
-    profile = ServingProfileStore(tmp_path / ".axiom").save(_config(tmp_path))
+    profile = ServingProfileStore(tmp_path / ".kriya").save(_config(tmp_path))
     monkeypatch.setattr(engine_core, "runtime_status", _ready_runtime)
     monkeypatch.setattr(engine_core, "inspect_native_model_context", lambda path: {
         "model_type": "qwen2",
@@ -136,7 +136,7 @@ def test_serving_profile_readiness_reports_runtime_device_and_context_without_lo
 
 
 def test_serving_profile_readiness_fails_when_device_or_context_is_unavailable(tmp_path, monkeypatch):
-    profile = ServingProfileStore(tmp_path / ".axiom").save(
+    profile = ServingProfileStore(tmp_path / ".kriya").save(
         _config(tmp_path, device_preference="cuda", context_length=8192)
     )
     monkeypatch.setattr(engine_core, "runtime_status", _ready_runtime)
@@ -153,7 +153,7 @@ def test_serving_profile_readiness_fails_when_device_or_context_is_unavailable(t
 
 
 def test_serving_profile_readiness_checks_adapter_compatibility_for_selected_device(tmp_path, monkeypatch):
-    profile = ServingProfileStore(tmp_path / ".axiom").save(
+    profile = ServingProfileStore(tmp_path / ".kriya").save(
         _config(tmp_path, adapter_path=str(tmp_path / "models" / "lora"))
     )
     monkeypatch.setattr(engine_core, "runtime_status", _ready_runtime)
@@ -173,7 +173,7 @@ def test_serving_profile_readiness_checks_adapter_compatibility_for_selected_dev
 
 
 def test_serving_profile_prompt_preflight_enforces_chars_output_and_exact_context(tmp_path, monkeypatch):
-    profile = ServingProfileStore(tmp_path / ".axiom").save(
+    profile = ServingProfileStore(tmp_path / ".kriya").save(
         _config(tmp_path, context_length=16, max_new_tokens=8, max_prompt_chars=32)
     )
     monkeypatch.setattr(engine_core, "inspect_native_prompt_batch", lambda *args, **kwargs: {
@@ -198,7 +198,7 @@ def test_serving_profile_prompt_preflight_enforces_chars_output_and_exact_contex
 
 
 def test_serving_profile_prompt_preflight_rejects_unverifiable_tokenizer(tmp_path, monkeypatch):
-    profile = ServingProfileStore(tmp_path / ".axiom").save(_config(tmp_path))
+    profile = ServingProfileStore(tmp_path / ".kriya").save(_config(tmp_path))
     monkeypatch.setattr(engine_core, "inspect_native_prompt_batch", lambda *args, **kwargs: {
         "available": False, "reason_code": "tokenizer_unavailable",
     })
@@ -207,8 +207,8 @@ def test_serving_profile_prompt_preflight_rejects_unverifiable_tokenizer(tmp_pat
 
 
 def test_serving_profile_admission_rejects_parallel_native_requests(tmp_path):
-    profile = ServingProfileStore(tmp_path / ".axiom").save(_config(tmp_path))
-    other = ServingProfileStore(tmp_path / ".axiom").save(_config(tmp_path, name="Other"))
+    profile = ServingProfileStore(tmp_path / ".kriya").save(_config(tmp_path))
+    other = ServingProfileStore(tmp_path / ".kriya").save(_config(tmp_path, name="Other"))
     reserve_profile_request(profile["id"])
     try:
         with pytest.raises(ServingProfileError, match="does not queue"):
@@ -220,7 +220,7 @@ def test_serving_profile_admission_rejects_parallel_native_requests(tmp_path):
 
 
 def test_generate_from_profile_applies_saved_runtime_settings_and_prompt_budget(tmp_path, monkeypatch):
-    profile = ServingProfileStore(tmp_path / ".axiom").save(
+    profile = ServingProfileStore(tmp_path / ".kriya").save(
         _config(tmp_path, memory_mode="layer_streaming", precision="bf16", device_preference="cpu")
     )
     observed = {}
@@ -260,7 +260,7 @@ def test_serving_profile_api_crud_readiness_and_profile_limited_generation(tmp_p
         "requested_context_tokens": 4 + (max_new_tokens or profile["max_new_tokens"]),
         "context_limit_tokens": profile["context_length"],
     })
-    expected = {"engine": "axiom-native-engine", "response": "hello", "completion_tokens": 1}
+    expected = {"engine": "kriya-native-engine", "response": "hello", "completion_tokens": 1}
     admission_calls = []
     releases = []
 
@@ -387,7 +387,7 @@ def test_serving_profile_cli_creates_probes_runs_lists_and_deletes(tmp_path, mon
     import json
     from typer.testing import CliRunner
 
-    import axiom.cli.engine as engine_cli
+    import kriya.cli.engine as engine_cli
 
     model = tmp_path / "models" / "tiny-qwen"
     model.mkdir(parents=True)
@@ -423,7 +423,7 @@ def test_serving_profile_cli_creates_probes_runs_lists_and_deletes(tmp_path, mon
     assert json.loads(probed.stdout)["ready"] is True
 
     generated = runner.invoke(engine_cli.engine_app, [
-        "profile", "run", profile["id"], "--prompt", "Hello AXIOM", "--json",
+        "profile", "run", profile["id"], "--prompt", "Hello KRIYA", "--json",
     ])
     assert generated.exit_code == 0, generated.output
     generated_report = json.loads(generated.stdout)
@@ -440,8 +440,8 @@ def test_serving_profile_cli_creates_probes_runs_lists_and_deletes(tmp_path, mon
 def test_serving_profile_cli_reports_queue_full_without_starting_a_worker(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
-    import axiom.cli.engine as engine_cli
-    from axiom.core.request_admission import RequestAdmissionQueueFull
+    import kriya.cli.engine as engine_cli
+    from kriya.core.request_admission import RequestAdmissionQueueFull
 
     model = tmp_path / "models" / "tiny-qwen"
     model.mkdir(parents=True)
@@ -463,8 +463,8 @@ def test_serving_profile_cli_reports_queue_full_without_starting_a_worker(tmp_pa
 def test_serving_profile_cli_releases_slot_when_native_worker_cannot_start(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
-    import axiom.cli.engine as engine_cli
-    from axiom.core.request_admission import BoundedRequestAdmission
+    import kriya.cli.engine as engine_cli
+    from kriya.core.request_admission import BoundedRequestAdmission
 
     model = tmp_path / "models" / "tiny-qwen"
     model.mkdir(parents=True)
@@ -491,7 +491,7 @@ def test_serving_profile_cli_releases_slot_when_native_worker_cannot_start(tmp_p
 
 
 def test_serving_profile_schema_accepts_bounded_queue_depth(tmp_path):
-    profile = ServingProfileStore(tmp_path / ".axiom").save(
+    profile = ServingProfileStore(tmp_path / ".kriya").save(
         _config(tmp_path, max_queued_requests=8)
     )
     assert profile["max_concurrent_requests"] == 1

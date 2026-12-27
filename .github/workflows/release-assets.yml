@@ -1,4 +1,4 @@
-name: AXIOM Release
+name: KRIYA Release
 
 on:
   push:
@@ -90,7 +90,7 @@ jobs:
         shell: bash
         run: bash scripts/build_webui.sh
 
-      - name: Install AXIOM
+      - name: Install KRIYA
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
@@ -100,9 +100,9 @@ jobs:
       - name: Verify web UI is packaged
         shell: bash
         run: |
-          python -c "import axiom, pathlib; p = pathlib.Path(axiom.__file__).parent / 'webui' / 'index.html'; assert p.exists(), p"
+          python -c "import kriya, pathlib; p = pathlib.Path(kriya.__file__).parent / 'webui' / 'index.html'; assert p.exists(), p"
 
-      - name: Build AXIOM executable
+      - name: Build KRIYA executable
         shell: pwsh
         run: |
           Remove-Item -Recurse -Force build, out -ErrorAction SilentlyContinue
@@ -112,16 +112,16 @@ jobs:
             --noconfirm `
             --clean `
             --onefile `
-            --name AXIOM `
-            --collect-data axiom `
+            --name KRIYA `
+            --collect-data kriya `
             scripts/build_entry.py
 
-          Copy-Item dist/AXIOM.exe "out/AXIOM-$env:TAG-windows-x64.exe"
+          Copy-Item dist/KRIYA.exe "out/KRIYA-$env:TAG-windows-x64.exe"
 
       - name: Upload Windows binary
         uses: actions/upload-artifact@v7
         with:
-          name: axiom-windows
+          name: kriya-windows
           path: out/*.exe
           if-no-files-found: error
 
@@ -155,7 +155,7 @@ jobs:
         shell: bash
         run: bash scripts/build_webui.sh
 
-      - name: Install AXIOM
+      - name: Install KRIYA
         run: |
           python -m pip install --upgrade pip
           pip install .
@@ -164,7 +164,7 @@ jobs:
       - name: Verify web UI is packaged
         shell: bash
         run: |
-          python -c "import axiom, pathlib; p = pathlib.Path(axiom.__file__).parent / 'webui' / 'index.html'; assert p.exists(), p"
+          python -c "import kriya, pathlib; p = pathlib.Path(kriya.__file__).parent / 'webui' / 'index.html'; assert p.exists(), p"
 
       - name: Download AppImage tool
         run: |
@@ -185,8 +185,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          onefile="out/AXIOM-${TAG}-linux-x64.elf"
-          onedir="build/linux-release/onedir-dist/AXIOM/AXIOM"
+          onefile="out/KRIYA-${TAG}-linux-x64.elf"
+          onedir="build/linux-release/onedir-dist/KRIYA/KRIYA"
           "$onefile" --no-banner version
           "$onedir" --no-banner version
 
@@ -207,7 +207,7 @@ jobs:
           daemon_pid=$!
           daemon_url=""
           for _ in {1..20}; do
-            daemon_url="$(sed -n 's/^AXIOM daemon listening at //p' "$daemon_log" | head -n 1)"
+            daemon_url="$(sed -n 's/^KRIYA daemon listening at //p' "$daemon_log" | head -n 1)"
             [[ -n "$daemon_url" ]] && break
             kill -0 "$daemon_pid" 2>/dev/null || {
               cat "$daemon_log"
@@ -218,18 +218,18 @@ jobs:
           [[ -n "$daemon_url" ]]
           curl --fail --silent --show-error "$daemon_url/health" | grep -q '"status": "ok"'
 
-          tar -tzf "out/AXIOM-${TAG}-linux-x64.tar.gz" >"$bundle_manifest"
-          grep -q '^AXIOM/AXIOM$' "$bundle_manifest"
-          dpkg-deb --info "out/AXIOM-${TAG}-linux-x64.deb" >/dev/null
+          tar -tzf "out/KRIYA-${TAG}-linux-x64.tar.gz" >"$bundle_manifest"
+          grep -q '^KRIYA/KRIYA$' "$bundle_manifest"
+          dpkg-deb --info "out/KRIYA-${TAG}-linux-x64.deb" >/dev/null
           bash -n scripts/build_linux_release.sh
-          bash -n "out/AXIOM-${TAG}-linux-x64.sh"
+          bash -n "out/KRIYA-${TAG}-linux-x64.sh"
           bash -n installers/install.sh
           bash installers/install.sh --help >/dev/null
 
       - name: Upload Linux binaries
         uses: actions/upload-artifact@v7
         with:
-          name: axiom-linux
+          name: kriya-linux
           path: out/*
           if-no-files-found: error
 
@@ -266,7 +266,7 @@ jobs:
         shell: bash
         run: bash scripts/build_webui.sh
 
-      - name: Install AXIOM and PyInstaller
+      - name: Install KRIYA and PyInstaller
         shell: bash
         run: |
           set -euo pipefail
@@ -276,14 +276,14 @@ jobs:
       - name: Verify web UI is packaged
         shell: bash
         run: |
-          python -c "import axiom, pathlib; p = pathlib.Path(axiom.__file__).parent / 'webui' / 'index.html'; assert p.exists(), p"
+          python -c "import kriya, pathlib; p = pathlib.Path(kriya.__file__).parent / 'webui' / 'index.html'; assert p.exists(), p"
 
-      - name: Build standalone AXIOM CLI
+      - name: Build standalone KRIYA CLI
         shell: bash
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/axiom_entry.py" <<'PYENTRY'
-          from axiom.cli.main import app
+          cat > "$RUNNER_TEMP/kriya_entry.py" <<'PYENTRY'
+          from kriya.cli.main import app
 
           if __name__ == "__main__":
               app()
@@ -292,14 +292,14 @@ jobs:
             --noconfirm \
             --clean \
             --onefile \
-            --name axiom \
-            --collect-all axiom \
+            --name kriya \
+            --collect-all kriya \
             --distpath "$RUNNER_TEMP/pyinstaller-dist" \
             --workpath "$RUNNER_TEMP/pyinstaller-work" \
             --specpath "$RUNNER_TEMP/pyinstaller-spec" \
-            "$RUNNER_TEMP/axiom_entry.py"
-          test -x "$RUNNER_TEMP/pyinstaller-dist/axiom"
-          "$RUNNER_TEMP/pyinstaller-dist/axiom" --help >/dev/null
+            "$RUNNER_TEMP/kriya_entry.py"
+          test -x "$RUNNER_TEMP/pyinstaller-dist/kriya"
+          "$RUNNER_TEMP/pyinstaller-dist/kriya" --help >/dev/null
 
       - name: Package DMG and tarball
         shell: bash
@@ -309,44 +309,44 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${RELEASE_TAG#v}"
-          STAGE="$RUNNER_TEMP/axiom-macos-stage"
-          OUT="$RUNNER_TEMP/axiom-macos-output"
+          STAGE="$RUNNER_TEMP/kriya-macos-stage"
+          OUT="$RUNNER_TEMP/kriya-macos-output"
           mkdir -p "$STAGE" "$OUT"
-          cp "$RUNNER_TEMP/pyinstaller-dist/axiom" "$STAGE/axiom"
-          chmod 755 "$STAGE/axiom"
-          (cd "$STAGE" && shasum -a 256 axiom > axiom.sha256)
+          cp "$RUNNER_TEMP/pyinstaller-dist/kriya" "$STAGE/kriya"
+          chmod 755 "$STAGE/kriya"
+          (cd "$STAGE" && shasum -a 256 kriya > kriya.sha256)
           RELEASE_CHANNEL="stable"
           [[ "$RELEASE_TAG" == *-* ]] && RELEASE_CHANNEL="beta"
           cat > "$STAGE/README-macos.txt" <<'README'
-          AXIOM AI — macOS CLI package
+          KRIYA AI — macOS CLI package
 
           Architecture: see the package file name (arm64 or x64).
 
-          The package contains the standalone `axiom` command. Open Terminal and run:
-              ./axiom --help
+          The package contains the standalone `kriya` command. Open Terminal and run:
+              ./kriya --help
 
-          To install for the current user, run `install-axiom.command` from this folder.
+          To install for the current user, run `install-kriya.command` from this folder.
 
           This community-built package is not Apple Developer ID signed or notarized.
           macOS may display a Gatekeeper warning. Review the source and checksums before use.
           README
-          cat > "$STAGE/install-axiom.command" <<'INSTALL'
+          cat > "$STAGE/install-kriya.command" <<'INSTALL'
           #!/bin/bash
           set -euo pipefail
           HERE="$(cd "$(dirname "$0")" && pwd)"
           DEST="$HOME/.local/bin"
-          TAG="@AXIOM_RELEASE_TAG@"
-          CHANNEL="@AXIOM_RELEASE_CHANNEL@"
-          EXPECTED="$(awk '$2 == "axiom" { print $1; exit }' "$HERE/axiom.sha256")"
-          ACTUAL="$(shasum -a 256 "$HERE/axiom" | awk '{ print $1 }')"
-          [[ "$EXPECTED" =~ ^[[:xdigit:]]{64}$ && "$EXPECTED" == "$ACTUAL" ]] || { echo "AXIOM binary checksum verification failed." >&2; exit 1; }
+          TAG="@KRIYA_RELEASE_TAG@"
+          CHANNEL="@KRIYA_RELEASE_CHANNEL@"
+          EXPECTED="$(awk '$2 == "kriya" { print $1; exit }' "$HERE/kriya.sha256")"
+          ACTUAL="$(shasum -a 256 "$HERE/kriya" | awk '{ print $1 }')"
+          [[ "$EXPECTED" =~ ^[[:xdigit:]]{64}$ && "$EXPECTED" == "$ACTUAL" ]] || { echo "KRIYA binary checksum verification failed." >&2; exit 1; }
           mkdir -p "$DEST"
-          STAGED="$(mktemp "$DEST/.axiom.new.XXXXXX")"
-          BACKUP="$DEST/.axiom.previous.$(date +%s).$RANDOM.$RANDOM"
-          MARKER="$DEST/.axiom-install.json"
-          MARKER_STAGE="$(mktemp "$DEST/.axiom-install.json.new.XXXXXX")"
-          MARKER_BACKUP="$DEST/.axiom-install.json.previous.$(date +%s).$RANDOM.$RANDOM"
-          install -m 755 "$HERE/axiom" "$STAGED"
+          STAGED="$(mktemp "$DEST/.kriya.new.XXXXXX")"
+          BACKUP="$DEST/.kriya.previous.$(date +%s).$RANDOM.$RANDOM"
+          MARKER="$DEST/.kriya-install.json"
+          MARKER_STAGE="$(mktemp "$DEST/.kriya-install.json.new.XXXXXX")"
+          MARKER_BACKUP="$DEST/.kriya-install.json.previous.$(date +%s).$RANDOM.$RANDOM"
+          install -m 755 "$HERE/kriya" "$STAGED"
           HAD_PREVIOUS=0
           MARKER_BACKED_UP=0
           MARKER_PUBLISHED=0
@@ -355,14 +355,14 @@ jobs:
             status="$?"
             if [[ "$COMMITTED" != "1" ]]; then
               if [[ -f "$BACKUP" ]]; then
-                rm -f -- "$DEST/axiom"
-                mv -- "$BACKUP" "$DEST/axiom" || echo "Could not restore prior AXIOM binary; backup remains at $BACKUP" >&2
+                rm -f -- "$DEST/kriya"
+                mv -- "$BACKUP" "$DEST/kriya" || echo "Could not restore prior KRIYA binary; backup remains at $BACKUP" >&2
               elif [[ "$HAD_PREVIOUS" != "1" ]]; then
-                rm -f -- "$DEST/axiom"
+                rm -f -- "$DEST/kriya"
               fi
               if [[ "$MARKER_BACKED_UP" == "1" && -f "$MARKER_BACKUP" ]]; then
                 rm -f -- "$MARKER"
-                mv -- "$MARKER_BACKUP" "$MARKER" || echo "Could not restore prior AXIOM marker; backup remains at $MARKER_BACKUP" >&2
+                mv -- "$MARKER_BACKUP" "$MARKER" || echo "Could not restore prior KRIYA marker; backup remains at $MARKER_BACKUP" >&2
               elif [[ "$MARKER_PUBLISHED" == "1" ]]; then
                 rm -f -- "$MARKER"
               fi
@@ -371,16 +371,16 @@ jobs:
             return "$status"
           }
           trap rollback_install EXIT
-          if [[ -f "$DEST/axiom" ]]; then
-            mv -- "$DEST/axiom" "$BACKUP"
+          if [[ -f "$DEST/kriya" ]]; then
+            mv -- "$DEST/kriya" "$BACKUP"
             HAD_PREVIOUS=1
           fi
-          mv -- "$STAGED" "$DEST/axiom"
-          if ! "$DEST/axiom" --no-banner version >/dev/null; then
-            echo "The installed AXIOM binary failed its version check." >&2
+          mv -- "$STAGED" "$DEST/kriya"
+          if ! "$DEST/kriya" --no-banner version >/dev/null; then
+            echo "The installed KRIYA binary failed its version check." >&2
             exit 1
           fi
-          printf '{"schema_version":1,"channel":"macos_binary","release_tag":"%s","source_ref":"%s","release_channel":"%s"}\\n' "$TAG" "$TAG" "$CHANNEL" >"$MARKER_STAGE"
+          printf '{"schema_version":1,"channel":"macos_binary","release_tag":"%s","source_ref":"%s","release_channel":"%s"}\n' "$TAG" "$TAG" "$CHANNEL" >"$MARKER_STAGE"
           chmod 600 "$MARKER_STAGE"
           if [[ -f "$MARKER" ]]; then
             mv -- "$MARKER" "$MARKER_BACKUP"
@@ -391,18 +391,18 @@ jobs:
           COMMITTED=1
           rm -f -- "$BACKUP" "$MARKER_BACKUP"
           trap - EXIT
-          echo "Installed AXIOM CLI to $DEST/axiom"
+          echo "Installed KRIYA CLI to $DEST/kriya"
           echo 'Ensure $HOME/.local/bin is included in your PATH.'
           read -r -p 'Press Enter to close...' _ || true
           INSTALL
-          sed -e "s/@AXIOM_RELEASE_TAG@/$RELEASE_TAG/g" -e "s/@AXIOM_RELEASE_CHANNEL@/$RELEASE_CHANNEL/g" "$STAGE/install-axiom.command" > "$STAGE/install-axiom.command.tmp"
-          mv -f "$STAGE/install-axiom.command.tmp" "$STAGE/install-axiom.command"
-          chmod 755 "$STAGE/install-axiom.command"
-          DMG="$OUT/AXIOM-AI-${VERSION}-macos-${PACKAGE_ARCH}.dmg"
-          TAR="$OUT/AXIOM-AI-${VERSION}-macos-${PACKAGE_ARCH}.tar.gz"
+          sed -e "s/@KRIYA_RELEASE_TAG@/$RELEASE_TAG/g" -e "s/@KRIYA_RELEASE_CHANNEL@/$RELEASE_CHANNEL/g" "$STAGE/install-kriya.command" > "$STAGE/install-kriya.command.tmp"
+          mv -f "$STAGE/install-kriya.command.tmp" "$STAGE/install-kriya.command"
+          chmod 755 "$STAGE/install-kriya.command"
+          DMG="$OUT/KRIYA-AI-${VERSION}-macos-${PACKAGE_ARCH}.dmg"
+          TAR="$OUT/KRIYA-AI-${VERSION}-macos-${PACKAGE_ARCH}.tar.gz"
           SUM="$OUT/SHA256SUMS-macos-${PACKAGE_ARCH}.txt"
-          tar -czf "$TAR" -C "$STAGE" axiom axiom.sha256 README-macos.txt install-axiom.command
-          hdiutil create -quiet -volname "AXIOM AI ${VERSION} ${PACKAGE_ARCH}" \
+          tar -czf "$TAR" -C "$STAGE" kriya kriya.sha256 README-macos.txt install-kriya.command
+          hdiutil create -quiet -volname "KRIYA AI ${VERSION} ${PACKAGE_ARCH}" \
             -srcfolder "$STAGE" -ov -format UDZO "$DMG"
           (cd "$OUT" && shasum -a 256 "$(basename "$DMG")" "$(basename "$TAR")" > "$(basename "$SUM")")
           ls -lh "$DMG" "$TAR" "$SUM"
@@ -410,11 +410,11 @@ jobs:
       - name: Upload macOS release packages
         uses: actions/upload-artifact@v7
         with:
-          name: axiom-macos-${{ matrix.arch }}
+          name: kriya-macos-${{ matrix.arch }}
           path: |
-            ${{ runner.temp }}/axiom-macos-output/*.dmg
-            ${{ runner.temp }}/axiom-macos-output/*.tar.gz
-            ${{ runner.temp }}/axiom-macos-output/SHA256SUMS-macos-*.txt
+            ${{ runner.temp }}/kriya-macos-output/*.dmg
+            ${{ runner.temp }}/kriya-macos-output/*.tar.gz
+            ${{ runner.temp }}/kriya-macos-output/SHA256SUMS-macos-*.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -430,7 +430,7 @@ jobs:
       - name: Download Windows binary
         uses: actions/download-artifact@v8
         with:
-          name: axiom-windows
+          name: kriya-windows
           path: input
 
       - name: Install WiX
@@ -448,20 +448,20 @@ jobs:
 
           New-Item -ItemType Directory -Force out | Out-Null
           $releaseChannel = if ($env:TAG -match "-") { "beta" } else { "stable" }
-          Copy-Item $exe.FullName "out/AXIOM-$env:TAG-windows-x64.exe" -Force
+          Copy-Item $exe.FullName "out/KRIYA-$env:TAG-windows-x64.exe" -Force
 
           $bat = @"
           @echo off
           setlocal
-          set "AXIOM_EXE=%~dp0AXIOM-$env:TAG-windows-x64.exe"
-          if not exist "%AXIOM_EXE%" (
-            echo AXIOM executable not found.
+          set "KRIYA_EXE=%~dp0KRIYA-$env:TAG-windows-x64.exe"
+          if not exist "%KRIYA_EXE%" (
+            echo KRIYA executable not found.
             exit /b 1
           )
-          start "" "%AXIOM_EXE%" %*
+          start "" "%KRIYA_EXE%" %*
           endlocal
           "@
-          $bat | Set-Content -Encoding ASCII "out/AXIOM-$env:TAG-windows-x64.bat"
+          $bat | Set-Content -Encoding ASCII "out/KRIYA-$env:TAG-windows-x64.bat"
 
           $ps1 = @"
           param(
@@ -470,12 +470,12 @@ jobs:
 
           `$ErrorActionPreference = "Stop"
 
-          `$source = Join-Path `$PSScriptRoot "AXIOM-$env:TAG-windows-x64.exe"
-          `$targetDir = Join-Path `$env:LOCALAPPDATA "AXIOM"
-          `$target = Join-Path `$targetDir "AXIOM.exe"
+          `$source = Join-Path `$PSScriptRoot "KRIYA-$env:TAG-windows-x64.exe"
+          `$targetDir = Join-Path `$env:LOCALAPPDATA "KRIYA"
+          `$target = Join-Path `$targetDir "KRIYA.exe"
 
           if (-not (Test-Path `$source)) {
-            throw "AXIOM executable not found next to installer."
+            throw "KRIYA executable not found next to installer."
           }
           `$checksums = Join-Path `$PSScriptRoot "SHA256SUMS"
           if (-not (Test-Path `$checksums)) { throw "SHA256SUMS is missing next to the installer." }
@@ -487,11 +487,11 @@ jobs:
           if (`$actual -ne `$expected) { throw "The downloaded executable failed SHA-256 verification." }
 
           New-Item -ItemType Directory -Force -Path `$targetDir | Out-Null
-          `$staged = Join-Path `$targetDir ("AXIOM.exe.new-" + [guid]::NewGuid().ToString("N"))
-          `$backup = Join-Path `$targetDir ("AXIOM.exe.previous-" + [guid]::NewGuid().ToString("N"))
-          `$marker = Join-Path `$targetDir ".axiom-install.json"
-          `$markerStage = Join-Path `$targetDir (".axiom-install.json.new-" + [guid]::NewGuid().ToString("N"))
-          `$markerBackup = Join-Path `$targetDir (".axiom-install.json.previous-" + [guid]::NewGuid().ToString("N"))
+          `$staged = Join-Path `$targetDir ("KRIYA.exe.new-" + [guid]::NewGuid().ToString("N"))
+          `$backup = Join-Path `$targetDir ("KRIYA.exe.previous-" + [guid]::NewGuid().ToString("N"))
+          `$marker = Join-Path `$targetDir ".kriya-install.json"
+          `$markerStage = Join-Path `$targetDir (".kriya-install.json.new-" + [guid]::NewGuid().ToString("N"))
+          `$markerBackup = Join-Path `$targetDir (".kriya-install.json.previous-" + [guid]::NewGuid().ToString("N"))
           `$releaseChannel = "$releaseChannel"
           Copy-Item -LiteralPath `$source -Destination `$staged
           `$hadPrevious = Test-Path -LiteralPath `$target
@@ -518,13 +518,13 @@ jobs:
             }
           }
 
-          Write-Host "AXIOM installed to `$target"
+          Write-Host "KRIYA installed to `$target"
 
           if (-not `$NoStart) {
             Start-Process `$target
           }
           "@
-          $ps1 | Set-Content -Encoding UTF8 "out/AXIOM-$env:TAG-windows-x64.ps1"
+          $ps1 | Set-Content -Encoding UTF8 "out/KRIYA-$env:TAG-windows-x64.ps1"
 
           if ($env:TAG -match '^v(\d+\.\d+\.\d+)-(?:beta|b)\.(\d+)$') {
             $version = "$($Matches[1]).$($Matches[2])"
@@ -533,7 +533,7 @@ jobs:
             $version = "$($Matches[1]).0"
           }
           else {
-            throw "Unsupported AXIOM release tag: $env:TAG"
+            throw "Unsupported KRIYA release tag: $env:TAG"
           }
 
           $candle = Get-ChildItem `
@@ -546,9 +546,9 @@ jobs:
             -Recurse |
             Select-Object -First 1
 
-          $exePath = (Resolve-Path "out/AXIOM-$env:TAG-windows-x64.exe").Path
+          $exePath = (Resolve-Path "out/KRIYA-$env:TAG-windows-x64.exe").Path
           $releaseChannel = if ($env:TAG -match "-") { "beta" } else { "stable" }
-          $markerPath = (Join-Path (Resolve-Path "out").Path ".axiom-install.json")
+          $markerPath = (Join-Path (Resolve-Path "out").Path ".kriya-install.json")
           $markerMetadata = [ordered]@{
             schema_version = 1
             channel = "windows_msi"
@@ -563,7 +563,7 @@ jobs:
           <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
             <Product
               Id="*"
-              Name="AXIOM"
+              Name="KRIYA"
               Language="1033"
               Version="$version"
               Manufacturer="NetCore Technologies"
@@ -576,29 +576,29 @@ jobs:
                 Platform="x64" />
 
               <MajorUpgrade
-                DowngradeErrorMessage="A newer version of AXIOM is already installed." />
+                DowngradeErrorMessage="A newer version of KRIYA is already installed." />
 
               <MediaTemplate />
 
               <Directory Id="TARGETDIR" Name="SourceDir">
                 <Directory Id="ProgramFiles64Folder">
-                  <Directory Id="INSTALLFOLDER" Name="AXIOM">
-                    <Component Id="AXIOMExecutable" Guid="*">
+                  <Directory Id="INSTALLFOLDER" Name="KRIYA">
+                    <Component Id="KRIYAExecutable" Guid="*">
                       <File
-                        Id="AXIOMExe"
+                        Id="KRIYAExe"
                         Source="$exePath"
                         KeyPath="yes"
                         Checksum="yes" />
                       <File
-                        Id="AXIOMInstallMetadata"
+                        Id="KRIYAInstallMetadata"
                         Source="$markerPath" />
                     </Component>
                   </Directory>
                 </Directory>
               </Directory>
 
-              <Feature Id="AXIOMFeature" Title="AXIOM" Level="1">
-                <ComponentRef Id="AXIOMExecutable" />
+              <Feature Id="KRIYAFeature" Title="KRIYA" Level="1">
+                <ComponentRef Id="KRIYAExecutable" />
               </Feature>
             </Product>
           </Wix>
@@ -606,18 +606,18 @@ jobs:
 
           Push-Location (Get-Location)
           & $candle.FullName -arch x64 wix.wxs
-          & $light.FullName wix.wixobj -o "out/AXIOM-$env:TAG-windows-x64.msi"
+          & $light.FullName wix.wixobj -o "out/KRIYA-$env:TAG-windows-x64.msi"
           Pop-Location
 
       - name: Upload Windows packages
         uses: actions/upload-artifact@v7
         with:
-          name: axiom-windows-release
+          name: kriya-windows-release
           path: out/*
           if-no-files-found: error
 
   publish:
-    name: Publish AXIOM Release
+    name: Publish KRIYA Release
     needs: [windows-packaging, linux, macos]
     runs-on: ubuntu-latest
     steps:
@@ -629,48 +629,48 @@ jobs:
       - name: Download Windows release
         uses: actions/download-artifact@v8
         with:
-          name: axiom-windows-release
+          name: kriya-windows-release
           path: release
 
       - name: Download Linux release
         uses: actions/download-artifact@v8
         with:
-          name: axiom-linux
+          name: kriya-linux
           path: release
 
       - name: Download macOS Apple Silicon release
         uses: actions/download-artifact@v8
         with:
-          name: axiom-macos-arm64
+          name: kriya-macos-arm64
           path: release
 
       - name: Download macOS Intel release
         uses: actions/download-artifact@v8
         with:
-          name: axiom-macos-x64
+          name: kriya-macos-x64
           path: release
 
       - name: Validate assets
         run: |
           set -euo pipefail
 
-          [[ -f "release/AXIOM-${TAG}-windows-x64.exe" ]]
-          [[ -f "release/AXIOM-${TAG}-windows-x64.msi" ]]
-          [[ -f "release/AXIOM-${TAG}-windows-x64.ps1" ]]
-          [[ -f "release/AXIOM-${TAG}-windows-x64.bat" ]]
+          [[ -f "release/KRIYA-${TAG}-windows-x64.exe" ]]
+          [[ -f "release/KRIYA-${TAG}-windows-x64.msi" ]]
+          [[ -f "release/KRIYA-${TAG}-windows-x64.ps1" ]]
+          [[ -f "release/KRIYA-${TAG}-windows-x64.bat" ]]
 
-          [[ -f "release/AXIOM-${TAG}-linux-x64.deb" ]]
-          [[ -f "release/AXIOM-${TAG}-linux-x64.AppImage" ]]
-          [[ -f "release/AXIOM-${TAG}-linux-x64.sh" ]]
-          [[ -f "release/AXIOM-${TAG}-linux-x64.elf" ]]
+          [[ -f "release/KRIYA-${TAG}-linux-x64.deb" ]]
+          [[ -f "release/KRIYA-${TAG}-linux-x64.AppImage" ]]
+          [[ -f "release/KRIYA-${TAG}-linux-x64.sh" ]]
+          [[ -f "release/KRIYA-${TAG}-linux-x64.elf" ]]
 
-          [[ -f "release/AXIOM-${TAG}-linux-x64.tar.gz" ]]
+          [[ -f "release/KRIYA-${TAG}-linux-x64.tar.gz" ]]
 
-          [[ -f "release/AXIOM-AI-${TAG#v}-macos-arm64.dmg" ]]
-          [[ -f "release/AXIOM-AI-${TAG#v}-macos-arm64.tar.gz" ]]
+          [[ -f "release/KRIYA-AI-${TAG#v}-macos-arm64.dmg" ]]
+          [[ -f "release/KRIYA-AI-${TAG#v}-macos-arm64.tar.gz" ]]
           [[ -f "release/SHA256SUMS-macos-arm64.txt" ]]
-          [[ -f "release/AXIOM-AI-${TAG#v}-macos-x64.dmg" ]]
-          [[ -f "release/AXIOM-AI-${TAG#v}-macos-x64.tar.gz" ]]
+          [[ -f "release/KRIYA-AI-${TAG#v}-macos-x64.dmg" ]]
+          [[ -f "release/KRIYA-AI-${TAG#v}-macos-x64.tar.gz" ]]
           [[ -f "release/SHA256SUMS-macos-x64.txt" ]]
 
           echo "All required Windows, Linux, and macOS assets exist."
@@ -679,9 +679,9 @@ jobs:
         run: |
           cd release
 
-          mapfile -t release_binaries < <(find . -maxdepth 1 -type f -name 'AXIOM-*' -print | sort)
+          mapfile -t release_binaries < <(find . -maxdepth 1 -type f -name 'KRIYA-*' -print | sort)
           if (( ${#release_binaries[@]} == 0 )); then
-            echo "No AXIOM release binaries found for checksumming." >&2
+            echo "No KRIYA release binaries found for checksumming." >&2
             exit 1
           fi
           sha256sum "${release_binaries[@]#./}" > SHA256SUMS
@@ -711,14 +711,14 @@ jobs:
             printf '%s\n' "**Verified integration SHA:** `$INTEGRATION_SOURCE_SHA`"
             printf '\n%s\n' "$VERIFICATION_SUMMARY"
             printf '\n[Workflow run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)\n'
-          } > "$RUNNER_TEMP/axiom-release-body.md"
+          } > "$RUNNER_TEMP/kriya-release-body.md"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: AXIOM ${{ env.RELEASE_TAG }} — Verified Cross-platform Release
-          body_path: ${{ runner.temp }}/axiom-release-body.md
+          name: KRIYA ${{ env.RELEASE_TAG }} — Verified Cross-platform Release
+          body_path: ${{ runner.temp }}/kriya-release-body.md
           files: release/*
           fail_on_unmatched_files: true
           overwrite_files: true
@@ -738,12 +738,12 @@ jobs:
 
       - name: Install pinned release into user-scoped paths
         env:
-          HOME: ${{ runner.temp }}/axiom-home
-          AXIOM_RELEASE_TAG: ${{ env.TAG }}
-          AXIOM_INSTALL_DIR: ${{ runner.temp }}/axiom-data
-          AXIOM_BIN_DIR: ${{ runner.temp }}/axiom-bin
+          HOME: ${{ runner.temp }}/kriya-home
+          KRIYA_RELEASE_TAG: ${{ env.TAG }}
+          KRIYA_INSTALL_DIR: ${{ runner.temp }}/kriya-data
+          KRIYA_BIN_DIR: ${{ runner.temp }}/kriya-bin
         run: |
           set -euo pipefail
           bash installers/install.sh
-          test -x "$AXIOM_BIN_DIR/axiom"
-          "$AXIOM_BIN_DIR/axiom" --no-banner version
+          test -x "$KRIYA_BIN_DIR/kriya"
+          "$KRIYA_BIN_DIR/kriya" --no-banner version

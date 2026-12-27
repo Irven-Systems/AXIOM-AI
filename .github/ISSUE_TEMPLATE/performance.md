@@ -15,7 +15,7 @@ Describe the performance problem.
 ## Environment
 
 ```text
-AXIOM version:
+KRIYA version:
 Operating system:
 CPU:
 GPU:

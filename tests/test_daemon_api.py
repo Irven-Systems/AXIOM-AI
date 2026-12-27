@@ -3,8 +3,8 @@ from http.client import HTTPConnection
 
 import pytest
 
-import axiom.daemon as daemon_module
-from axiom.daemon_api import WorkspacePathError, resolve_in_workspace
+import kriya.daemon as daemon_module
+from kriya.daemon_api import WorkspacePathError, resolve_in_workspace
 
 serve_in_thread = daemon_module.serve_in_thread
 
@@ -29,7 +29,7 @@ def get_json(server, path, headers=None):
 @pytest.fixture()
 def workspace(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("AXIOM_MODEL_ROOT", str(tmp_path / "models"))
+    monkeypatch.setenv("KRIYA_MODEL_ROOT", str(tmp_path / "models"))
     model = tmp_path / "models" / "tiny"
     model.mkdir(parents=True)
     (model / "config.json").write_text(
@@ -136,12 +136,12 @@ def test_non_loopback_host_header_is_refused(server):
 def test_web_ui_is_served_from_ui_path(server, tmp_path, monkeypatch):
     bundle = tmp_path / "bundle"
     (bundle / "assets").mkdir(parents=True)
-    (bundle / "index.html").write_text("<html>AXIOM UI</html>", encoding="utf-8")
+    (bundle / "index.html").write_text("<html>KRIYA UI</html>", encoding="utf-8")
     (bundle / "assets" / "app.js").write_text("console.log(1)", encoding="utf-8")
     monkeypatch.setattr(daemon_module, "WEBUI_DIR", bundle)
 
     status, kind, body = fetch(server, "/ui/")
-    assert status == 200 and "text/html" in kind and b"AXIOM UI" in body
+    assert status == 200 and "text/html" in kind and b"KRIYA UI" in body
 
     status, kind, _ = fetch(server, "/ui/assets/app.js")
     assert status == 200 and "javascript" in kind

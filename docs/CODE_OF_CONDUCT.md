@@ -1,12 +1,12 @@
 # Code of Conduct
 
-## AXIOM — NetCore Technologies
+## KRIYA — NetCore Technologies
 
 **Build AI. Own AI.**
 
-This Code of Conduct describes the standards expected of everyone participating in the AXIOM project and the NetCore Technologies community.
+This Code of Conduct describes the standards expected of everyone participating in the KRIYA project and the NetCore Technologies community.
 
-We want AXIOM to be a place where people can build, learn, experiment, review ideas and improve software together.
+We want KRIYA to be a place where people can build, learn, experiment, review ideas and improve software together.
 
 ---
 
@@ -69,7 +69,7 @@ Illegal activity connected to the project may be reported to the appropriate aut
 
 ## 4. Technical disagreement
 
-AXIOM is an engineering project. Strong opinions about architecture, performance, tooling and implementation are normal.
+KRIYA is an engineering project. Strong opinions about architecture, performance, tooling and implementation are normal.
 
 Healthy disagreement should:
 
@@ -89,7 +89,7 @@ Security reports should not be posted publicly when they contain exploitable vul
 
 Use the project's security reporting process:
 
-https://github.com/manit6752025/AXIOM-AI/blob/main/SECURITY.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/SECURITY.md
 
 Do not publish:
 
@@ -122,13 +122,13 @@ Contributors should be open to review and should not treat technical feedback as
 
 See the project contribution guide:
 
-https://github.com/manit6752025/AXIOM-AI/blob/main/docs/CONTRIBUTING.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/docs/CONTRIBUTING.md
 
 ---
 
 ## 7. Scope
 
-This Code of Conduct applies to project spaces and activities operated for AXIOM, including where applicable:
+This Code of Conduct applies to project spaces and activities operated for KRIYA, including where applicable:
 
 - GitHub repositories
 - Issues
@@ -139,7 +139,7 @@ This Code of Conduct applies to project spaces and activities operated for AXIOM
 - Project chat or community spaces
 - Official project events
 
-Maintainers may take action when behaviour outside a project space directly affects the safety or ability of the AXIOM community to participate normally.
+Maintainers may take action when behaviour outside a project space directly affects the safety or ability of the KRIYA community to participate normally.
 
 ---
 
@@ -149,11 +149,11 @@ If you experience or witness behaviour that violates this Code of Conduct, repor
 
 For security vulnerabilities, use:
 
-https://github.com/manit6752025/AXIOM-AI/blob/main/SECURITY.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/SECURITY.md
 
 For general project issues, use:
 
-https://github.com/manit6752025/AXIOM-AI/issues
+https://github.com/Irven-Systems/Kriya-AI/issues
 
 Please provide enough context for the maintainers to understand what happened, while avoiding unnecessary disclosure of private information.
 
@@ -178,7 +178,7 @@ The response will depend on the severity and context of the behaviour.
 
 ## 10. Good-faith participation
 
-AXIOM is an open-source engineering project.
+KRIYA is an open-source engineering project.
 
 We encourage:
 
@@ -198,7 +198,7 @@ You do need to treat other people with respect.
 
 ## 11. Attribution
 
-This document is written for the AXIOM project by @manit6752025 and @taxcollector23
+This document is written for the KRIYA project by @manit6752025 and @taxcollector23
 
 It is informed by common open-source community standards and adapted to the needs of an engineering-focused AI project.
 
@@ -206,7 +206,7 @@ It is informed by common open-source community standards and adapted to the need
 
 <div align="center">
 
-**AXIOM — Build AI. Own AI.**
+**KRIYA — Build AI. Own AI.**
 
 *NetCore Technologies*
 

@@ -4,10 +4,10 @@ import json
 
 from fastapi.testclient import TestClient
 
-from axiom.api import workspace
-from axiom.api.server import create_app
-from axiom.core.hardware import HardwareInfo
-from axiom.evaluation.experiments import _welch_test
+from kriya.api import workspace
+from kriya.api.server import create_app
+from kriya.core.hardware import HardwareInfo
+from kriya.evaluation.experiments import _welch_test
 
 
 def test_welch_comparison_requires_replicates_and_returns_bounded_statistics():
@@ -44,8 +44,8 @@ def test_welch_comparison_requires_replicates_and_returns_bounded_statistics():
 
 def test_cli_explains_degenerate_zero_variance_welch_result(monkeypatch):
     from typer.testing import CliRunner
-    from axiom.cli import evaluation as evaluation_cli
-    from axiom.cli.main import app
+    from kriya.cli import evaluation as evaluation_cli
+    from kriya.cli.main import app
 
     note = "Both groups have zero within-group variance; an inferential p-value is undefined."
     report = {
@@ -141,7 +141,7 @@ def test_api_compares_repeated_evaluations_linked_to_saved_plan_snapshots(tmp_pa
         })
         assert comparison_response.status_code == 200, comparison_response.text
         comparison = comparison_response.json()["comparison"]
-        assert comparison["comparison_type"] == "axiom-repeated-offline-evaluation"
+        assert comparison["comparison_type"] == "kriya-repeated-offline-evaluation"
         assert comparison["baseline"]["replicate_count"] == 2
         assert comparison["candidate"]["replicate_count"] == 2
         assert set(comparison["baseline"]["run_ids"]) == set(run_ids[baseline_id])
@@ -155,7 +155,7 @@ def test_api_compares_repeated_evaluations_linked_to_saved_plan_snapshots(tmp_pa
         assert 0 <= comparison["statistical_test"]["p_value"] <= 1
 
         from typer.testing import CliRunner
-        from axiom.cli.main import app
+        from kriya.cli.main import app
 
         cli_result = CliRunner().invoke(app, [
             "evaluation", "compare-experiments", baseline_id, candidate_id,

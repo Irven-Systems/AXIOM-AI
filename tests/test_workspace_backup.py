@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core import workspace_backup
-from axiom.core.knowledge import KnowledgeBaseStore
-from axiom.core.workspace_backup import (
+from kriya.core import workspace_backup
+from kriya.core.knowledge import KnowledgeBaseStore
+from kriya.core.workspace_backup import (
     WorkspaceBackupError,
     create_workspace_backup,
     restore_workspace_backup,
@@ -46,7 +46,7 @@ def test_published_backup_manifest_schema_and_example_match_runtime_limits(tmp_p
 
     workspace = tmp_path / "schema-validated-workspace"
     workspace.mkdir()
-    (workspace / "README.md").write_text("AXIOM backup schema smoke test\\n", encoding="utf-8")
+    (workspace / "README.md").write_text("KRIYA backup schema smoke test\\n", encoding="utf-8")
     archive, _report = _archive(workspace)
     with zipfile.ZipFile(archive) as bundle:
         generated_manifest = json.loads(bundle.read("manifest.json"))
@@ -74,8 +74,8 @@ def test_workspace_backup_path_validation_rejects_cross_platform_traversal(unsaf
 def test_workspace_backup_round_trips_regular_files_with_manifest_checksums(tmp_path: Path):
     workspace = tmp_path / "project"
     workspace.mkdir()
-    (workspace / "README.md").write_text("# AXIOM workspace\n", encoding="utf-8")
-    metadata = workspace / ".axiom"
+    (workspace / "README.md").write_text("# KRIYA workspace\n", encoding="utf-8")
+    metadata = workspace / ".kriya"
     metadata.mkdir()
     (metadata / "models.json").write_text("[]\n", encoding="utf-8")
     model = workspace / "models"
@@ -95,7 +95,7 @@ def test_workspace_backup_round_trips_regular_files_with_manifest_checksums(tmp_
         assert names == {
             "manifest.json",
             "files/README.md",
-            "files/.axiom/models.json",
+            "files/.kriya/models.json",
             "files/models/model.safetensors",
             "files/data/train.jsonl",
         }
@@ -107,8 +107,8 @@ def test_workspace_backup_round_trips_regular_files_with_manifest_checksums(tmp_
     restored = restore_workspace_backup(output, staging)
     assert restored["integrity"] == "verified"
     assert restored["file_count"] == 4
-    assert (staging / "README.md").read_text(encoding="utf-8") == "# AXIOM workspace\n"
-    assert (staging / ".axiom" / "models.json").read_text(encoding="utf-8") == "[]\n"
+    assert (staging / "README.md").read_text(encoding="utf-8") == "# KRIYA workspace\n"
+    assert (staging / ".kriya" / "models.json").read_text(encoding="utf-8") == "[]\n"
     assert (staging / "models" / "model.safetensors").read_bytes() == b"local tensor bytes"
     assert (staging / "data" / "train.jsonl").read_text(encoding="utf-8") == '{"prompt":"private local row"}\n'
     assert (staging / ".venv").exists() is False

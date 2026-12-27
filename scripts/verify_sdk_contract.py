@@ -1,4 +1,4 @@
-"""Verify that both published SDKs match the live AXIOM OpenAPI surface."""
+"""Verify that both published SDKs match the live KRIYA OpenAPI surface."""
 from __future__ import annotations
 
 import json
@@ -6,11 +6,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-from axiom.api.server import API_CONTRACT_VERSION, create_app
+from kriya.api.server import API_CONTRACT_VERSION, create_app
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST_PATH = ROOT / "sdk" / "openapi" / "axiom-v1-operations.json"
-PYTHON_CLIENT = ROOT / "sdk" / "python" / "axiom_sdk" / "client.py"
+MANIFEST_PATH = ROOT / "sdk" / "openapi" / "kriya-v1-operations.json"
+PYTHON_CLIENT = ROOT / "sdk" / "python" / "kriya_sdk" / "client.py"
 TYPESCRIPT_CLIENT = ROOT / "sdk" / "typescript" / "src" / "client.ts"
 
 

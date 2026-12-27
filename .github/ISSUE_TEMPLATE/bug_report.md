@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible problem in AXIOM
+about: Report a reproducible problem in KRIYA
 title: "[Bug] "
 labels: bug
 assignees: ""
@@ -12,7 +12,7 @@ assignees: ""
 
 Describe the problem clearly.
 
-## AXIOM version
+## KRIYA version
 
 ```text
 Version:
@@ -62,6 +62,6 @@ Add anything else that may help reproduce or diagnose the problem.
 
 - [ ] I searched existing issues.
 - [ ] I can reproduce this problem.
-- [ ] I included the AXIOM version.
+- [ ] I included the KRIYA version.
 - [ ] I removed sensitive information.
 - [ ] I included useful reproduction information.

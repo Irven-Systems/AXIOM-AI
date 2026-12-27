@@ -4,7 +4,7 @@ from pathlib import Path
 
 from typer.main import get_command
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,9 +15,9 @@ def test_cli_reference_lists_every_registered_root_command():
     commands = get_command(app).commands
 
     missing = [
-        f"axiom {name}"
+        f"kriya {name}"
         for name in sorted(commands)
-        if f"`axiom {name}`" not in reference
+        if f"`kriya {name}`" not in reference
     ]
 
     assert missing == [], f"Unlisted registered CLI commands: {missing}"

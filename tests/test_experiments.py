@@ -1,7 +1,7 @@
 import json
 
-from axiom.core.experiments import ExperimentStore
-from axiom.core.hardware import HardwareInfo
+from kriya.core.experiments import ExperimentStore
+from kriya.core.hardware import HardwareInfo
 
 
 def test_experiment_store_persists_newest_records_first(tmp_path):
@@ -33,7 +33,7 @@ def test_experiment_store_bounds_list_results_and_rejects_bad_limits(tmp_path):
 
 
 def test_workspace_api_saves_and_reads_hardware_aware_plan(tmp_path, monkeypatch):
-    from axiom.api import workspace
+    from kriya.api import workspace
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
@@ -97,7 +97,7 @@ def test_experiment_store_migrates_unversioned_history_and_rejects_future_schema
 def test_experiment_api_paginates_updates_metadata_and_deletes(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     monkeypatch.chdir(tmp_path)
     with TestClient(create_app()) as client:
@@ -131,9 +131,9 @@ def test_experiment_api_paginates_updates_metadata_and_deletes(tmp_path, monkeyp
 def test_api_saves_only_the_exact_current_plan_snapshot(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api import workspace
-    from axiom.api.server import create_app
-    from axiom.training.planner import create_training_plan
+    from kriya.api import workspace
+    from kriya.api.server import create_app
+    from kriya.training.planner import create_training_plan
 
     hardware = HardwareInfo("TestOS", "x86_64", 8, 32.0, "Test GPU", 16.0, True)
     monkeypatch.chdir(tmp_path)
@@ -172,7 +172,7 @@ def test_api_saves_only_the_exact_current_plan_snapshot(tmp_path, monkeypatch):
 def test_experiment_cli_search_update_and_delete(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
-    from axiom.cli.main import app
+    from kriya.cli.main import app
 
     monkeypatch.chdir(tmp_path)
     store = ExperimentStore()
@@ -195,8 +195,8 @@ def test_experiment_cli_search_update_and_delete(tmp_path, monkeypatch):
 def test_cli_plan_can_save_the_exact_generated_snapshot(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
-    from axiom.cli import main
-    from axiom.cli.main import app
+    from kriya.cli import main
+    from kriya.cli.main import app
 
     hardware = HardwareInfo("TestOS", "x86_64", 8, 32.0, "Test GPU", 16.0, True)
     monkeypatch.chdir(tmp_path)

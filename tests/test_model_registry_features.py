@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from axiom.models.discovery import discover_local_model_folders
-from axiom.models.registry import Model, ModelRegistry
+from kriya.models.discovery import discover_local_model_folders
+from kriya.models.registry import Model, ModelRegistry
 
 
 def test_model_registry_migrates_stable_ids_and_persists_metadata(tmp_path):
@@ -62,7 +62,7 @@ def test_model_registry_import_is_validated_and_never_overwrites(tmp_path):
 def test_workspace_model_api_paginates_imports_updates_and_removes_metadata_only(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     monkeypatch.chdir(tmp_path)
     weights = tmp_path / "weights.safetensors"
@@ -163,7 +163,7 @@ def test_model_discovery_is_bounded_and_skips_symlinks(tmp_path):
 def test_workspace_model_discovery_and_inspection_use_trusted_paths(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     model_dir = tmp_path / "models" / "demo"
     model_dir.mkdir(parents=True)
@@ -210,7 +210,7 @@ def test_model_registry_size_bytes_is_strict_and_round_trips(tmp_path):
 def test_workspace_model_api_reports_source_and_digest_duplicates_as_conflicts(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     monkeypatch.chdir(tmp_path)
     with TestClient(create_app()) as client:
@@ -338,7 +338,7 @@ def test_model_source_attribution_and_license_review_persist_and_validate(tmp_pa
 def test_model_attribution_and_license_review_api_round_trip(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     monkeypatch.chdir(tmp_path)
     with TestClient(create_app()) as client:
@@ -379,6 +379,6 @@ def test_model_attribution_and_license_review_api_round_trip(tmp_path, monkeypat
         invalid_review = client.post("/api/workspace/models", json={
             "name": "Invalid review state",
             "source": "org/invalid-review",
-            "license_review": "approved-by-axiom",
+            "license_review": "approved-by-kriya",
         })
         assert invalid_review.status_code == 422

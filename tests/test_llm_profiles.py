@@ -8,10 +8,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from axiom.api import llm_client as llm_api
-from axiom.cli.llm import llm_app
-from axiom.core import llm_client
-from axiom.core.llm_profiles import LLMProfileError, LLMProfileStore
+from kriya.api import llm_client as llm_api
+from kriya.cli.llm import llm_app
+from kriya.core import llm_client
+from kriya.core.llm_profiles import LLMProfileError, LLMProfileStore
 
 
 def _api_client() -> TestClient:
@@ -42,7 +42,7 @@ def test_profile_store_saves_only_non_secret_metadata_and_upserts_case_insensiti
 
 def test_profile_store_validates_provider_url_limits_and_secret_fields(tmp_path) -> None:
     store = LLMProfileStore(tmp_path)
-    with pytest.raises(LLMProfileError, match="supported AXIOM LLM provider"):
+    with pytest.raises(LLMProfileError, match="supported KRIYA LLM provider"):
         store.save(name="Invalid", provider="unknown-provider", model="model")
     with pytest.raises(LLMProfileError, match="public HTTPS"):
         store.save(
@@ -67,7 +67,7 @@ def test_profile_store_validates_provider_url_limits_and_secret_fields(tmp_path)
 
 def test_profile_store_is_bounded_and_supports_explicit_deletion(tmp_path) -> None:
     store = LLMProfileStore(tmp_path)
-    profile = store.save(name="Delete me", provider="axiom-local", model="local-model")
+    profile = store.save(name="Delete me", provider="kriya-local", model="local-model")
     assert store.get(profile["id"]) == profile
     assert store.delete(profile["id"]) == profile
     assert store.get(profile["id"]) is None
@@ -128,7 +128,7 @@ def test_profile_api_crud_and_catalogue_connect_never_persist_credentials(tmp_pa
 
 def test_profile_cli_saves_lists_connects_and_deletes_without_persisting_keys(tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("AXIOM_LLM_API_KEY", "cli-request-only-sentinel")
+    monkeypatch.setenv("KRIYA_LLM_API_KEY", "cli-request-only-sentinel")
     captured = {}
 
     def fake_list_models(provider, api_key=None, base_url=None):
@@ -201,12 +201,12 @@ def test_profile_store_validates_environment_reference_names_and_provider_scope(
         with pytest.raises(LLMProfileError, match="environment reference"):
             store.save(name="Invalid", provider="deepseek", model="deepseek-chat", api_key_env=invalid)
     with pytest.raises(LLMProfileError, match="Local providers"):
-        store.save(name="Local", provider="axiom-local", model="tiny", api_key_env="LOCAL_KEY")
+        store.save(name="Local", provider="kriya-local", model="tiny", api_key_env="LOCAL_KEY")
 
 
 def test_profile_api_resolves_environment_reference_only_inside_provider_request(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(llm_api, "LLMProfileStore", lambda: LLMProfileStore(tmp_path))
-    monkeypatch.setenv("AXIOM_TEST_DEEPSEEK_KEY", "profile-secret-sentinel")
+    monkeypatch.setenv("KRIYA_TEST_DEEPSEEK_KEY", "profile-secret-sentinel")
     captured = {}
 
     def fake_list_models(provider, api_key=None, base_url=None):
@@ -224,11 +224,11 @@ def test_profile_api_resolves_environment_reference_only_inside_provider_request
         "name": "Server credential",
         "provider": "deepseek",
         "model": "deepseek-chat",
-        "api_key_env": "AXIOM_TEST_DEEPSEEK_KEY",
+        "api_key_env": "KRIYA_TEST_DEEPSEEK_KEY",
     })
     assert created.status_code == 201, created.text
     profile = created.json()["profile"]
-    assert profile["api_key_env"] == "AXIOM_TEST_DEEPSEEK_KEY"
+    assert profile["api_key_env"] == "KRIYA_TEST_DEEPSEEK_KEY"
     assert "profile-secret-sentinel" not in created.text
 
     connected = client.post(f"/api/llm/profiles/{profile['id']}/connect", json={})
@@ -242,7 +242,7 @@ def test_profile_api_resolves_environment_reference_only_inside_provider_request
     assert "profile-secret-sentinel" not in connected.text
     assert "profile-secret-sentinel" not in LLMProfileStore(tmp_path).path.read_text(encoding="utf-8")
 
-    monkeypatch.delenv("AXIOM_TEST_DEEPSEEK_KEY")
+    monkeypatch.delenv("KRIYA_TEST_DEEPSEEK_KEY")
     missing = client.post(f"/api/llm/profiles/{profile['id']}/connect", json={})
     assert missing.status_code == 422
     assert "profile-secret-sentinel" not in missing.text

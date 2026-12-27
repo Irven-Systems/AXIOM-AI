@@ -1,4 +1,4 @@
-"""Acceptance tests for the AXIOM developer-tools safety contract.
+"""Acceptance tests for the KRIYA developer-tools safety contract.
 
 These tests target the installer and keep-awake boundaries documented in
 ``docs/developer-tools-contract.md``. All operating-system, network, secret,
@@ -28,12 +28,12 @@ def _load(module_name: str) -> Any:
 
 @pytest.fixture(scope="module")
 def installer() -> Any:
-    return _load("axiom.tools.installer")
+    return _load("kriya.tools.installer")
 
 
 @pytest.fixture(scope="module")
 def awake() -> Any:
-    return _load("axiom.tools.awake")
+    return _load("kriya.tools.awake")
 
 
 def test_availability_does_not_claim_authentication(installer: Any):

@@ -3,11 +3,11 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import security as security_api
+from kriya.api import security as security_api
 
 
 def test_security_supply_chain_api_returns_spdx_sbom(tmp_path, monkeypatch):
-    report = {"spdxVersion": "SPDX-2.3", "axiom": {"package_count": 1}}
+    report = {"spdxVersion": "SPDX-2.3", "kriya": {"package_count": 1}}
     monkeypatch.setattr(security_api, "generate_spdx_sbom", lambda: report)
     app = FastAPI()
     app.include_router(security_api.router)

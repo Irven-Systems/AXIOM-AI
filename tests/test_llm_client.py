@@ -4,15 +4,15 @@ from typing import Any
 
 import pytest
 
-from axiom.core import llm_client
+from kriya.core import llm_client
 
 
 def test_provider_catalog_lists_local_and_cloud_adapters_without_credentials() -> None:
     result = llm_client.provider_catalog()
     providers = {item["id"]: item for item in result["providers"]}
 
-    assert {"axiom-local", "ollama-local", "openai", "anthropic", "gemini", "deepseek", "moonshot", "openrouter", "openai-compatible"} <= providers.keys()
-    assert providers["axiom-local"]["privacy"] == "local-only"
+    assert {"kriya-local", "ollama-local", "openai", "anthropic", "gemini", "deepseek", "moonshot", "openrouter", "openai-compatible"} <= providers.keys()
+    assert providers["kriya-local"]["privacy"] == "local-only"
     assert providers["deepseek"]["requires_api_key"] is True
     assert result["credentials_persisted"] is False
 
@@ -27,14 +27,14 @@ def test_local_model_inventory_uses_only_native_compatible_models(monkeypatch: p
         ]},
     )
 
-    result = llm_client.list_models("axiom-local")
+    result = llm_client.list_models("kriya-local")
 
     assert result["models"] == ["local-llama"]
     assert result["execution"] == "local"
     assert result["credential_storage"] == "not_applicable"
 
 
-def test_local_chat_uses_axiom_native_stream_without_network(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_local_chat_uses_kriya_native_stream_without_network(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         llm_client,
         "_native_models",
@@ -58,7 +58,7 @@ def test_local_chat_uses_axiom_native_stream_without_network(monkeypatch: pytest
 
     monkeypatch.setattr(llm_client, "generate_local_stream", fake_generate)
     result = llm_client.chat(
-        "axiom-local",
+        "kriya-local",
         "tiny-llama",
         [{"role": "user", "content": "Hello"}],
         max_tokens=7,
@@ -346,7 +346,7 @@ def test_local_sampling_options_are_validated_before_dispatch(monkeypatch: pytes
 
 def test_cloud_provider_rejects_unsupported_local_only_sampling(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(llm_client, "_provider_request", lambda *_args, **_kwargs: pytest.fail("unsupported parameters must not be sent"))
-    with pytest.raises(ValueError, match="local AXIOM Native Engine and Ollama"):
+    with pytest.raises(ValueError, match="local KRIYA Native Engine and Ollama"):
         llm_client.chat(
             "deepseek", "deepseek-chat", [{"role": "user", "content": "private"}],
             api_key="sentinel-secret", consent=True, top_k=25, min_p=0.2,

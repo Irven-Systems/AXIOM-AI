@@ -1,6 +1,6 @@
-# AXIOM TypeScript SDK
+# KRIYA TypeScript SDK
 
-A small TypeScript client for the versioned AXIOM HTTP API. The package works
+A small TypeScript client for the versioned KRIYA HTTP API. The package works
 in Node.js 18+ and modern browsers, uses the platform Fetch API, and has no
 runtime dependencies.
 
@@ -9,27 +9,27 @@ runtime dependencies.
 After publishing:
 
 ```bash
-npm install @axiom-ai/sdk
+npm install @kriya-ai/sdk
 ```
 
 ## Connect
 
-Start the local daemon with `axiom gui`:
+Start the local daemon with `kriya gui`:
 
 ```ts
-import { AxiomClient } from "@axiom-ai/sdk";
+import { KriyaClient } from "@kriya-ai/sdk";
 
-const axiom = new AxiomClient();
+const kriya = new KriyaClient();
 
 try {
   const [health, metadata, runtime] = await Promise.all([
-    axiom.health(),
-    axiom.meta(),
-    axiom.runtime(),
+    kriya.health(),
+    kriya.meta(),
+    kriya.runtime(),
   ]);
   console.log(health.status, metadata.api_contract_version, runtime);
 } finally {
-  axiom.close();
+  kriya.close();
 }
 ```
 
@@ -40,30 +40,30 @@ are never forwarded to redirect destinations.
 ## Authentication and workspaces
 
 ```ts
-import { AxiomAPIError, AxiomClient } from "@axiom-ai/sdk";
+import { KriyaAPIError, KriyaClient } from "@kriya-ai/sdk";
 
-const axiom = new AxiomClient({
-  baseUrl: "https://axiom.internal.example",
-  token: process.env.AXIOM_API_READ_TOKEN,
+const kriya = new KriyaClient({
+  baseUrl: "https://kriya.internal.example",
+  token: process.env.KRIYA_API_READ_TOKEN,
   workspaceId: "ws-0123456789abcdef0123456789abcdef",
   timeoutMs: 30_000,
 });
 
 try {
-  const models = await axiom.models({ limit: 25, offset: 0 });
+  const models = await kriya.models({ limit: 25, offset: 0 });
   console.log(models);
 } catch (error) {
-  if (error instanceof AxiomAPIError) {
+  if (error instanceof KriyaAPIError) {
     console.error(error.statusCode, error.code, error.requestId);
   }
   throw error;
 } finally {
-  axiom.close();
+  kriya.close();
 }
 ```
 
 The token is sent as an Authorization bearer token and is never persisted.
-The workspace ID is sent as `X-AXIOM-Workspace-ID`; it selects workspace
+The workspace ID is sent as `X-KRIYA-Workspace-ID`; it selects workspace
 context but is not an authorization credential. Every request carries an
 `X-Request-ID`. API errors expose status, error code, request ID and details.
 No automatic retry or background polling is performed.
@@ -71,30 +71,30 @@ No automatic retry or background polling is performed.
 ## Workspace backup and restore
 
 ```ts
-import { AxiomClient } from "@axiom-ai/sdk";
+import { KriyaClient } from "@kriya-ai/sdk";
 
-const axiom = new AxiomClient({ token: process.env.AXIOM_API_WRITE_TOKEN });
+const kriya = new KriyaClient({ token: process.env.KRIYA_API_WRITE_TOKEN });
 try {
-  const archive = await axiom.downloadWorkspaceBackup("ws-0123456789abcdef0123456789abcdef");
-  const restored = await axiom.restoreWorkspaceBackup(
+  const archive = await kriya.downloadWorkspaceBackup("ws-0123456789abcdef0123456789abcdef");
+  const restored = await kriya.restoreWorkspaceBackup(
     new Blob([archive], { type: "application/zip" }),
     "Restored workspace",
   );
   console.log(restored.workspace.id);
 } finally {
-  axiom.close();
+  kriya.close();
 }
 ```
 
 Restore always creates a new managed workspace; it does not overwrite the
 active workspace. Backup files can contain secrets, datasets and model weights.
-They are not encrypted by AXIOM and must be protected by the caller.
+They are not encrypted by KRIYA and must be protected by the caller.
 
 For very large backup archives, use the streaming method instead of
 buffering the complete ZIP in a single `Uint8Array`:
 
 ```ts
-const stream = await axiom.downloadWorkspaceBackupStream("ws-example");
+const stream = await kriya.downloadWorkspaceBackupStream("ws-example");
 const destination = new WritableStream<Uint8Array>({
   async write(chunk) {
     // Persist this chunk to your file or object-store sink.
@@ -112,7 +112,7 @@ resources. The bytes-returning method remains convenient for smaller archives.
 
 The SDK targets API contract v1; this is independent of the application version.
 Additive response fields are safe to ignore. Breaking changes require a parallel
-API contract version. Use `axiom.meta()` to discover the contract exposed by
+API contract version. Use `kriya.meta()` to discover the contract exposed by
 the running daemon. The operation manifest in the repository is checked against
 the live FastAPI OpenAPI document by the SDK contract tests.
 
@@ -123,11 +123,11 @@ call. They use local workspace assets and never trigger a model download or
 cloud fallback.
 
 \`\`\`ts
-import { AxiomClient } from "@axiom-ai/sdk";
+import { KriyaClient } from "@kriya-ai/sdk";
 
-const axiom = new AxiomClient({ token: process.env.AXIOM_API_WRITE_TOKEN });
+const kriya = new KriyaClient({ token: process.env.KRIYA_API_WRITE_TOKEN });
 try {
-  const started = await axiom.startPredictionJob({
+  const started = await kriya.startPredictionJob({
     model_path: "models/my-model",
     dataset_path: "data/evaluation.jsonl",
     output_path: "data/predictions.jsonl",
@@ -136,21 +136,21 @@ try {
   });
   const jobId = started.job.id;
 
-  console.log((await axiom.predictionJob(jobId)).job.status);
-  console.log((await axiom.predictionJobs(20)).jobs);
+  console.log((await kriya.predictionJob(jobId)).job.status);
+  console.log((await kriya.predictionJobs(20)).jobs);
 
   // Resume only after a process interruption. A normally queued/running
   // or completed job is not resumable.
-  const job = (await axiom.predictionJob(jobId)).job;
+  const job = (await kriya.predictionJob(jobId)).job;
   if (job.status === "interrupted" && job.resumable) {
-    const resumed = await axiom.resumePredictionJob(jobId);
+    const resumed = await kriya.resumePredictionJob(jobId);
     console.log(resumed.scope.generation_resumed_after_restart);
   }
 
   // Cooperative cancellation of an active worker:
-  // await axiom.cancelPredictionJob(jobId);
+  // await kriya.cancelPredictionJob(jobId);
 } finally {
-  axiom.close();
+  kriya.close();
 }
 \`\`\`
 

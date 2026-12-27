@@ -4,7 +4,7 @@ import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("axiom_release_smoke", ROOT / "scripts" / "release_smoke.py")
+SPEC = importlib.util.spec_from_file_location("kriya_release_smoke", ROOT / "scripts" / "release_smoke.py")
 assert SPEC and SPEC.loader
 release_smoke = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release_smoke)
@@ -74,10 +74,10 @@ def test_roadmap_audit_accepts_a_190_item_declared_scope() -> None:
 
 def test_roadmap_audit_rejects_out_of_order_ids() -> None:
     markdown = (
-        "## Product roadmap — 3 scoped deliverables\\n"
-        "- [R001 · Planned] First\\n"
-        "- [R003 · Planned] Third\\n"
-        "- [R002 · Planned] Second\\n"
+        "## Product roadmap — 3 scoped deliverables\n"
+        "- [R001 · Planned] First\n"
+        "- [R003 · Planned] Third\n"
+        "- [R002 · Planned] Second\n"
     )
     issues = release_smoke.roadmap_issues(markdown)
     assert any("declared order" in issue for issue in issues)
@@ -124,9 +124,9 @@ def test_software_update_contract_covers_installation_detection_and_confirmation
     updates: { label: "Software updates" }
     case "updates": return <SoftwareUpdatesPage />;
     function SoftwareUpdatesPage() {
-      axiomApi.softwareUpdateStatus
-      axiomApi.applySoftwareUpdate
-      aria-label="AXIOM update channel"
+      kriyaApi.softwareUpdateStatus
+      kriyaApi.applySoftwareUpdate
+      aria-label="KRIYA update channel"
       MANUAL SOURCE UPDATE
       MANUAL PACKAGE UPDATE
     }
@@ -163,7 +163,7 @@ def test_software_update_contract_covers_installation_detection_and_confirmation
     bash = 'write_install_marker linux_onedir python_venv_source source_checkout release_channel prerelease SOURCE_REF="${SOURCE_REF_OVERRIDE:-$TAG}"'
     windows = 'ValidateSet("beta", "stable") channel = "windows_exe" release_channel = $Channel'
     linux_release = 'write_install_marker "linux_onedir" write_install_marker "linux_singlefile" channel":"linux_deb" DEBIAN/postinst'
-    release_workflow = 'channel":"macos_binary" axiom.sha256 channel = "windows_msi" release_channel = $releaseChannel AXIOMInstallMetadata'
+    release_workflow = '"channel":"macos_binary" kriya.sha256 channel = "windows_msi" release_channel = $releaseChannel KRIYAInstallMetadata'
     e2e = """
     Software Updates detects the install source
     Install v0.4.0-beta.1
@@ -179,7 +179,7 @@ def test_software_update_contract_covers_installation_detection_and_confirmation
     test_macos_binary_update_verifies_tar
     test_deb_marker_is_detected_as_package_managed
     """
-    docs = "axiom update --check axiom update --auto source checkout SHA-256 Linux AppImage macOS standalone .deb Windows MSI"
+    docs = "kriya update --check kriya update --auto source checkout SHA-256 Linux AppImage macOS standalone .deb Windows MSI"
 
     args = (app, client, api, updater, cli, bash, windows, e2e, tests, docs, linux_release, release_workflow)
     assert release_smoke.software_update_issues(*args) == []
@@ -206,12 +206,12 @@ def test_roadmap_audit_requires_a_scope_declaration() -> None:
 
 
 def test_resource_monitoring_contract_requires_opt_in_bounds_export_and_gui_history() -> None:
-    cli = (ROOT / "axiom" / "cli" / "engine.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya" / "cli" / "engine.py").read_text(encoding="utf-8")
     panel = (ROOT / "src" / "components" / "EngineTelemetryMonitor.tsx").read_text(encoding="utf-8")
     app = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     e2e = (ROOT / "e2e" / "telemetry-monitor.spec.ts").read_text(encoding="utf-8")
-    core = (ROOT / "axiom" / "core" / "resource_telemetry.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom" / "api" / "engine.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya" / "core" / "resource_telemetry.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya" / "api" / "engine.py").read_text(encoding="utf-8")
     client = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     core_tests = (ROOT / "tests" / "test_resource_telemetry.py").read_text(encoding="utf-8")
     api_tests = (ROOT / "tests" / "test_resource_telemetry_api.py").read_text(encoding="utf-8")
@@ -260,7 +260,7 @@ def test_module_explorer_requires_new_gui_pages_in_the_catalog() -> None:
 
 
 def test_model_registry_filters_are_wired_across_api_client_gui_and_e2e() -> None:
-    api_source = (ROOT / "axiom" / "api" / "workspace.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "workspace.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     app_source = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     e2e_source = (ROOT / "e2e" / "model-registry-filters.spec.ts").read_text(encoding="utf-8")
@@ -268,7 +268,7 @@ def test_model_registry_filters_are_wired_across_api_client_gui_and_e2e() -> Non
 
 
 def test_model_registry_smoke_detects_disconnected_filter_controls() -> None:
-    api_source = (ROOT / "axiom" / "api" / "workspace.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "workspace.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     app_source = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     e2e_source = (ROOT / "e2e" / "model-registry-filters.spec.ts").read_text(encoding="utf-8")
@@ -278,9 +278,9 @@ def test_model_registry_smoke_detects_disconnected_filter_controls() -> None:
 
 
 def test_model_provenance_is_bounded_and_wired_across_cli_api_and_gui() -> None:
-    core = (ROOT / "axiom" / "models" / "provenance.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom" / "api" / "workspace.py").read_text(encoding="utf-8")
-    cli = (ROOT / "axiom" / "cli" / "main.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya" / "models" / "provenance.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya" / "api" / "workspace.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya" / "cli" / "main.py").read_text(encoding="utf-8")
     client = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     app = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     tests = (ROOT / "tests" / "test_model_provenance.py").read_text(encoding="utf-8")
@@ -290,9 +290,9 @@ def test_model_provenance_is_bounded_and_wired_across_cli_api_and_gui() -> None:
 
 
 def test_model_provenance_smoke_detects_missing_aggregate_license_limit() -> None:
-    core = (ROOT / "axiom" / "models" / "provenance.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom" / "api" / "workspace.py").read_text(encoding="utf-8")
-    cli = (ROOT / "axiom" / "cli" / "main.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya" / "models" / "provenance.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya" / "api" / "workspace.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya" / "cli" / "main.py").read_text(encoding="utf-8")
     client = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     app = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     tests = (ROOT / "tests" / "test_model_provenance.py").read_text(encoding="utf-8")
@@ -304,9 +304,9 @@ def test_model_provenance_smoke_detects_missing_aggregate_license_limit() -> Non
 
 
 def test_model_provenance_release_contract_covers_path_binding_and_aggregate_limits() -> None:
-    core = (ROOT / "axiom" / "models" / "provenance.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom" / "api" / "workspace.py").read_text(encoding="utf-8")
-    cli = (ROOT / "axiom" / "cli" / "main.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya" / "models" / "provenance.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya" / "api" / "workspace.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya" / "cli" / "main.py").read_text(encoding="utf-8")
     client = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     app = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     tests = (ROOT / "tests" / "test_model_provenance.py").read_text(encoding="utf-8")
@@ -316,12 +316,12 @@ def test_model_provenance_release_contract_covers_path_binding_and_aggregate_lim
 
 
 def test_request_admission_is_wired_across_core_api_cli_and_runtime_ui() -> None:
-    core = (ROOT / "axiom" / "core" / "request_admission.py").read_text(encoding="utf-8")
-    engine_core = (ROOT / "axiom" / "core" / "engine.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom" / "api" / "engine.py").read_text(encoding="utf-8")
-    serving_core = (ROOT / "axiom" / "core" / "serving_profiles.py").read_text(encoding="utf-8")
-    cli = (ROOT / "axiom" / "cli" / "engine.py").read_text(encoding="utf-8")
-    server = (ROOT / "axiom" / "api" / "server.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya" / "core" / "request_admission.py").read_text(encoding="utf-8")
+    engine_core = (ROOT / "kriya" / "core" / "engine.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya" / "api" / "engine.py").read_text(encoding="utf-8")
+    serving_core = (ROOT / "kriya" / "core" / "serving_profiles.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya" / "cli" / "engine.py").read_text(encoding="utf-8")
+    server = (ROOT / "kriya" / "api" / "server.py").read_text(encoding="utf-8")
     client = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     panel = (ROOT / "src" / "components" / "EngineServingProfilesPanel.tsx").read_text(encoding="utf-8")
     admission_tests = (
@@ -331,7 +331,7 @@ def test_request_admission_is_wired_across_core_api_cli_and_runtime_ui() -> None
     serving_tests = (
         (ROOT / "tests" / "test_serving_profiles.py").read_text(encoding="utf-8")
         + (ROOT / "tests" / "test_api_admission_errors.py").read_text(encoding="utf-8")
-        + (ROOT / "tests" / "test_axiom_engine_api.py").read_text(encoding="utf-8")
+        + (ROOT / "tests" / "test_kriya_engine_api.py").read_text(encoding="utf-8")
     )
     e2e = (ROOT / "e2e" / "serving-profiles.spec.ts").read_text(encoding="utf-8")
     docs = (ROOT / "docs" / "Local-Serving-Profiles.md").read_text(encoding="utf-8")
@@ -342,12 +342,12 @@ def test_request_admission_is_wired_across_core_api_cli_and_runtime_ui() -> None
 
 
 def test_request_admission_release_contract_detects_missing_global_backpressure() -> None:
-    core = (ROOT / "axiom" / "core" / "request_admission.py").read_text(encoding="utf-8")
-    engine_core = (ROOT / "axiom" / "core" / "engine.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom" / "api" / "engine.py").read_text(encoding="utf-8")
-    serving_core = (ROOT / "axiom" / "core" / "serving_profiles.py").read_text(encoding="utf-8")
-    cli = (ROOT / "axiom" / "cli" / "engine.py").read_text(encoding="utf-8")
-    server = (ROOT / "axiom" / "api" / "server.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya" / "core" / "request_admission.py").read_text(encoding="utf-8")
+    engine_core = (ROOT / "kriya" / "core" / "engine.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya" / "api" / "engine.py").read_text(encoding="utf-8")
+    serving_core = (ROOT / "kriya" / "core" / "serving_profiles.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya" / "cli" / "engine.py").read_text(encoding="utf-8")
+    server = (ROOT / "kriya" / "api" / "server.py").read_text(encoding="utf-8")
     client = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     panel = (ROOT / "src" / "components" / "EngineServingProfilesPanel.tsx").read_text(encoding="utf-8")
     admission_tests = (
@@ -357,7 +357,7 @@ def test_request_admission_release_contract_detects_missing_global_backpressure(
     serving_tests = (
         (ROOT / "tests" / "test_serving_profiles.py").read_text(encoding="utf-8")
         + (ROOT / "tests" / "test_api_admission_errors.py").read_text(encoding="utf-8")
-        + (ROOT / "tests" / "test_axiom_engine_api.py").read_text(encoding="utf-8")
+        + (ROOT / "tests" / "test_kriya_engine_api.py").read_text(encoding="utf-8")
     )
     e2e = (ROOT / "e2e" / "serving-profiles.spec.ts").read_text(encoding="utf-8")
     docs = (ROOT / "docs" / "Local-Serving-Profiles.md").read_text(encoding="utf-8")
@@ -370,8 +370,8 @@ def test_request_admission_release_contract_detects_missing_global_backpressure(
 
 
 def test_model_compatibility_report_is_wired_into_the_existing_models_page() -> None:
-    core_source = (ROOT / "axiom" / "models" / "compatibility.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "workspace.py").read_text(encoding="utf-8")
+    core_source = (ROOT / "kriya" / "models" / "compatibility.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "workspace.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     app_source = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     e2e_source = (ROOT / "e2e" / "model-registry-filters.spec.ts").read_text(encoding="utf-8")
@@ -379,8 +379,8 @@ def test_model_compatibility_report_is_wired_into_the_existing_models_page() -> 
 
 
 def test_model_compatibility_smoke_detects_missing_gui_action() -> None:
-    core_source = (ROOT / "axiom" / "models" / "compatibility.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "workspace.py").read_text(encoding="utf-8")
+    core_source = (ROOT / "kriya" / "models" / "compatibility.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "workspace.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     app_source = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     e2e_source = (ROOT / "e2e" / "model-registry-filters.spec.ts").read_text(encoding="utf-8")
@@ -390,8 +390,8 @@ def test_model_compatibility_smoke_detects_missing_gui_action() -> None:
 
 
 def test_inference_benchmark_is_wired_from_runtime_gui_to_loopback_engine() -> None:
-    core_source = (ROOT / "axiom" / "core" / "inference.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "inference.py").read_text(encoding="utf-8")
+    core_source = (ROOT / "kriya" / "core" / "inference.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "inference.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     panel_source = (ROOT / "src" / "components" / "LocalInferencePanel.tsx").read_text(encoding="utf-8")
     e2e_source = (ROOT / "e2e" / "inference-benchmark.spec.ts").read_text(encoding="utf-8")
@@ -399,8 +399,8 @@ def test_inference_benchmark_is_wired_from_runtime_gui_to_loopback_engine() -> N
 
 
 def test_inference_benchmark_smoke_detects_unbounded_or_disconnected_gui() -> None:
-    core_source = (ROOT / "axiom" / "core" / "inference.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "inference.py").read_text(encoding="utf-8")
+    core_source = (ROOT / "kriya" / "core" / "inference.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "inference.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     panel_source = (ROOT / "src" / "components" / "LocalInferencePanel.tsx").read_text(encoding="utf-8")
     e2e_source = (ROOT / "e2e" / "inference-benchmark.spec.ts").read_text(encoding="utf-8")
@@ -410,8 +410,8 @@ def test_inference_benchmark_smoke_detects_unbounded_or_disconnected_gui() -> No
 
 
 def test_inference_benchmark_checks_core_api_client_gui_and_browser_tests() -> None:
-    core_source = (ROOT / "axiom" / "core" / "inference.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "inference.py").read_text(encoding="utf-8")
+    core_source = (ROOT / "kriya" / "core" / "inference.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "inference.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     panel_source = (ROOT / "src" / "components" / "LocalInferencePanel.tsx").read_text(encoding="utf-8")
     e2e_source = (ROOT / "e2e" / "inference-benchmark.spec.ts").read_text(encoding="utf-8")
@@ -419,8 +419,8 @@ def test_inference_benchmark_checks_core_api_client_gui_and_browser_tests() -> N
 
 
 def test_inference_benchmark_smoke_detects_disconnected_button() -> None:
-    core_source = (ROOT / "axiom" / "core" / "inference.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "inference.py").read_text(encoding="utf-8")
+    core_source = (ROOT / "kriya" / "core" / "inference.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "inference.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     panel_source = (ROOT / "src" / "components" / "LocalInferencePanel.tsx").read_text(encoding="utf-8")
     e2e_source = (ROOT / "e2e" / "inference-benchmark.spec.ts").read_text(encoding="utf-8")
@@ -430,9 +430,9 @@ def test_inference_benchmark_smoke_detects_disconnected_button() -> None:
 
 
 def test_runtime_trace_history_is_wired_across_api_client_gui_and_browser_tests() -> None:
-    trace_core = (ROOT / "axiom" / "core" / "runtime_traces.py").read_text(encoding="utf-8")
-    inference_api = (ROOT / "axiom" / "api" / "inference.py").read_text(encoding="utf-8")
-    diagnostics_api = (ROOT / "axiom" / "api" / "diagnostics.py").read_text(encoding="utf-8")
+    trace_core = (ROOT / "kriya" / "core" / "runtime_traces.py").read_text(encoding="utf-8")
+    inference_api = (ROOT / "kriya" / "api" / "inference.py").read_text(encoding="utf-8")
+    diagnostics_api = (ROOT / "kriya" / "api" / "diagnostics.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     app_source = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     panel_source = (ROOT / "src" / "components" / "RuntimeTracePanel.tsx").read_text(encoding="utf-8")
@@ -441,9 +441,9 @@ def test_runtime_trace_history_is_wired_across_api_client_gui_and_browser_tests(
 
 
 def test_runtime_trace_smoke_detects_missing_clear_route() -> None:
-    trace_core = (ROOT / "axiom" / "core" / "runtime_traces.py").read_text(encoding="utf-8")
-    inference_api = (ROOT / "axiom" / "api" / "inference.py").read_text(encoding="utf-8")
-    diagnostics_api = (ROOT / "axiom" / "api" / "diagnostics.py").read_text(encoding="utf-8")
+    trace_core = (ROOT / "kriya" / "core" / "runtime_traces.py").read_text(encoding="utf-8")
+    inference_api = (ROOT / "kriya" / "api" / "inference.py").read_text(encoding="utf-8")
+    diagnostics_api = (ROOT / "kriya" / "api" / "diagnostics.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
     app_source = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
     panel_source = (ROOT / "src" / "components" / "RuntimeTracePanel.tsx").read_text(encoding="utf-8")
@@ -454,34 +454,34 @@ def test_runtime_trace_smoke_detects_missing_clear_route() -> None:
 
 
 def test_engine_trusted_roots_and_native_execution_are_integrated_end_to_end() -> None:
-    engine_source = (ROOT / "axiom" / "core" / "engine.py").read_text(encoding="utf-8")
-    native_source = (ROOT / "axiom" / "core" / "native_engine.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "engine.py").read_text(encoding="utf-8")
+    engine_source = (ROOT / "kriya" / "core" / "engine.py").read_text(encoding="utf-8")
+    native_source = (ROOT / "kriya" / "core" / "native_engine.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "engine.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
-    panel_source = (ROOT / "src" / "components" / "LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
-    e2e_source = (ROOT / "e2e" / "axiom-engine.spec.ts").read_text(encoding="utf-8")
+    panel_source = (ROOT / "src" / "components" / "LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
+    e2e_source = (ROOT / "e2e" / "kriya-engine.spec.ts").read_text(encoding="utf-8")
     assert release_smoke.engine_security_and_lifecycle_issues(engine_source, native_source, api_source, client_source, panel_source, e2e_source) == []
 
 
 def test_engine_smoke_detects_path_and_native_execution_regressions() -> None:
-    engine_source = (ROOT / "axiom" / "core" / "engine.py").read_text(encoding="utf-8")
-    native_source = (ROOT / "axiom" / "core" / "native_engine.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "engine.py").read_text(encoding="utf-8")
+    engine_source = (ROOT / "kriya" / "core" / "engine.py").read_text(encoding="utf-8")
+    native_source = (ROOT / "kriya" / "core" / "native_engine.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "engine.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
-    panel_source = (ROOT / "src" / "components" / "LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
-    e2e_source = (ROOT / "e2e" / "axiom-engine.spec.ts").read_text(encoding="utf-8")
+    panel_source = (ROOT / "src" / "components" / "LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
+    e2e_source = (ROOT / "e2e" / "kriya-engine.spec.ts").read_text(encoding="utf-8")
     broken_engine = engine_source.replace("trusted-root escapes are not allowed", "unrestricted symlink target", 1)
     issues = release_smoke.engine_security_and_lifecycle_issues(broken_engine, native_source, api_source, client_source, panel_source, e2e_source)
     assert any("trusted-root escapes are not allowed" in issue for issue in issues)
 
 
 def test_engine_smoke_requires_platform_normalized_trusted_root_containment() -> None:
-    engine_source = (ROOT / "axiom/core/engine.py").read_text(encoding="utf-8")
-    native_source = (ROOT / "axiom/core/native_engine.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom/api/engine.py").read_text(encoding="utf-8")
+    engine_source = (ROOT / "kriya/core/engine.py").read_text(encoding="utf-8")
+    native_source = (ROOT / "kriya/core/native_engine.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya/api/engine.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src/api/client.ts").read_text(encoding="utf-8")
-    panel_source = (ROOT / "src/components/LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
-    e2e_source = (ROOT / "e2e/axiom-engine.spec.ts").read_text(encoding="utf-8")
+    panel_source = (ROOT / "src/components/LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
+    e2e_source = (ROOT / "e2e/kriya-engine.spec.ts").read_text(encoding="utf-8")
     broken_engine = engine_source.replace(
         "os.path.commonpath((normalized_path, normalized_root)) == normalized_root",
         "normalized_path.startswith(normalized_root)",
@@ -524,24 +524,24 @@ def test_engine_smoke_requires_platform_normalized_trusted_root_containment() ->
 
 
 def test_native_engine_smoke_rejects_missing_kv_cache_mechanics() -> None:
-    engine_source = (ROOT / "axiom" / "core" / "engine.py").read_text(encoding="utf-8")
-    native_source = (ROOT / "axiom" / "core" / "native_engine.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "engine.py").read_text(encoding="utf-8")
+    engine_source = (ROOT / "kriya" / "core" / "engine.py").read_text(encoding="utf-8")
+    native_source = (ROOT / "kriya" / "core" / "native_engine.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "engine.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
-    panel_source = (ROOT / "src" / "components" / "LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
-    e2e_source = (ROOT / "e2e" / "axiom-engine.spec.ts").read_text(encoding="utf-8")
+    panel_source = (ROOT / "src" / "components" / "LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
+    e2e_source = (ROOT / "e2e" / "kriya-engine.spec.ts").read_text(encoding="utf-8")
     broken_native = native_source.replace("past_key_values", "discarded_cache")
     issues = release_smoke.engine_security_and_lifecycle_issues(engine_source, broken_native, api_source, client_source, panel_source, e2e_source)
     assert any("past_key_values" in issue for issue in issues)
 
 
 def test_native_stream_smoke_requires_cooperative_cancel_wiring() -> None:
-    engine_source = (ROOT / "axiom" / "core" / "engine.py").read_text(encoding="utf-8")
-    native_source = (ROOT / "axiom" / "core" / "native_engine.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "engine.py").read_text(encoding="utf-8")
+    engine_source = (ROOT / "kriya" / "core" / "engine.py").read_text(encoding="utf-8")
+    native_source = (ROOT / "kriya" / "core" / "native_engine.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "engine.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
-    panel_source = (ROOT / "src" / "components" / "LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
-    e2e_source = (ROOT / "e2e" / "axiom-engine.spec.ts").read_text(encoding="utf-8")
+    panel_source = (ROOT / "src" / "components" / "LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
+    e2e_source = (ROOT / "e2e" / "kriya-engine.spec.ts").read_text(encoding="utf-8")
     broken_engine = engine_source.replace("cancel_event=cancel_event", "cancel_event=None").replace("cancel_event=cancel_event", "cancel_event=None")
     issues = release_smoke.engine_security_and_lifecycle_issues(
         broken_engine, native_source, api_source, client_source, panel_source, e2e_source
@@ -550,24 +550,24 @@ def test_native_stream_smoke_requires_cooperative_cancel_wiring() -> None:
 
 
 def test_adapter_preflight_is_wired_across_engine_api_client_gui_and_e2e() -> None:
-    engine_source = (ROOT / "axiom" / "core" / "engine.py").read_text(encoding="utf-8")
-    native_source = (ROOT / "axiom" / "core" / "native_engine.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "engine.py").read_text(encoding="utf-8")
+    engine_source = (ROOT / "kriya" / "core" / "engine.py").read_text(encoding="utf-8")
+    native_source = (ROOT / "kriya" / "core" / "native_engine.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "engine.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
-    panel_source = (ROOT / "src" / "components" / "LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
-    e2e_source = (ROOT / "e2e" / "axiom-engine.spec.ts").read_text(encoding="utf-8")
+    panel_source = (ROOT / "src" / "components" / "LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
+    e2e_source = (ROOT / "e2e" / "kriya-engine.spec.ts").read_text(encoding="utf-8")
     assert release_smoke.engine_security_and_lifecycle_issues(
         engine_source, native_source, api_source, client_source, panel_source, e2e_source
     ) == []
 
 
 def test_native_stop_sequences_are_integrated_and_regression_gated() -> None:
-    engine_source = (ROOT / "axiom" / "core" / "engine.py").read_text(encoding="utf-8")
-    native_source = (ROOT / "axiom" / "core" / "native_engine.py").read_text(encoding="utf-8")
-    api_source = (ROOT / "axiom" / "api" / "engine.py").read_text(encoding="utf-8")
+    engine_source = (ROOT / "kriya" / "core" / "engine.py").read_text(encoding="utf-8")
+    native_source = (ROOT / "kriya" / "core" / "native_engine.py").read_text(encoding="utf-8")
+    api_source = (ROOT / "kriya" / "api" / "engine.py").read_text(encoding="utf-8")
     client_source = (ROOT / "src" / "api" / "client.ts").read_text(encoding="utf-8")
-    panel_source = (ROOT / "src" / "components" / "LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
-    e2e_source = (ROOT / "e2e" / "axiom-engine.spec.ts").read_text(encoding="utf-8")
+    panel_source = (ROOT / "src" / "components" / "LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
+    e2e_source = (ROOT / "e2e" / "kriya-engine.spec.ts").read_text(encoding="utf-8")
 
     assert release_smoke.engine_security_and_lifecycle_issues(
         engine_source, native_source, api_source, client_source, panel_source, e2e_source
@@ -600,11 +600,11 @@ def test_api_playground_smoke_rejects_unbounded_client_or_missing_disclosure() -
 
 
 def test_generated_typed_api_examples_are_wired_from_openapi_to_cli_gui_and_docs() -> None:
-    core = (ROOT / "axiom/core/api_examples.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom/api/examples.py").read_text(encoding="utf-8")
-    server = (ROOT / "axiom/api/server.py").read_text(encoding="utf-8")
-    cli = (ROOT / "axiom/cli/api.py").read_text(encoding="utf-8")
-    cli_main = (ROOT / "axiom/cli/main.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya/core/api_examples.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya/api/examples.py").read_text(encoding="utf-8")
+    server = (ROOT / "kriya/api/server.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya/cli/api.py").read_text(encoding="utf-8")
+    cli_main = (ROOT / "kriya/cli/main.py").read_text(encoding="utf-8")
     client = (ROOT / "src/api/client.ts").read_text(encoding="utf-8")
     component = (ROOT / "src/components/ApiPlayground.tsx").read_text(encoding="utf-8")
     e2e = (ROOT / "e2e/api-playground.spec.ts").read_text(encoding="utf-8")
@@ -616,29 +616,29 @@ def test_generated_typed_api_examples_are_wired_from_openapi_to_cli_gui_and_docs
 
 
 def test_generated_api_example_smoke_detects_missing_secret_redaction_or_gui_binding() -> None:
-    core = (ROOT / "axiom/core/api_examples.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom/api/examples.py").read_text(encoding="utf-8")
-    server = (ROOT / "axiom/api/server.py").read_text(encoding="utf-8")
-    cli = (ROOT / "axiom/cli/api.py").read_text(encoding="utf-8")
-    cli_main = (ROOT / "axiom/cli/main.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya/core/api_examples.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya/api/examples.py").read_text(encoding="utf-8")
+    server = (ROOT / "kriya/api/server.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya/cli/api.py").read_text(encoding="utf-8")
+    cli_main = (ROOT / "kriya/cli/main.py").read_text(encoding="utf-8")
     client = (ROOT / "src/api/client.ts").read_text(encoding="utf-8")
     component = (ROOT / "src/components/ApiPlayground.tsx").read_text(encoding="utf-8")
     e2e = (ROOT / "e2e/api-playground.spec.ts").read_text(encoding="utf-8")
     tests = (ROOT / "tests/test_api_examples.py").read_text(encoding="utf-8")
     docs = (ROOT / "docs/API.md").read_text(encoding="utf-8")
-    broken_core = core.replace("x-axiom-redacted", "x-no-redaction")
+    broken_core = core.replace("x-kriya-redacted", "x-no-redaction")
     issues = release_smoke.api_contract_examples_issues(
         broken_core, api, server, cli, cli_main, client, component, e2e, tests, docs,
     )
-    assert any("x-axiom-redacted" in issue for issue in issues)
+    assert any("x-kriya-redacted" in issue for issue in issues)
 
 
 
 def test_hardware_snapshot_release_smoke_requires_opt_in_api_cli_and_gui_contract() -> None:
-    core = (ROOT / "axiom/core/hardware_snapshots.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom/api/hardware_snapshots.py").read_text(encoding="utf-8")
-    server = (ROOT / "axiom/api/server.py").read_text(encoding="utf-8")
-    cli_main = (ROOT / "axiom/cli/main.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya/core/hardware_snapshots.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya/api/hardware_snapshots.py").read_text(encoding="utf-8")
+    server = (ROOT / "kriya/api/server.py").read_text(encoding="utf-8")
+    cli_main = (ROOT / "kriya/cli/main.py").read_text(encoding="utf-8")
     client = (ROOT / "src/api/client.ts").read_text(encoding="utf-8")
     panel = (ROOT / "src/components/HardwareSnapshotPanel.tsx").read_text(encoding="utf-8")
     app = (ROOT / "src/App.tsx").read_text(encoding="utf-8")
@@ -657,10 +657,10 @@ def test_hardware_snapshot_release_smoke_requires_opt_in_api_cli_and_gui_contrac
 
 
 def test_hardware_snapshot_release_smoke_detects_missing_opt_in_contract() -> None:
-    core = (ROOT / "axiom/core/hardware_snapshots.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom/api/hardware_snapshots.py").read_text(encoding="utf-8")
-    server = (ROOT / "axiom/api/server.py").read_text(encoding="utf-8")
-    cli_main = (ROOT / "axiom/cli/main.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya/core/hardware_snapshots.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya/api/hardware_snapshots.py").read_text(encoding="utf-8")
+    server = (ROOT / "kriya/api/server.py").read_text(encoding="utf-8")
+    cli_main = (ROOT / "kriya/cli/main.py").read_text(encoding="utf-8")
     client = (ROOT / "src/api/client.ts").read_text(encoding="utf-8")
     panel = (ROOT / "src/components/HardwareSnapshotPanel.tsx").read_text(encoding="utf-8")
     app = (ROOT / "src/App.tsx").read_text(encoding="utf-8")
@@ -675,16 +675,16 @@ def test_hardware_snapshot_release_smoke_detects_missing_opt_in_contract() -> No
 
 
 def test_benchmark_resource_trend_release_contract_is_wired_end_to_end() -> None:
-    panel = (ROOT / "src/components/LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
+    panel = (ROOT / "src/components/LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
     chart = (ROOT / "src/components/BenchmarkResourceTrends.tsx").read_text(encoding="utf-8")
-    e2e = (ROOT / "e2e/axiom-engine.spec.ts").read_text(encoding="utf-8")
+    e2e = (ROOT / "e2e/kriya-engine.spec.ts").read_text(encoding="utf-8")
     assert release_smoke.benchmark_resource_trend_issues(panel, chart, e2e) == []
 
 
 def test_benchmark_resource_trend_release_contract_detects_unbounded_or_missing_charts() -> None:
-    panel = (ROOT / "src/components/LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
+    panel = (ROOT / "src/components/LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
     chart = (ROOT / "src/components/BenchmarkResourceTrends.tsx").read_text(encoding="utf-8")
-    e2e = (ROOT / "e2e/axiom-engine.spec.ts").read_text(encoding="utf-8")
+    e2e = (ROOT / "e2e/kriya-engine.spec.ts").read_text(encoding="utf-8")
     broken_chart = chart.replace("Not reported", "unknown metric")
     failures = release_smoke.benchmark_resource_trend_issues(panel, broken_chart, e2e)
     assert any("Not reported" in issue for issue in failures)
@@ -701,9 +701,9 @@ def test_telemetry_export_privacy_contract_detects_pid_or_missing_csv_controls()
     monitor = (ROOT / "src/components/EngineTelemetryMonitor.tsx").read_text(encoding="utf-8")
     e2e = (ROOT / "e2e/telemetry-monitor.spec.ts").read_text(encoding="utf-8")
     docs = (ROOT / "docs/API.md").read_text(encoding="utf-8")
-    broken = monitor.replace('anchor.download = "axiom-resource-telemetry.csv"', "anchor.download = 'wrong.csv'")
+    broken = monitor.replace('anchor.download = "kriya-resource-telemetry.csv"', "anchor.download = 'wrong.csv'")
     failures = release_smoke.telemetry_export_privacy_issues(broken, e2e, docs)
-    assert any("axiom-resource-telemetry.csv" in issue for issue in failures)
+    assert any("kriya-resource-telemetry.csv" in issue for issue in failures)
 
 
 def test_cross_platform_package_release_contract_requires_wheel_sdist_and_install() -> None:
@@ -726,20 +726,20 @@ def test_cross_platform_package_release_contract_detects_missing_sdist_build() -
 
 def test_persisted_schema_inventory_release_contract_matches_current_stores() -> None:
     paths = {
-        "workflows": "axiom/core/workflows.py",
-        "llm_profiles": "axiom/core/llm_profiles.py",
-        "security_events": "axiom/core/security_events.py",
-        "hardware_snapshots": "axiom/core/hardware_snapshots.py",
-        "workspaces": "axiom/core/workspaces.py",
-        "prediction_jobs": "axiom/core/prediction_jobs.py",
-        "integrations": "axiom/core/integrations.py",
-        "permissions": "axiom/core/tool_permissions.py",
-        "registry": "axiom/models/registry.py",
-        "workspace_metadata": "axiom/core/workspace_metadata.py",
-        "fine_tuning": "axiom/core/fine_tuning.py",
-        "model_studio": "axiom/core/model_studio.py",
-        "runtime_traces": "axiom/core/runtime_traces.py",
-        "resource_telemetry": "axiom/core/resource_telemetry.py",
+        "workflows": "kriya/core/workflows.py",
+        "llm_profiles": "kriya/core/llm_profiles.py",
+        "security_events": "kriya/core/security_events.py",
+        "hardware_snapshots": "kriya/core/hardware_snapshots.py",
+        "workspaces": "kriya/core/workspaces.py",
+        "prediction_jobs": "kriya/core/prediction_jobs.py",
+        "integrations": "kriya/core/integrations.py",
+        "permissions": "kriya/core/tool_permissions.py",
+        "registry": "kriya/models/registry.py",
+        "workspace_metadata": "kriya/core/workspace_metadata.py",
+        "fine_tuning": "kriya/core/fine_tuning.py",
+        "model_studio": "kriya/core/model_studio.py",
+        "runtime_traces": "kriya/core/runtime_traces.py",
+        "resource_telemetry": "kriya/core/resource_telemetry.py",
     }
     sources = {name: (ROOT / path).read_text(encoding="utf-8") for name, path in paths.items()}
     docs = (ROOT / "docs/Storage-Schemas-and-Migrations.md").read_text(encoding="utf-8")
@@ -748,24 +748,24 @@ def test_persisted_schema_inventory_release_contract_matches_current_stores() ->
 
 def test_persisted_schema_inventory_detects_stale_versions_and_missing_store_notes() -> None:
     paths = {
-        "workflows": "axiom/core/workflows.py",
-        "llm_profiles": "axiom/core/llm_profiles.py",
-        "security_events": "axiom/core/security_events.py",
-        "hardware_snapshots": "axiom/core/hardware_snapshots.py",
-        "workspaces": "axiom/core/workspaces.py",
-        "prediction_jobs": "axiom/core/prediction_jobs.py",
-        "integrations": "axiom/core/integrations.py",
-        "permissions": "axiom/core/tool_permissions.py",
-        "registry": "axiom/models/registry.py",
-        "workspace_metadata": "axiom/core/workspace_metadata.py",
-        "fine_tuning": "axiom/core/fine_tuning.py",
-        "model_studio": "axiom/core/model_studio.py",
-        "runtime_traces": "axiom/core/runtime_traces.py",
-        "resource_telemetry": "axiom/core/resource_telemetry.py",
+        "workflows": "kriya/core/workflows.py",
+        "llm_profiles": "kriya/core/llm_profiles.py",
+        "security_events": "kriya/core/security_events.py",
+        "hardware_snapshots": "kriya/core/hardware_snapshots.py",
+        "workspaces": "kriya/core/workspaces.py",
+        "prediction_jobs": "kriya/core/prediction_jobs.py",
+        "integrations": "kriya/core/integrations.py",
+        "permissions": "kriya/core/tool_permissions.py",
+        "registry": "kriya/models/registry.py",
+        "workspace_metadata": "kriya/core/workspace_metadata.py",
+        "fine_tuning": "kriya/core/fine_tuning.py",
+        "model_studio": "kriya/core/model_studio.py",
+        "runtime_traces": "kriya/core/runtime_traces.py",
+        "resource_telemetry": "kriya/core/resource_telemetry.py",
     }
     sources = {name: (ROOT / path).read_text(encoding="utf-8") for name, path in paths.items()}
     docs = (ROOT / "docs/Storage-Schemas-and-Migrations.md").read_text(encoding="utf-8")
-    stale = docs.replace("schema_version: 2", "schema_version: 1", 1).replace(".axiom/tool_permissions.json", ".axiom/missing.json")
+    stale = docs.replace("schema_version: 2", "schema_version: 1", 1).replace(".kriya/tool_permissions.json", ".kriya/missing.json")
     failures = release_smoke.persisted_schema_inventory_issues(stale, sources)
     assert any("schema_version: 2" in failure for failure in failures)
     assert any("tool_permissions.json" in failure for failure in failures)
@@ -805,7 +805,7 @@ def test_supply_chain_contract_requires_spdx_and_explicit_dependency_audit() -> 
     )
     e2e = (
         'Export SPDX 2.3 SBOM\nScan dependencies (network)\npage.waitForEvent("dialog")\n'
-        'axiom-installed-environment.spdx.json\naxiom-dependency-vulnerability-report.json\nallow_network: true'
+        'kriya-installed-environment.spdx.json\nkriya-dependency-vulnerability-report.json\nallow_network: true'
     )
     docs = "SPDX 2.3\npip-audit\nnetwork authorization\nunavailable\ninstalled Python\nsecurity-audit\npip-audit>=2.10.1,<3"
 
@@ -869,7 +869,7 @@ def test_dataset_snapshot_release_contract_requires_immutable_store_and_lineage_
         "Datasets creates immutable content-addressed snapshots\nParent dataset snapshot\n"
         "Verify\nparent_snapshot_id: firstId\nSnapshot content hash and lineage verified."
     )
-    docs = "content-addressed\nhash-chained\nread-only\nparent_snapshot_id\nnot a signed\naxiom dataset snapshot"
+    docs = "content-addressed\nhash-chained\nread-only\nparent_snapshot_id\nnot a signed\nkriya dataset snapshot"
 
     args = (core, api, cli, client, gui, core_tests, api_tests, cli_tests, e2e, docs)
     assert dataset_snapshot_issues(*args) == []
@@ -903,15 +903,15 @@ def test_release_smoke_initializes_shared_api_client_before_snapshot_contract(mo
 def test_benchmark_profile_release_contract_checks_all_integration_layers() -> None:
     from scripts.release_smoke import benchmark_profile_issues
 
-    core = (ROOT / "axiom/core/benchmark_profiles.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom/api/engine.py").read_text(encoding="utf-8")
-    cli = (ROOT / "axiom/cli/engine.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya/core/benchmark_profiles.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya/api/engine.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya/cli/engine.py").read_text(encoding="utf-8")
     client = (ROOT / "src/api/client.ts").read_text(encoding="utf-8")
-    panel = (ROOT / "src/components/LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
+    panel = (ROOT / "src/components/LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
     core_tests = (ROOT / "tests/test_benchmark_profiles.py").read_text(encoding="utf-8")
     api_tests = (ROOT / "tests/test_benchmark_profiles_api.py").read_text(encoding="utf-8")
-    cli_tests = (ROOT / "tests/test_axiom_engine_cli.py").read_text(encoding="utf-8")
-    e2e = (ROOT / "e2e/axiom-engine.spec.ts").read_text(encoding="utf-8")
+    cli_tests = (ROOT / "tests/test_kriya_engine_cli.py").read_text(encoding="utf-8")
+    e2e = (ROOT / "e2e/kriya-engine.spec.ts").read_text(encoding="utf-8")
     docs = (ROOT / "docs/Inference-Benchmarking.md").read_text(encoding="utf-8")
 
     assert benchmark_profile_issues(core, api, cli, client, panel, core_tests, api_tests, cli_tests, e2e, docs) == []
@@ -921,13 +921,13 @@ def test_benchmark_profile_release_contract_checks_all_integration_layers() -> N
     ))
 
 def test_prediction_job_restart_resume_release_contract_covers_every_surface() -> None:
-    core = (ROOT / "axiom/core/prediction_jobs.py").read_text(encoding="utf-8")
-    api = (ROOT / "axiom/api/prediction_jobs.py").read_text(encoding="utf-8")
-    cli = (ROOT / "axiom/cli/engine.py").read_text(encoding="utf-8")
-    mcp_server = (ROOT / "axiom/mcp/server.py").read_text(encoding="utf-8")
-    permissions = (ROOT / "axiom/core/tool_permissions.py").read_text(encoding="utf-8")
+    core = (ROOT / "kriya/core/prediction_jobs.py").read_text(encoding="utf-8")
+    api = (ROOT / "kriya/api/prediction_jobs.py").read_text(encoding="utf-8")
+    cli = (ROOT / "kriya/cli/engine.py").read_text(encoding="utf-8")
+    mcp_server = (ROOT / "kriya/mcp/server.py").read_text(encoding="utf-8")
+    permissions = (ROOT / "kriya/core/tool_permissions.py").read_text(encoding="utf-8")
     client = (ROOT / "src/api/client.ts").read_text(encoding="utf-8")
-    gui = (ROOT / "src/components/LocalAxiomEnginePanel.tsx").read_text(encoding="utf-8")
+    gui = (ROOT / "src/components/LocalKriyaEnginePanel.tsx").read_text(encoding="utf-8")
     core_tests = (ROOT / "tests/test_prediction_job_resume.py").read_text(encoding="utf-8")
     api_tests = (ROOT / "tests/test_prediction_jobs_api.py").read_text(encoding="utf-8")
     cli_tests = (ROOT / "tests/test_prediction_jobs_cli.py").read_text(encoding="utf-8")
@@ -936,9 +936,9 @@ def test_prediction_job_restart_resume_release_contract_covers_every_surface() -
         (ROOT / "docs/Local-Engine.md").read_text(encoding="utf-8")
         + (ROOT / "docs/integrations.md").read_text(encoding="utf-8")
     )
-    sdk_python_client = (ROOT / "sdk/python/axiom_sdk/client.py").read_text(encoding="utf-8")
-    sdk_python_types = (ROOT / "sdk/python/axiom_sdk/types.py").read_text(encoding="utf-8")
-    sdk_python_exports = (ROOT / "sdk/python/axiom_sdk/__init__.py").read_text(encoding="utf-8")
+    sdk_python_client = (ROOT / "sdk/python/kriya_sdk/client.py").read_text(encoding="utf-8")
+    sdk_python_types = (ROOT / "sdk/python/kriya_sdk/types.py").read_text(encoding="utf-8")
+    sdk_python_exports = (ROOT / "sdk/python/kriya_sdk/__init__.py").read_text(encoding="utf-8")
     sdk_typescript_client = (ROOT / "sdk/typescript/src/client.ts").read_text(encoding="utf-8")
     sdk_typescript_types = (ROOT / "sdk/typescript/src/types.ts").read_text(encoding="utf-8")
     sdk_typescript_exports = (ROOT / "sdk/typescript/src/index.ts").read_text(encoding="utf-8")

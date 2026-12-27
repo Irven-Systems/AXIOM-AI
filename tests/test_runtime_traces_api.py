@@ -3,8 +3,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import diagnostics, inference
-from axiom.core.runtime_traces import clear_runtime_traces
+from kriya.api import diagnostics, inference
+from kriya.core.runtime_traces import clear_runtime_traces
 
 
 def _client() -> TestClient:
@@ -65,7 +65,7 @@ def test_generate_endpoint_returns_correlatable_request_id_and_never_traces_text
 
 
 def test_generate_runtime_failure_records_safe_error_code(monkeypatch) -> None:
-    from axiom.core.inference import InferenceRuntimeError
+    from kriya.core.inference import InferenceRuntimeError
 
     def fail(*args, **kwargs):
         raise InferenceRuntimeError("sensitive raw runtime detail must not be returned")
@@ -88,7 +88,7 @@ def test_generate_runtime_failure_records_safe_error_code(monkeypatch) -> None:
 
 
 def test_runtime_trace_endpoints_list_and_clear_the_same_process_buffer() -> None:
-    from axiom.core.runtime_traces import record_runtime_trace
+    from kriya.core.runtime_traces import record_runtime_trace
 
     record_runtime_trace(
         request_id="same-buffer",
@@ -113,7 +113,7 @@ def test_runtime_trace_endpoints_list_and_clear_the_same_process_buffer() -> Non
 
 
 def test_runtime_trace_endpoint_supports_offset_search_and_bounded_limits() -> None:
-    from axiom.core.runtime_traces import record_runtime_trace
+    from kriya.core.runtime_traces import record_runtime_trace
 
     for index in range(3):
         record_runtime_trace(

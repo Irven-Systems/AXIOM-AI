@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Activity, BarChart3, Gauge, RefreshCcw, Rocket, Trash2 } from "lucide-react";
-import { axiomApi, type EngineFabricProfile, type EngineFabricReport, type EngineFabricChatResult, type EngineFabricBenchmarkPreflight, type EngineFabricBenchmarkResult, type EngineFabricSavedProfile } from "../api/client";
+import { kriyaApi, type EngineFabricProfile, type EngineFabricReport, type EngineFabricChatResult, type EngineFabricBenchmarkPreflight, type EngineFabricBenchmarkResult, type EngineFabricSavedProfile } from "../api/client";
 
 const formatStatus = (status: string) => status.replaceAll("_", " ").toUpperCase();
 
@@ -41,7 +41,7 @@ export default function LocalEngineFabricPanel() {
     setLoading(true);
     setError("");
     try {
-      const next = await axiomApi.engineBackends(nextProfile);
+      const next = await kriyaApi.engineBackends(nextProfile);
       setReport(next);
       setBenchmarkPreflight(null);
       setSelectedBackend((current) => {
@@ -68,7 +68,7 @@ export default function LocalEngineFabricPanel() {
 
   useEffect(() => {
     void refresh("balanced");
-    void axiomApi.engineBackendProfiles().then((result) => setSavedProfiles(result.profiles)).catch(() => {
+    void kriyaApi.engineBackendProfiles().then((result) => setSavedProfiles(result.profiles)).catch(() => {
       // Engine Fabric profile controls remain usable through the API/CLI if the workspace API is unavailable.
     });
   }, []);
@@ -153,8 +153,8 @@ export default function LocalEngineFabricPanel() {
         ...sampling,
       };
       const response = routingMode === "auto"
-        ? await axiomApi.engineBackendAutoChat({ ...input, profile })
-        : await axiomApi.engineBackendChat({
+        ? await kriyaApi.engineBackendAutoChat({ ...input, profile })
+        : await kriyaApi.engineBackendChat({
             ...input,
             backend_id: selected!.id as EngineFabricChatResult["backend_id"],
           });
@@ -178,7 +178,7 @@ export default function LocalEngineFabricPanel() {
       return;
     }
     try {
-      const saved = await axiomApi.saveEngineBackendProfile({
+      const saved = await kriyaApi.saveEngineBackendProfile({
         name,
         backend_id: selected.id as EngineFabricChatResult["backend_id"],
         model: model.trim(),
@@ -212,7 +212,7 @@ export default function LocalEngineFabricPanel() {
     setProfileChecking(true);
     setError("");
     try {
-      const verification = await axiomApi.connectEngineBackendProfile(selectedProfileId);
+      const verification = await kriyaApi.connectEngineBackendProfile(selectedProfileId);
       const item = savedProfiles.find((profileItem) => profileItem.id === verification.profile_id);
       if (!item) throw new Error("The verified profile is no longer in the saved profile list.");
       setSelectedBackend(item.backend_id);
@@ -236,13 +236,13 @@ export default function LocalEngineFabricPanel() {
     setModel("");
     setBenchmarkPreflight(null);
     setBenchmarkResults([]);
-    setError("Disconnected from this AXIOM session. The external runtime remains running and is not stopped. Your saved profile is retained for a later reconnect.");
+    setError("Disconnected from this KRIYA session. The external runtime remains running and is not stopped. Your saved profile is retained for a later reconnect.");
   };
 
   const deleteConnectorProfile = async () => {
     if (!selectedProfileId) return;
     try {
-      await axiomApi.deleteEngineBackendProfile(selectedProfileId);
+      await kriyaApi.deleteEngineBackendProfile(selectedProfileId);
       setSavedProfiles((current) => current.filter((item) => item.id !== selectedProfileId));
       setSelectedProfileId("");
       setProfileName("");
@@ -258,7 +258,7 @@ export default function LocalEngineFabricPanel() {
     if (!selected || !model.trim()) { setError("Select a local adapter and an exact discovered model ID first."); return; }
     setCheckingRequirements(true);
     try {
-      const checked = await axiomApi.engineBackendBenchmarkRequirements(selected.id, model.trim());
+      const checked = await kriyaApi.engineBackendBenchmarkRequirements(selected.id, model.trim());
       setBenchmarkPreflight(checked);
       if (!checked.can_benchmark) setError(checked.preflight.reason ?? "Benchmark requirements are not satisfied.");
     } catch (cause) {
@@ -291,10 +291,10 @@ export default function LocalEngineFabricPanel() {
     }
     setBenchmarking(true);
     try {
-      const checked = await axiomApi.engineBackendBenchmarkRequirements(selected.id, model.trim());
+      const checked = await kriyaApi.engineBackendBenchmarkRequirements(selected.id, model.trim());
       setBenchmarkPreflight(checked);
       if (!checked.can_benchmark) throw new Error(checked.preflight.reason ?? "The selected runtime/model does not meet benchmark requirements.");
-      const measured = await axiomApi.engineBackendBenchmark({
+      const measured = await kriyaApi.engineBackendBenchmark({
         backend_id: selected.id as EngineFabricChatResult["backend_id"],
         model: model.trim(),
         prompt,
@@ -323,14 +323,14 @@ export default function LocalEngineFabricPanel() {
   return <section className="surface local-inference-panel engine-fabric-panel" aria-labelledby="engine-fabric-title">
     <div className="surface-head">
       <div>
-        <p className="surface-eyebrow">AXIOM ENGINE FABRIC · LOCAL ROUTING</p>
+        <p className="surface-eyebrow">KRIYA ENGINE FABRIC · LOCAL ROUTING</p>
         <h2 id="engine-fabric-title">Choose the right local engine</h2>
       </div>
       <button type="button" className="button secondary-button" onClick={() => void refresh()} disabled={loading || running}>
         <RefreshCcw size={14} /> {loading ? "Checking" : "Refresh engines"}
       </button>
     </div>
-    <p>AXIOM Native Engine is a first-class in-process backend; Fabric compares it with Ollama, llama.cpp, LM Studio, vLLM and llama-cpp-python, then routes local chat requests using your workload profile and exact model ID.</p>
+    <p>KRIYA Native Engine is a first-class in-process backend; Fabric compares it with Ollama, llama.cpp, LM Studio, vLLM and llama-cpp-python, then routes local chat requests using your workload profile and exact model ID.</p>
     <section className="surface" aria-label="Engine Fabric connector profiles" style={{ marginTop: 16, padding: 16, border: "1px solid var(--line)", borderRadius: 2 }}>
       <div className="surface-head">
         <div><p className="surface-eyebrow">WORKSPACE-LOCAL · SECRET-FREE</p><h3>Saved local connector profiles</h3></div>
@@ -362,7 +362,7 @@ export default function LocalEngineFabricPanel() {
           <button type="button" className="button secondary-button" onClick={() => void saveConnectorProfile()} disabled={!profileName.trim() || !selected || !model.trim()}>Save selected backend + model</button>
         </div>
       </div>
-      <p className="quiet-note">Profiles store only a fixed backend ID and exact model ID in the active workspace. API keys, endpoint URLs, prompts and chat history are never saved. Connect performs a fresh loopback health/model check; it does not retain a socket or launch a process. Disconnect clears this AXIOM view only and does not stop an external runtime.</p>
+      <p className="quiet-note">Profiles store only a fixed backend ID and exact model ID in the active workspace. API keys, endpoint URLs, prompts and chat history are never saved. Connect performs a fresh loopback health/model check; it does not retain a socket or launch a process. Disconnect clears this KRIYA view only and does not stop an external runtime.</p>
     </section>
     <div className="two-column-grid">
       <label className="field">
@@ -372,7 +372,7 @@ export default function LocalEngineFabricPanel() {
         </select>
       </label>
       <div className="panel-surface" style={{ padding: 14, alignSelf: "end" }}>
-        <p className="surface-eyebrow"><Gauge size={13} style={{ verticalAlign: "middle", marginRight: 5 }} />AXIOM RECOMMENDATION</p>
+        <p className="surface-eyebrow"><Gauge size={13} style={{ verticalAlign: "middle", marginRight: 5 }} />KRIYA RECOMMENDATION</p>
         <strong>{report?.recommendation.name ?? "Checking local engines…"}</strong>
         <p className="quiet-note">{report?.recommendation.reason ?? "The recommendation is based on local runtime readiness and your selected profile, not synthetic speed claims."}</p>
         {report?.recommendation.status === "setup_required" && <span className="status-pill warning"><i />SETUP REQUIRED</span>}
@@ -382,7 +382,7 @@ export default function LocalEngineFabricPanel() {
     <div className="info-grid" aria-label="Local engine inventory">
       {(report?.backends ?? []).map((backend) => <article className="panel-surface" key={backend.id} style={{ padding: 14, minWidth: 0 }}>
         <div className="surface-head">
-          <div><p className="surface-eyebrow">{backend.kind === "native" ? "AXIOM-OWNED RUNTIME" : "OPTIONAL LOCAL ADAPTER"}</p><h3>{backend.name}</h3></div>
+          <div><p className="surface-eyebrow">{backend.kind === "native" ? "KRIYA-OWNED RUNTIME" : "OPTIONAL LOCAL ADAPTER"}</p><h3>{backend.name}</h3></div>
           <span className={"status-pill " + (backend.status === "ready" ? "success" : "warning")}><i />{formatStatus(backend.status)}</span>
         </div>
         <p className="quiet-note">{backend.endpoint ? backend.endpoint : "In-process · trusted local model roots"}</p>
@@ -400,7 +400,7 @@ export default function LocalEngineFabricPanel() {
     </div>
     <section className="surface" aria-labelledby="fabric-chat-title" style={{ marginTop: 18, padding: 18, border: "1px solid var(--line-strong)", borderRadius: 2, background: "var(--surface)" }}>
       <div className="surface-head"><div><p className="surface-eyebrow">LOCAL EXECUTION · NO CLOUD ROUTING</p><h3 id="fabric-chat-title">Run a local chat</h3></div><span className="quiet-note"><Activity size={14} style={{ verticalAlign: "middle", marginRight: 5 }} />Bounded request</span></div>
-      <p className="quiet-note">External runtimes use fixed loopback APIs; AXIOM Native Engine runs in-process from trusted local model roots. No API keys, remote hosts, service launches or model downloads are used during dispatch.</p>
+      <p className="quiet-note">External runtimes use fixed loopback APIs; KRIYA Native Engine runs in-process from trusted local model roots. No API keys, remote hosts, service launches or model downloads are used during dispatch.</p>
       <form onSubmit={(event) => void run(event)}>
         <div className="two-column-grid">
           <label className="field"><span className="field-label-row"><span>Execution strategy</span></span>
@@ -416,8 +416,8 @@ export default function LocalEngineFabricPanel() {
             </select>
           </label>}
           <label className="field"><span className="field-label-row"><span>Model ID</span></span>
-            <input list="axiom-fabric-model-options" value={model} onChange={(event) => { setModel(event.target.value); setConnectionVerified(false); }} maxLength={120} required placeholder={routingMode === "auto" ? "Exact model ID shared by matching local services" : "Model ID reported by the selected local server"} disabled={running || (routingMode === "selected" && (!selected || selected.status !== "ready"))} />
-            <datalist id="axiom-fabric-model-options">{modelOptions.map((name) => <option key={name} value={name} />)}</datalist>
+            <input list="kriya-fabric-model-options" value={model} onChange={(event) => { setModel(event.target.value); setConnectionVerified(false); }} maxLength={120} required placeholder={routingMode === "auto" ? "Exact model ID shared by matching local services" : "Model ID reported by the selected local server"} disabled={running || (routingMode === "selected" && (!selected || selected.status !== "ready"))} />
+            <datalist id="kriya-fabric-model-options">{modelOptions.map((name) => <option key={name} value={name} />)}</datalist>
             <small>{routingMode === "auto" ? "Pick an ID shared by a ready local service; model names do not guarantee identical weights across engines." : selected?.status === "ready" ? "Choose an ID from this service or enter its exact configured alias." : "Start the selected service and refresh discovery to enable local chat."}</small>
           </label>
         </div>
@@ -432,7 +432,7 @@ export default function LocalEngineFabricPanel() {
         <div className="two-column-grid">
           <label className="field"><span className="field-label-row"><span>Top-p</span></span><input type="number" value={topP} onChange={(event) => setTopP(event.target.value)} min={0.000001} max={1} step="any" required /><small>Cumulative probability threshold.</small></label>
           <label className="field"><span className="field-label-row"><span>Top-k</span></span><input type="number" value={topK} onChange={(event) => setTopK(event.target.value)} min={0} max={100000} step={1} required /><small>0 disables the top-k cutoff.</small></label>
-          <label className="field"><span className="field-label-row"><span>Min-p relative probability</span></span><input aria-label="Min-p" type="number" value={minP} onChange={(event) => setMinP(event.target.value)} min={0} max={1} step={0.01} required /><small>0 disables min-p. Nonzero values require AXIOM Native Engine or Ollama; auto-routing filters to those compatible backends.</small></label>
+          <label className="field"><span className="field-label-row"><span>Min-p relative probability</span></span><input aria-label="Min-p" type="number" value={minP} onChange={(event) => setMinP(event.target.value)} min={0} max={1} step={0.01} required /><small>0 disables min-p. Nonzero values require KRIYA Native Engine or Ollama; auto-routing filters to those compatible backends.</small></label>
           <label className="field"><span className="field-label-row"><span>Repetition penalty</span></span><input type="number" value={repetitionPenalty} onChange={(event) => setRepetitionPenalty(event.target.value)} min={0.1} max={5} step={0.05} required /><small>1.0 leaves repetition unpenalized.</small></label>
           <label className="field"><span className="field-label-row"><span>Seed (optional)</span></span><input type="number" value={seed} onChange={(event) => setSeed(event.target.value)} min={0} step={1} placeholder="Random / runtime default" /><small>Fixed seeds improve repeatability but cannot guarantee identical output across different runtimes.</small></label>
         </div>
@@ -452,10 +452,10 @@ export default function LocalEngineFabricPanel() {
           <Activity size={15} /> {benchmarking ? "Measuring…" : "Benchmark selected engine"}
         </button>
       </div>
-      <p className="quiet-note">Runs repeated requests against one selected local runtime, including AXIOM Native Engine when ready. Switch Execution strategy to “Choose a specific local runtime” before benchmarking; automatic failover is deliberately excluded so every sample measures the same backend. Generated text is discarded by the API, and samples stay in this screen session only.</p>
+      <p className="quiet-note">Runs repeated requests against one selected local runtime, including KRIYA Native Engine when ready. Switch Execution strategy to “Choose a specific local runtime” before benchmarking; automatic failover is deliberately excluded so every sample measures the same backend. Generated text is discarded by the API, and samples stay in this screen session only.</p>
       {selected?.benchmark_requirements && <div className="panel-surface" style={{ padding: 12, marginBottom: 12 }}>
         <p className="surface-eyebrow">ADAPTER REQUIREMENTS · {selected.benchmark_requirements.adapter_id}</p>
-        <p className="quiet-note"><strong>Runtime:</strong> {selected.benchmark_requirements.runtime.component ?? "AXIOM Native Engine"} · {selected.benchmark_requirements.runtime.readiness_evidence}</p>
+        <p className="quiet-note"><strong>Runtime:</strong> {selected.benchmark_requirements.runtime.component ?? "KRIYA Native Engine"} · {selected.benchmark_requirements.runtime.readiness_evidence}</p>
         <p className="quiet-note"><strong>Model:</strong> exact advertised ID from {selected.benchmark_requirements.model.inventory_source}</p>
         <p className="quiet-note"><strong>Formats:</strong> {selected.benchmark_requirements.model.supported_formats.join(", ")} · sequential requests, max 5 measured / 1 warm-up / 256 output tokens</p>
         <button type="button" className="button secondary-button" onClick={() => void checkBenchmarkRequirements()} disabled={checkingRequirements || benchmarking || !model.trim()}>{checkingRequirements ? "Checking requirements…" : "Check benchmark requirements"}</button>

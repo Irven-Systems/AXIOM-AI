@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from axiom.core.resource_telemetry import (
+from kriya.core.resource_telemetry import (
     ResourceTelemetryError,
     ResourceTelemetryOptInRequired,
     ResourceTelemetryStore,
@@ -49,7 +49,7 @@ def sample(**overrides):
 
 
 def test_history_is_disabled_by_default_and_does_not_create_workspace_files(tmp_path) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     report = store.list()
     assert report["settings"] == {"enabled": False, "max_samples": 120, "max_age_days": 30}
     assert report["samples"] == []
@@ -60,7 +60,7 @@ def test_history_is_disabled_by_default_and_does_not_create_workspace_files(tmp_
 
 
 def test_record_persists_allowlisted_metrics_only_and_uses_private_file_modes(tmp_path) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     store.configure(enabled=True)
     result = store.record(sample())
     record = result["sample"]
@@ -81,7 +81,7 @@ def test_record_persists_allowlisted_metrics_only_and_uses_private_file_modes(tm
 
 
 def test_sample_retention_is_bounded_by_count_and_age_and_disable_stops_new_records(tmp_path) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     store.configure(enabled=True, max_samples=1, max_age_days=7)
     first = store.record(sample())["sample"]
     second = store.record(sample(cpu={"logical_cores": 16, "system_percent": 35.0, "process_percent": 2.0}))["sample"]
@@ -96,7 +96,7 @@ def test_sample_retention_is_bounded_by_count_and_age_and_disable_stops_new_reco
 
 
 def test_age_retention_prunes_old_records_and_clear_preserves_settings(tmp_path) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     store.configure(enabled=True, max_samples=10, max_age_days=7)
     store.record(sample())
     payload = json.loads(store.path.read_text(encoding="utf-8"))
@@ -119,13 +119,13 @@ def test_age_retention_prunes_old_records_and_clear_preserves_settings(tmp_path)
     {"enabled": True, "max_samples": 10, "max_age_days": 3651},
 ])
 def test_invalid_retention_settings_are_rejected(tmp_path, settings) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     with pytest.raises(ResourceTelemetryError):
         store.configure(**settings)
 
 
 def test_history_rejects_tampered_fingerprints_and_unsupported_fields(tmp_path) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     store.configure(enabled=True)
     store.record(sample())
     payload = json.loads(store.path.read_text(encoding="utf-8"))
@@ -138,7 +138,7 @@ def test_history_rejects_tampered_fingerprints_and_unsupported_fields(tmp_path) 
 def test_history_serializes_concurrent_sample_writes(tmp_path) -> None:
     from concurrent.futures import ThreadPoolExecutor
 
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     store.configure(enabled=True, max_samples=120, max_age_days=30)
 
     def write_sample(index: int):
@@ -159,7 +159,7 @@ def test_history_serializes_concurrent_sample_writes(tmp_path) -> None:
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX no-follow directory-descriptor support is required.")
 def test_history_rejects_symlinked_store_and_lock_files(tmp_path) -> None:
-    root = tmp_path / ".axiom"
+    root = tmp_path / ".kriya"
     root.mkdir()
     outside = tmp_path / "outside.json"
     outside.write_text('{"private":"sentinel"}', encoding="utf-8")
@@ -179,7 +179,7 @@ def test_history_rejects_symlinked_store_and_lock_files(tmp_path) -> None:
 
 
 def test_history_rejects_duplicate_json_object_keys(tmp_path) -> None:
-    store = ResourceTelemetryStore(tmp_path / ".axiom")
+    store = ResourceTelemetryStore(tmp_path / ".kriya")
     store.configure(enabled=True)
     store.path.write_text(
         '{"schema_version":1,"schema_version":1,"settings":{"enabled":true,"max_samples":120,"max_age_days":30},"samples":[]}',

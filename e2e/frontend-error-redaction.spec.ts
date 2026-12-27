@@ -51,7 +51,7 @@ test("Diagnostics exports only redacted frontend error metadata and never upload
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download redacted report" }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("axiom-frontend-error-report.json");
+  expect(download.suggestedFilename()).toBe("kriya-frontend-error-report.json");
 
   const contents = await readFile((await download.path()) as string, "utf8");
   const exported = JSON.parse(contents) as {

@@ -4,11 +4,11 @@ import pytest
 
 from fastapi.testclient import TestClient
 
-from axiom.api.server import create_app
+from kriya.api.server import create_app
 
 
 def test_fine_tuning_runtime_route_is_registered(monkeypatch):
-    from axiom.api import fine_tuning
+    from kriya.api import fine_tuning
     monkeypatch.setattr(fine_tuning, "runtime_status", lambda: {
         "backend": "transformers-peft-local-lora", "can_start": False,
         "packages": {"torch": False, "transformers": False, "peft": False, "accelerate": False},
@@ -21,7 +21,7 @@ def test_fine_tuning_runtime_route_is_registered(monkeypatch):
 
 
 def test_fine_tuning_start_route_returns_created_job(monkeypatch):
-    from axiom.api import fine_tuning
+    from kriya.api import fine_tuning
     expected = {"id": "a" * 32, "status": "queued", "logs": ["Job queued."]}
     submitted = {}
     monkeypatch.setattr(fine_tuning, "start_finetuning_job", lambda config: submitted.update(config) or expected)
@@ -40,7 +40,7 @@ def test_fine_tuning_start_route_returns_created_job(monkeypatch):
 
 
 def test_fine_tuning_start_rejects_out_of_bounds_job(monkeypatch):
-    from axiom.api import fine_tuning
+    from kriya.api import fine_tuning
     payload = {
         "model_path": "/models/base", "dataset_path": "/data/train.jsonl", "output_dir": "/runs/adapter",
         "text_field": "text", "max_steps": 1001, "sequence_length": 64,
@@ -51,8 +51,8 @@ def test_fine_tuning_start_rejects_out_of_bounds_job(monkeypatch):
 
 
 def test_fine_tuning_start_rejects_when_a_job_is_already_active(monkeypatch):
-    from axiom.api import fine_tuning
-    from axiom.core.fine_tuning import ActiveFineTuningJobError
+    from kriya.api import fine_tuning
+    from kriya.core.fine_tuning import ActiveFineTuningJobError
     monkeypatch.setattr(fine_tuning, "start_finetuning_job", lambda _config: (_ for _ in ()).throw(ActiveFineTuningJobError("active")))
     payload = {
         "model_path": "/models/base", "dataset_path": "/data/train.jsonl", "output_dir": "/runs/adapter",
@@ -64,7 +64,7 @@ def test_fine_tuning_start_rejects_when_a_job_is_already_active(monkeypatch):
 
 
 def test_fine_tuning_jobs_endpoint_returns_bounded_page(monkeypatch):
-    from axiom.api import fine_tuning
+    from kriya.api import fine_tuning
 
     expected = {
         "jobs": [{"id": "a" * 32, "status": "completed"}],
@@ -82,7 +82,7 @@ def test_fine_tuning_jobs_endpoint_rejects_unbounded_paging():
     assert response.status_code == 422
 
 def test_fine_tuning_cancel_route_returns_explicit_cancellation_contract(monkeypatch):
-    from axiom.api import fine_tuning
+    from kriya.api import fine_tuning
 
     expected = {
         "id": "a" * 32,
@@ -103,7 +103,7 @@ def test_fine_tuning_cancel_route_returns_explicit_cancellation_contract(monkeyp
 
 
 def test_fine_tuning_cancel_route_returns_not_found_for_missing_job(monkeypatch):
-    from axiom.api import fine_tuning
+    from kriya.api import fine_tuning
 
     monkeypatch.setattr(fine_tuning, "cancel_finetuning_job", lambda _job_id: None)
     response = TestClient(create_app()).post(f"/api/fine-tuning/jobs/{'b' * 32}/cancel")

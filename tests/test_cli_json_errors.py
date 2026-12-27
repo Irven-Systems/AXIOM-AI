@@ -5,8 +5,8 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from axiom.cli.errors import EXIT_CODE_FAILURE, EXIT_CODE_USAGE
-from axiom.cli.main import app
+from kriya.cli.errors import EXIT_CODE_FAILURE, EXIT_CODE_USAGE
+from kriya.cli.main import app
 
 
 runner = CliRunner()
@@ -50,7 +50,7 @@ def test_llm_validation_errors_use_the_global_json_envelope():
 
 def test_tool_catalog_errors_use_the_global_json_envelope():
     _invoke_json_error(
-        "tools", "plan", "definitely-not-an-axiom-tool",
+        "tools", "plan", "definitely-not-an-kriya-tool",
         expected_code="tool_not_found",
     )
 

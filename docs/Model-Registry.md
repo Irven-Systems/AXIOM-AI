@@ -1,6 +1,6 @@
-# AXIOM Model Registry
+# KRIYA Model Registry
 
-The Control Center's **Models** page reads from the local AXIOM model registry. Registry actions operate on metadata; removing a registry record does not delete the model's weight files. The CLI requires confirmation for removal: interactive users are prompted with a safe default of **No**, while scripted or JSON use must pass `--yes`. The JSON response explicitly reports `"weights_deleted": false`.
+The Control Center's **Models** page reads from the local KRIYA model registry. Registry actions operate on metadata; removing a registry record does not delete the model's weight files. The CLI requires confirmation for removal: interactive users are prompted with a safe default of **No**, while scripted or JSON use must pass `--yes`. The JSON response explicitly reports `"weights_deleted": false`.
 
 ## Registered metadata and validation
 
@@ -25,7 +25,7 @@ candidate record before writing it.
 
 The Models page displays known sizes and exposes the size and digest fields in
 the registration form. The CLI accepts `--size-bytes` for both
-`axiom model add` and `axiom model update`; `axiom model list` displays
+`kriya model add` and `kriya model update`; `kriya model list` displays
 the stored byte count. Repeat `--workspace-label` when adding/updating models;
 `--clear-workspace-labels` explicitly clears the separate workspace labels. These operations update registry metadata only and do
 not hash, move, download, or rewrite model weights.
@@ -37,7 +37,7 @@ attached to that source. Optional `source_attribution` records the publisher,
 author, or organisation; `source_url` links to the source page or model card;
 and `source_revision` records a commit, tag, or other immutable revision when
 available. Source URLs must be trimmed HTTP(S) URLs with a hostname and no
-embedded username/password. AXIOM validates and stores the URL but does not
+embedded username/password. KRIYA validates and stores the URL but does not
 fetch it, verify that it exists, or assert that its contents are trustworthy.
 
 The `license_review` field is a human-managed state: `unreviewed` (the default),
@@ -45,7 +45,7 @@ The `license_review` field is a human-managed state: `unreviewed` (the default),
 stores a bounded reviewer note. Older registry records without these properties
 load with safe defaults; no existing record is implicitly considered reviewed.
 The state describes the reviewer's own decision and is not legal advice, a
-copyright determination, a rights grant, or an AXIOM certification. A user
+copyright determination, a rights grant, or an KRIYA certification. A user
 should check the original licence terms and source before distributing weights.
 
 The Models registration form, API create/update, and CLI `model add/update`
@@ -83,9 +83,9 @@ The API endpoint is GET /api/workspace/models. Its optional query parameters are
 
 ## Saved filters and privacy
 
-Saved filter presets are stored in this browser's local storage under a versioned AXIOM key. Each preset contains only its name and filter options, not model weights, credentials, prompts, or model files. Up to 20 presets are retained. Clearing the filter form does not delete saved presets; each preset can be applied or deleted explicitly.
+Saved filter presets are stored in this browser's local storage under a versioned KRIYA key. Each preset contains only its name and filter options, not model weights, credentials, prompts, or model files. Up to 20 presets are retained. Clearing the filter form does not delete saved presets; each preset can be applied or deleted explicitly.
 
-Registry contents and search requests still go to the local AXIOM API. A saved preset is a convenience for this browser, not a cross-device account setting or server-side shared preference.
+Registry contents and search requests still go to the local KRIYA API. A saved preset is a convenience for this browser, not a cross-device account setting or server-side shared preference.
 
 ## Local model inspection
 
@@ -117,7 +117,7 @@ The numerical range is heuristic, not a confidence interval or an execution guar
 
 ## Format/runtime compatibility matrix and version evidence
 
-The Models page's **Compatibility matrix** action and `axiom model runtimes`
+The Models page's **Compatibility matrix** action and `kriya model runtimes`
 command report a local snapshot of candidate runtime installations:
 
 - **Ollama** is checked with `ollama --version` and is listed as a GGUF candidate.
@@ -126,7 +126,7 @@ command report a local snapshot of candidate runtime installations:
 
 The API endpoint is `GET /api/workspace/models/runtime-matrix`; pass
 `refresh=true` to bypass the 30-second in-process cache. The CLI equivalent is
-`axiom model runtimes --refresh --json`. Command probes use fixed executable
+`kriya model runtimes --refresh --json`. Command probes use fixed executable
 names and a fixed `--version` argument, no shell, a two-second timeout, and a
 restricted environment. Python package evidence is read without importing the
 runtime package. The response records the evidence method and reported version

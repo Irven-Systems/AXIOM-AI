@@ -1,4 +1,4 @@
-name: AXIOM CodeQL alert inventory
+name: KRIYA CodeQL alert inventory
 
 on:
   push:
@@ -6,8 +6,8 @@ on:
     paths:
       - ".github/workflows/codeql-alert-inventory.yml"
       - ".github/codeql/**"
-      - "axiom/core/**"
-      - "axiom/path_safety.py"
+      - "kriya/core/**"
+      - "kriya/path_safety.py"
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
@@ -17,7 +17,7 @@ permissions:
   security-events: read
 
 concurrency:
-  group: axiom-codeql-alert-inventory-${{ github.ref }}
+  group: kriya-codeql-alert-inventory-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -96,7 +96,7 @@ jobs:
       - name: Upload alert inventory and CodeQL SARIF data-flow report
         uses: actions/upload-artifact@v7
         with:
-          name: axiom-codeql-alert-details
+          name: kriya-codeql-alert-details
           path: |
             ${{ runner.temp }}/codeql-open-alerts.json
             ${{ runner.temp }}/codeql-latest.sarif

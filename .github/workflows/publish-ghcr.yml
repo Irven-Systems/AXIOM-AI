@@ -1,4 +1,4 @@
-name: Publish AXIOM container images
+name: Publish KRIYA container images
 
 on:
   push:
@@ -14,12 +14,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: axiom-container-${{ github.ref }}
+  group: kriya-container-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   REGISTRY: ghcr.io
-  SOURCE_REPOSITORY: https://github.com/manit6752025/AXIOM-AI
+  SOURCE_REPOSITORY: https://github.com/Irven-Systems/Kriya-AI
 
 jobs:
   validate:
@@ -57,7 +57,7 @@ jobs:
         run: python scripts/release_smoke.py
 
       - name: Compile Python sources
-        run: python -m compileall -q axiom scripts
+        run: python -m compileall -q kriya scripts
 
       - name: Run full Python suite
         run: python -m pytest -q
@@ -69,7 +69,7 @@ jobs:
         run: npm run e2e
 
       - name: Verify packaged Control Center
-        run: python -c "from pathlib import Path; import axiom; assert (Path(axiom.__file__).parent / 'webui' / 'index.html').is_file()"
+        run: python -c "from pathlib import Path; import kriya; assert (Path(kriya.__file__).parent / 'webui' / 'index.html').is_file()"
 
   publish:
     name: Publish ${{ matrix.image }}
@@ -82,16 +82,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: axiom-ai
+          - image: kriya-ai
             extras: ""
             platforms: linux/amd64,linux/arm64
-          - image: axiom-ai-inference
+          - image: kriya-ai-inference
             extras: native-inference
             platforms: linux/amd64
-          - image: axiom-ai-training
+          - image: kriya-ai-training
             extras: training
             platforms: linux/amd64
-          - image: axiom-ai-full
+          - image: kriya-ai-full
             extras: native-inference,training
             platforms: linux/amd64
 
@@ -111,7 +111,7 @@ jobs:
           npm run build
 
       - name: Verify bundled Control Center is present
-        run: test -f axiom/webui/index.html
+        run: test -f kriya/webui/index.html
 
       - name: Set up QEMU
         if: contains(matrix.platforms, 'arm64')
@@ -124,7 +124,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
-          images: ghcr.io/manit6752025/${{ matrix.image }}
+          images: ghcr.io/irven-systems/${{ matrix.image }}
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=raw,value=latest-development,enable=${{ github.ref == 'refs/heads/latest/development' }}
@@ -133,7 +133,7 @@ jobs:
             type=sha,prefix=sha-,format=long
           labels: |
             org.opencontainers.image.title=${{ matrix.image }}
-            org.opencontainers.image.description=AXIOM AI ${{ matrix.image }} container
+            org.opencontainers.image.description=KRIYA AI ${{ matrix.image }} container
             org.opencontainers.image.source=${{ env.SOURCE_REPOSITORY }}
             org.opencontainers.image.licenses=MIT
             org.opencontainers.image.revision=${{ github.sha }}
@@ -153,7 +153,7 @@ jobs:
           push: true
           platforms: ${{ matrix.platforms }}
           build-args: |
-            AXIOM_EXTRAS=${{ matrix.extras }}
+            KRIYA_EXTRAS=${{ matrix.extras }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
@@ -171,5 +171,5 @@ jobs:
           test -n "$first_tag"
           docker buildx imagetools inspect "$first_tag"
           docker pull "$first_tag"
-          docker run --rm --entrypoint axiom "$first_tag" --no-banner version
-          docker run --rm --entrypoint python "$first_tag" -c "from pathlib import Path; import axiom; assert (Path(axiom.__file__).parent / 'webui' / 'index.html').is_file()"
+          docker run --rm --entrypoint kriya "$first_tag" --no-banner version
+          docker run --rm --entrypoint python "$first_tag" -c "from pathlib import Path; import kriya; assert (Path(kriya.__file__).parent / 'webui' / 'index.html').is_file()"

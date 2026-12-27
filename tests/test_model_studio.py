@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 import pytest
-from axiom.core import model_studio as studio
+from kriya.core import model_studio as studio
 
 def test_model_identifiers_and_files_are_validated():
     assert studio.validate_ollama_name("qwen3.5:0.8b") == "qwen3.5:0.8b"
@@ -144,13 +144,13 @@ def test_native_hub_pull_rejects_unsupported_architecture_before_weights(tmp_pat
     ))
     monkeypatch.setattr(studio, "native_model_root", lambda: tmp_path / "native-models")
     monkeypatch.setattr(studio, "_download_native_file", lambda *_a, **_k: pytest.fail("weights must not download for unsupported model"))
-    with pytest.raises(studio.ModelStudioError, match="not supported by AXIOM Native Engine"):
+    with pytest.raises(studio.ModelStudioError, match="not supported by KRIYA Native Engine"):
         studio.pull_native_model("example/unsupported")
     assert not (tmp_path / "native-models").exists()
 
 
 def test_unified_local_provider_lists_qwen3_native_models(monkeypatch):
-    from axiom.core import llm_client
+    from kriya.core import llm_client
 
     monkeypatch.setattr(llm_client, "discover_local_engine_assets", lambda: {
         "models": [
@@ -160,7 +160,7 @@ def test_unified_local_provider_lists_qwen3_native_models(monkeypatch):
         ]
     })
 
-    result = llm_client.list_models("axiom-local")
+    result = llm_client.list_models("kriya-local")
     assert result["execution"] == "local"
     assert result["models"] == ["qwen3-local", "llama-local"]
     assert {item["model_type"] for item in result["model_details"]} == {"qwen3", "llama"}
@@ -183,13 +183,13 @@ def test_install_gguf_directly_into_native_model_root(tmp_path, monkeypatch):
     result = studio.install_hf_gguf(
         "example/tiny-gguf",
         "tiny-Q4_K_M.gguf",
-        "AXIOM Tiny",
+        "KRIYA Tiny",
         register_ollama=False,
         on_log=logs.append,
         install_native=True,
     )
 
-    installed = native_root / "axiom-tiny" / "tiny-Q4_K_M.gguf"
+    installed = native_root / "kriya-tiny" / "tiny-Q4_K_M.gguf"
     assert installed.is_file()
     assert installed.read_bytes() == b"gguf-fixture"
     assert result["path"] == str(installed)
@@ -222,7 +222,7 @@ def test_install_gguf_native_target_rejects_conflicting_ollama_or_existing_check
 
 def test_cli_can_install_gguf_directly_for_native_engine(monkeypatch):
     from typer.testing import CliRunner
-    from axiom.cli.model_studio import studio_app
+    from kriya.cli.model_studio import studio_app
 
     observed = {}
 
@@ -256,8 +256,8 @@ def test_cli_can_install_gguf_directly_for_native_engine(monkeypatch):
         "register_ollama": False,
         "install_native": True,
     }
-    assert "Installed for AXIOM Native Engine" in result.output
-    assert "axiom engine run --model-path" in result.output
+    assert "Installed for KRIYA Native Engine" in result.output
+    assert "kriya engine run --model-path" in result.output
 
 
 def test_model_studio_job_history_pages_and_searches_bounded_inventory(tmp_path, monkeypatch):

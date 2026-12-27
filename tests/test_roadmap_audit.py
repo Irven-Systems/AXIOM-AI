@@ -5,15 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.roadmap import audit_roadmap
+from kriya.core.roadmap import audit_roadmap
 
 
 def _write_roadmap(path: Path, rows: list[str], declared_total: int = 191) -> Path:
     path.write_text(
-        "# Roadmap\n\n<!-- AXIOM-ROADMAP-UPDATE:START -->\n"
+        "# Roadmap\n\n<!-- KRIYA-ROADMAP-UPDATE:START -->\n"
         f"## Product roadmap — {declared_total} scoped deliverables\n"
         "### 01 · Test group\n" + "\n".join(rows) +
-        "\n<!-- AXIOM-ROADMAP-UPDATE:END -->\n",
+        "\n<!-- KRIYA-ROADMAP-UPDATE:END -->\n",
         encoding="utf-8",
     )
     return path
@@ -49,17 +49,17 @@ def test_audit_rejects_missing_or_out_of_range_declared_total(tmp_path: Path, mo
     monkeypatch.chdir(tmp_path)
     path = tmp_path / "ROADMAP.md"
     path.write_text(
-        "# Roadmap\n<!-- AXIOM-ROADMAP-UPDATE:START -->\n"
+        "# Roadmap\n<!-- KRIYA-ROADMAP-UPDATE:START -->\n"
         "### 01 · Test group\n- [R001 · Planned] Item\n"
-        "<!-- AXIOM-ROADMAP-UPDATE:END -->\n",
+        "<!-- KRIYA-ROADMAP-UPDATE:END -->\n",
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="declare exactly one"):
         audit_roadmap(path)
     path.write_text(
-        "# Roadmap\n<!-- AXIOM-ROADMAP-UPDATE:START -->\n"
+        "# Roadmap\n<!-- KRIYA-ROADMAP-UPDATE:START -->\n"
         "## Product roadmap — 0 scoped deliverables\n"
-        "<!-- AXIOM-ROADMAP-UPDATE:END -->\n",
+        "<!-- KRIYA-ROADMAP-UPDATE:END -->\n",
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="between 1 and 999"):
@@ -100,7 +100,7 @@ def test_audit_rejects_paths_outside_workspace_and_symlinked_parent(tmp_path: Pa
     outside_roadmap = _write_roadmap(external / "ROADMAP.md", [])
     monkeypatch.chdir(workspace)
 
-    with pytest.raises(ValueError, match="inside the current workspace or AXIOM source checkout"):
+    with pytest.raises(ValueError, match="inside the current workspace or KRIYA source checkout"):
         audit_roadmap(outside_roadmap)
 
     linked_directory = workspace / "external-link"
@@ -108,7 +108,7 @@ def test_audit_rejects_paths_outside_workspace_and_symlinked_parent(tmp_path: Pa
         linked_directory.symlink_to(external, target_is_directory=True)
     except OSError:
         pytest.skip("Symlink creation unavailable")
-    with pytest.raises(ValueError, match="inside the current workspace or AXIOM source checkout"):
+    with pytest.raises(ValueError, match="inside the current workspace or KRIYA source checkout"):
         audit_roadmap(linked_directory / "ROADMAP.md")
 
 
@@ -142,7 +142,7 @@ def test_roadmap_cli_emits_machine_readable_audit(tmp_path: Path, monkeypatch: p
     import typer
     from typer.testing import CliRunner
 
-    from axiom.cli.roadmap import roadmap_app
+    from kriya.cli.roadmap import roadmap_app
 
     rows = [f"- [R{number:03d} · Planned] Item {number}" for number in range(1, 192)]
     source = _write_roadmap(tmp_path / "ROADMAP.md", rows)

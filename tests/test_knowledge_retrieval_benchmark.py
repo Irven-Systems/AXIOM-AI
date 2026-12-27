@@ -1,4 +1,4 @@
-"""Small offline retrieval-quality benchmark over AXIOM's operator documentation.
+"""Small offline retrieval-quality benchmark over KRIYA's operator documentation.
 
 The corpus is copied into a temporary workspace and ingested through the same
 production KnowledgeBaseStore used by the API/CLI/Runtime UI. The benchmark
@@ -11,8 +11,8 @@ import math
 import shutil
 from pathlib import Path
 
-from axiom.core.knowledge import KnowledgeBaseStore
-from axiom.core.knowledge_search import search_knowledge_base
+from kriya.core.knowledge import KnowledgeBaseStore
+from kriya.core.knowledge_search import search_knowledge_base
 
 
 _CORPUS = (
@@ -61,7 +61,7 @@ def test_documentation_corpus_meets_retrieval_quality_regression_thresholds(tmp_
 
     store = KnowledgeBaseStore(tmp_path)
     base = store.create_base(
-        "AXIOM operator documentation",
+        "KRIYA operator documentation",
         "Offline retrieval-quality regression corpus copied from the repository docs.",
     )
     for relative_path in _CORPUS:

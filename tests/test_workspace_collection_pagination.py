@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import workspace
+from kriya.api import workspace
 
 
 def _client() -> TestClient:

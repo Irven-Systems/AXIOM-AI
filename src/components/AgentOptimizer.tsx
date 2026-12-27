@@ -67,7 +67,7 @@ export default function AgentOptimizer() {
           body: JSON.stringify({ model: model.trim(), goal, priority, target_tps: target === "max" ? null : Number(target), context_length: Number(context), dataset_path: dataset.trim() || null }),
         }),
       ]);
-      if (!hardwareResponse.ok || !planResponse.ok) throw new Error("The AXIOM optimization API is not available or rejected the request.");
+      if (!hardwareResponse.ok || !planResponse.ok) throw new Error("The KRIYA optimization API is not available or rejected the request.");
       setHardware((await hardwareResponse.json()) as ApiResult);
       setPlan((await planResponse.json()) as ApiResult);
     } catch (cause) {
@@ -83,7 +83,7 @@ export default function AgentOptimizer() {
         <div>
           <p className="eyebrow">BETA 6 / AGENT MODEL OPTIMIZER</p>
           <h1>Make the model fit the machine.</h1>
-          <p>Tell AXIOM what you are building and what performance matters. AXIOM inspects the model and hardware, selects an appropriate optimization path, and leaves throughput unverified until a real benchmark runs.</p>
+          <p>Tell KRIYA what you are building and what performance matters. KRIYA inspects the model and hardware, selects an appropriate optimization path, and leaves throughput unverified until a real benchmark runs.</p>
         </div>
         <div className="optimizer-hero-stat"><Zap size={18} /><span>{targetLabel}</span></div>
       </div>
@@ -128,7 +128,7 @@ export default function AgentOptimizer() {
               </>
             )}
           </div>
-          <div className="optimizer-note"><BrainCircuit size={15} /> AXIOM never presents estimated TPS as a measured benchmark.</div>
+          <div className="optimizer-note"><BrainCircuit size={15} /> KRIYA never presents estimated TPS as a measured benchmark.</div>
         </section>
       </div>
     </div>

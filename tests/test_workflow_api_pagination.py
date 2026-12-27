@@ -4,8 +4,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from axiom.api.server import create_app
-from axiom.core.workflows import WorkflowStore
+from kriya.api.server import create_app
+from kriya.core.workflows import WorkflowStore
 
 
 def _save_workflow(name: str) -> dict:

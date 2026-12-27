@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from axiom.daemon import _RequestHandler
-from axiom.models.inspector import inspect_model
+from kriya.daemon import _RequestHandler
+from kriya.models.inspector import inspect_model
 
 
 def test_response_header_rejects_crlf_injection() -> None:

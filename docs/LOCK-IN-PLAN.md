@@ -1,9 +1,9 @@
-# AXIOM lock-in plan
+# KRIYA lock-in plan
 
-**Purpose:** make AXIOM a dependable terminal-first companion for local AI
+**Purpose:** make KRIYA a dependable terminal-first companion for local AI
 work, then ship improvements in small, reviewable releases.
 
-**Product sentence:** AXIOM helps a developer understand what their model,
+**Product sentence:** KRIYA helps a developer understand what their model,
 data, and machine can do before they spend time or compute.
 
 **Scope lock:** the product is a landing page, a Python CLI, and a local
@@ -22,12 +22,12 @@ documentation that says exactly what it does.
 
 The primary user is a developer who has a model directory, a dataset, a local
 machine, or an AI coding tool and wants an honest answer to: “What should I do
-next?” They should not need to understand AXIOM’s internals before getting
+next?” They should not need to understand KRIYA’s internals before getting
 value.
 
 ### The promise
 
-AXIOM makes four local facts legible:
+KRIYA makes four local facts legible:
 
 1. What is in the model or model directory?
 2. Is the dataset structurally usable?
@@ -55,7 +55,7 @@ measured, or that a provider account is configured.
 
 Before accepting a new feature, ask: does it shorten the path from a local AI
 question to a verified next action? If not, it belongs in a later experiment or
-does not belong in AXIOM.
+does not belong in KRIYA.
 
 ---
 
@@ -66,31 +66,31 @@ does not belong in AXIOM.
 The bare command is the front door:
 
 ```text
-axiom
+kriya
 ```
 
-It shows the startup mark once per terminal session, explains AXIOM in one
+It shows the startup mark once per terminal session, explains KRIYA in one
 sentence, prints the small set of useful commands, starts the daemon on a free
-loopback port, and stays attached until Ctrl-C. `axiom --help` remains the
-complete reference; `axiom guide` remains the non-blocking explanation.
+loopback port, and stays attached until Ctrl-C. `kriya --help` remains the
+complete reference; `kriya guide` remains the non-blocking explanation.
 
 ### Golden commands
 
 ```text
-axiom guide
-axiom model inspect ./models/my-model
-axiom dataset validate ./data/train.jsonl
-axiom system info
-axiom train plan 7 --method qlora
-axiom tools doctor
+kriya guide
+kriya model inspect ./models/my-model
+kriya dataset validate ./data/train.jsonl
+kriya system info
+kriya train plan 7 --method qlora
+kriya tools doctor
 ```
 
-The commands must work without an AXIOM account. Network-dependent commands
+The commands must work without an KRIYA account. Network-dependent commands
 must identify that boundary before making a request.
 
 ### Next CLI improvements
 
-- Keep the non-blocking `axiom summary` command focused on the current project,
+- Keep the non-blocking `kriya summary` command focused on the current project,
   hardware, tool presence, and one recommended next command.
 - Add `--json` to local inspection and summary commands where automation has a
   clear use case.
@@ -102,7 +102,7 @@ must identify that boundary before making a request.
 
 ### Acceptance test
 
-From an empty temporary directory, a new user can run `axiom guide`, follow its
+From an empty temporary directory, a new user can run `kriya guide`, follow its
 next command, inspect a fixture model, validate a fixture JSONL file, read
 hardware, and generate a plan without network access. The test should assert
 the output and exit code, not merely that Python imports succeed.
@@ -131,7 +131,7 @@ root response should link to the routes without pretending to be a web app.
 ### Current high-value feature
 
 `GET /api/summary` combines the current working directory, whether
-`axiom.yaml` exists, missing standard project paths, detected hardware,
+`kriya.yaml` exists, missing standard project paths, detected hardware,
 available executables, and the next recommended local command. Keep it a
 snapshot, not a background watcher.
 
@@ -165,17 +165,17 @@ with missing directories.
 
 ### What belongs here
 
-AXIOM can describe and safely prepare a developer’s terminal for Codex, Claude
+KRIYA can describe and safely prepare a developer’s terminal for Codex, Claude
 Code, Antigravity CLI, GitHub Copilot CLI, Freebuff, Cursor Agent, free-pi,
 OpenCode, Gemini, OpenRouter, and z.ai GLM. The catalog is useful only when it
 is current, platform-aware, and honest about authentication.
 
 ### Safe contract
 
-- `axiom tools list` is data-only and works offline.
-- `axiom tools doctor` checks executable presence without running the tool.
-- `axiom tools plan <id>` prints a vendor command and source link.
-- `axiom tools install <id>` previews by default.
+- `kriya tools list` is data-only and works offline.
+- `kriya tools doctor` checks executable presence without running the tool.
+- `kriya tools plan <id>` prints a vendor command and source link.
+- `kriya tools install <id>` previews by default.
 - `--yes` is required for a supported package-manager install.
 - Remote shell scripts, API-key setup, and unknown installers are shown for
   review rather than silently executed.
@@ -186,7 +186,7 @@ is current, platform-aware, and honest about authentication.
 1. Add a `tools doctor --json` report with stable IDs and platform metadata.
 2. Add `tools outdated` only if version checks are bounded and vendor APIs do
    not become a hidden network dependency.
-3. Add an explicit `tools path` command that explains where AXIOM will look and
+3. Add an explicit `tools path` command that explains where KRIYA will look and
    how to repair a missing user-level bin directory.
 4. Add provider setup guides that name environment variables but never echo
    their values.
@@ -212,7 +212,7 @@ ambiguous.
 
 Keep JSONL validation deterministic and useful: malformed records, empty lines,
 duplicate records, missing fields, and record counts. Cleaning must write a new
-file and preserve the source. Never label a dataset “ready” when AXIOM only
+file and preserve the source. Never label a dataset “ready” when KRIYA only
 checked syntax.
 
 ### Hardware planning
@@ -224,7 +224,7 @@ a measured speedup.
 
 ### Optimization work
 
-Keep `axiom optimize` separate from inspection. A runtime bundle is an output
+Keep `kriya optimize` separate from inspection. A runtime bundle is an output
 artifact; it is not proof of throughput. When a real benchmark exists, record
 the model, runtime, device, seed, command, and measurement environment. Until
 then, use words such as “recommended,” “estimated,” and “target.”
@@ -241,7 +241,7 @@ failures, and the absence of network calls in local-only flows.
 
 ### The public story
 
-The landing page has one job: make a developer understand AXIOM within one
+The landing page has one job: make a developer understand KRIYA within one
 screen and reach the install commands within one click. The hero should say
 what the CLI does in plain language. The workflow section should show real
 commands, not a fake product pipeline.
@@ -257,7 +257,7 @@ commands, not a fake product pipeline.
   motion.
 - No gradients, fake counters, eyebrow pills, empty badges, or decorative
   sections.
-- Use the AXIOM mark in the favicon and brand lockup at every size.
+- Use the KRIYA mark in the favicon and brand lockup at every size.
 
 ### Favicon milestone
 
@@ -278,7 +278,7 @@ before each public release.
 
 ### Threat model
 
-AXIOM reads local paths, may call package managers when explicitly authorized,
+KRIYA reads local paths, may call package managers when explicitly authorized,
 may use Hugging Face when a user asks, and may expose local JSON to a process
 that can reach the loopback interface. The design must assume malformed files,
 unexpected symlinks, hostile repository content, unavailable commands, and
@@ -316,7 +316,7 @@ repository’s CodeQL and dependency checks on every mergeable change.
 pytest -q
 npm run e2e
 node --check website/script.js
-python -m compileall -q axiom
+python -m compileall -q kriya
 git diff --check
 ```
 
@@ -352,12 +352,12 @@ successful old workflow does not prove that a newer commit is live.
 
 For local development, prefer explicit evidence over hidden telemetry:
 
-- Does a new user reach a useful command after `axiom`?
+- Does a new user reach a useful command after `kriya`?
 - Does the first daemon start on a free port?
 - Can a script consume `/api/info` and `/api/summary`?
 - Do model and dataset paths fail clearly?
 - Can a developer find and safely install a tool?
-- Does the website answer “what does AXIOM do?” without scrolling through
+- Does the website answer “what does KRIYA do?” without scrolling through
   filler?
 
 Use test fixtures, release checklists, issue labels, and opt-in user reports.
@@ -382,7 +382,7 @@ Live verification:
 ### Feedback loop
 
 Keep a short issue template with reproduction command, OS, Python version,
-AXIOM version, expected output, actual output, and whether the daemon was
+KRIYA version, expected output, actual output, and whether the daemon was
 loopback-only. Convert repeated support questions into a command explanation or
 a test before adding a new UI surface.
 
@@ -399,7 +399,7 @@ when the site has more sections or the repository has more deploy records.
 ### Baseline already landed
 
 - The static landing page, refined brand mark, local summary boundary, and
-  non-blocking `axiom summary` path are in the current product baseline.
+  non-blocking `kriya summary` path are in the current product baseline.
 - README examples and daemon route documentation should stay aligned with the
   command implementation.
 
@@ -415,7 +415,7 @@ when the site has more sections or the repository has more deploy records.
 
 ### Week 3: make tools safer and more useful
 
-- Add `axiom tools doctor --json` and `axiom tools path`.
+- Add `kriya tools doctor --json` and `kriya tools path`.
 - Review every catalog candidate against its current first-party source.
 - Add preview/execute regression tests for package installs and PATH edits.
 - Keep provider keys out of output, logs, and generated config.

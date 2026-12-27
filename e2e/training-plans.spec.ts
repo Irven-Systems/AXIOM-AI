@@ -36,7 +36,7 @@ const left = {
   parameter_billions: 7,
   requested_method: "qlora",
   planner_algorithm_version: 1,
-  axiom_version: "0.3.0-beta.8",
+  kriya_version: "0.3.0-beta.8",
   status: "planned",
   hardware,
   plan: basePlan,
@@ -52,9 +52,9 @@ const right = {
 };
 
 const snapshot = {
-  format: "application/vnd.axiom.training-plan+json;version=1",
+  format: "application/vnd.kriya.training-plan+json;version=1",
   schema_version: 1,
-  planner: { algorithm_version: 1, axiom_version: "0.3.0-beta.8", snapshot_kind: "saved_estimate" },
+  planner: { algorithm_version: 1, kriya_version: "0.3.0-beta.8", snapshot_kind: "saved_estimate" },
   inputs: { parameter_billions: 7, requested_method: "qlora", model: "models/qwen", dataset: "data/train.jsonl" },
   hardware,
   plan: basePlan,
@@ -66,7 +66,7 @@ const snapshot = {
     software: {
       schema_version: 1,
       captured: true,
-      axiom_version: "0.3.0-beta.8",
+      kriya_version: "0.3.0-beta.8",
       python_version: "3.12.3",
       python_implementation: "CPython",
       platform: { system: "Linux", machine: "x86_64" },
@@ -133,14 +133,14 @@ test("Training prints a reproducible saved plan and diffs two snapshots", async 
   await page.getByLabel("Saved plan to print").selectOption("plan-left");
   await page.getByRole("button", { name: "Print canonical JSON" }).click();
   await expect(page.getByText("Saved plan fingerprint")).toBeVisible();
-  await expect(page.locator(".plan-reproducible-json")).toContainText("application/vnd.axiom.training-plan+json");
+  await expect(page.locator(".plan-reproducible-json")).toContainText("application/vnd.kriya.training-plan+json");
   await expect(page.locator(".plan-reproducible-json")).toContainText("models/qwen");
   await expect(page.locator(".plan-reproducible-json")).toContainText("recorded_only");
   await expect(page.locator(".plan-reproducible-json")).toContainText("2.4.0");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download manifest" }).click();
   const manifestDownload = await downloadPromise;
-  expect(manifestDownload.suggestedFilename()).toMatch(/^axiom-training-plan-[a-f0-9]{12}\.json$/);
+  expect(manifestDownload.suggestedFilename()).toMatch(/^kriya-training-plan-[a-f0-9]{12}\.json$/);
 
   await page.getByLabel("Baseline saved plan").selectOption("plan-left");
   await page.getByLabel("Comparison saved plan").selectOption("plan-right");

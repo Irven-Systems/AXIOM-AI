@@ -8,10 +8,10 @@ test("Diagnostics exports SPDX and requires explicit consent for dependency advi
     spdxVersion: "SPDX-2.3",
     dataLicense: "CC0-1.0",
     SPDXID: "SPDXRef-DOCUMENT",
-    name: "AXIOM installed Python environment",
-    documentNamespace: "https://spdx.org/spdxdocs/axiom-test",
+    name: "KRIYA installed Python environment",
+    documentNamespace: "https://spdx.org/spdxdocs/kriya-test",
     creationInfo: {
-      creators: ["Tool: AXIOM-AI"],
+      creators: ["Tool: KRIYA-AI"],
       created: "2026-11-21T00:00:00Z",
       comment: "Metadata-only package inventory.",
     },
@@ -40,8 +40,8 @@ test("Diagnostics exports SPDX and requires explicit consent for dependency advi
     annotations: [{
       annotationDate: "2026-11-22T00:00:00Z",
       annotationType: "OTHER",
-      annotator: "Tool: AXIOM-AI",
-      comment: "AXIOM inventory: schema_version=1; package_count=1; relationship_count=1; content_sha256=" + "a".repeat(64) + "; network_access_performed=false; host_paths_collected=false.",
+      annotator: "Tool: KRIYA-AI",
+      comment: "KRIYA inventory: schema_version=1; package_count=1; relationship_count=1; content_sha256=" + "a".repeat(64) + "; network_access_performed=false; host_paths_collected=false.",
     }],
   };
   const vulnerabilityReport = {
@@ -152,7 +152,7 @@ test("Diagnostics exports SPDX and requires explicit consent for dependency advi
   const sbomDownloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export SPDX SBOM" }).click();
   const sbomDownload = await sbomDownloadPromise;
-  expect(sbomDownload.suggestedFilename()).toBe("axiom-installed-environment.spdx.json");
+  expect(sbomDownload.suggestedFilename()).toBe("kriya-installed-environment.spdx.json");
   const sbomPath = await sbomDownload.path();
   expect(sbomPath).not.toBeNull();
   const exportedSbom = JSON.parse(await readFile(sbomPath as string, "utf8")) as typeof sbom;
@@ -175,7 +175,7 @@ test("Diagnostics exports SPDX and requires explicit consent for dependency advi
   const auditDownloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Scan dependencies (network)" }).first().click();
   const auditDownload = await auditDownloadPromise;
-  expect(auditDownload.suggestedFilename()).toBe("axiom-dependency-vulnerability-report.json");
+  expect(auditDownload.suggestedFilename()).toBe("kriya-dependency-vulnerability-report.json");
   const auditPath = await auditDownload.path();
   expect(auditPath).not.toBeNull();
   const exportedAudit = JSON.parse(await readFile(auditPath as string, "utf8")) as typeof vulnerabilityReport;

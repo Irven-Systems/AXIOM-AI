@@ -1,6 +1,6 @@
 services:
-  axiom:
-    image: ghcr.io/manit6752025/axiom-ai:latest
+  kriya:
+    image: ghcr.io/irven-systems/kriya-ai:latest
     restart: unless-stopped
     ports:
       # Keep the powerful workspace API on this machine by default.

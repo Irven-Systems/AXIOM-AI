@@ -1,4 +1,4 @@
-# AXIOM v0.3.0-beta.1
+# KRIYA v0.3.0-beta.1
 
 Draft only — publish after all release workflows pass.
 

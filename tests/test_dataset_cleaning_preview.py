@@ -1,7 +1,7 @@
 import io
 import json
 
-from axiom.datasets.cleaning_preview import preview_jsonl_cleaning
+from kriya.datasets.cleaning_preview import preview_jsonl_cleaning
 
 
 def test_cleaning_preview_matches_cleaner_decisions_without_writing():
@@ -53,7 +53,7 @@ def test_cleaning_preview_enforces_limits_and_marks_partial_reports():
 
 
 def test_cleaning_preview_explains_crlf_normalization(tmp_path):
-    from axiom.datasets.cleaner import clean_jsonl
+    from kriya.datasets.cleaner import clean_jsonl
 
     contents = b'{"id": 1}\r\n'
     source = tmp_path / "crlf.jsonl"
@@ -75,7 +75,7 @@ def test_cleaning_preview_explains_crlf_normalization(tmp_path):
 def test_cleaning_preview_api_is_bounded_and_non_destructive(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()

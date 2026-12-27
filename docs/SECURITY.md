@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-AXIOM is currently under active development.
+KRIYA is currently under active development.
 
 Security fixes will generally target the latest version on the `main` branch.
 
@@ -46,7 +46,7 @@ Examples of security issues include:
 * insecure API endpoints
 * accidental exposure of credentials
 * unauthorized access to private data
-* vulnerabilities in AXIOM's deployment mechanisms
+* vulnerabilities in KRIYA's deployment mechanisms
 
 ---
 
@@ -54,7 +54,7 @@ Examples of security issues include:
 
 AI systems introduce risks beyond traditional software.
 
-AXIOM may eventually process:
+KRIYA may eventually process:
 
 * downloaded models
 * user-provided datasets
@@ -79,7 +79,7 @@ Once an issue has been fixed, relevant security information may be published thr
 
 ## Scope
 
-This policy applies to the AXIOM open-source project and its official repositories.
+This policy applies to the KRIYA open-source project and its official repositories.
 
 Third-party integrations, hosted infrastructure, and external services may have separate security policies.
 
@@ -87,7 +87,7 @@ Third-party integrations, hosted infrastructure, and external services may have 
 
 Beta.5 fixes the reported model-path injection risks and administrator clear-text browser-storage issue. Report new vulnerabilities privately through GitHub security reporting. The public release record is in `docs/releases/v0.2.0-beta.5.md`.
 
-<!-- AXIOM-BETA5-RELEASE -->
+<!-- KRIYA-BETA5-RELEASE -->
 
 ## Beta.5 security fixes
 
@@ -134,6 +134,6 @@ The beta.7 release includes cross-platform packaging and validation updates. Ope
 
 ## Environment-backed provider credentials
 
-AXIOM provider profiles may store an allowlisted environment-variable **name** (for example, `AXIOM_DEEPSEEK_API_KEY`), never the credential value. The name is validated and stored in the workspace provider-profile metadata; existing schema-v1 profiles are read and upgraded on the next write. The AXIOM server resolves the value only for a specific outbound provider request. API responses, browser state, profile exports, command output, logs and workspace files must not contain the resolved value. A request-supplied key remains ephemeral and overrides the environment reference only for that request.
+KRIYA provider profiles may store an allowlisted environment-variable **name** (for example, `KRIYA_DEEPSEEK_API_KEY`), never the credential value. The name is validated and stored in the workspace provider-profile metadata; existing schema-v1 profiles are read and upgraded on the next write. The KRIYA server resolves the value only for a specific outbound provider request. API responses, browser state, profile exports, command output, logs and workspace files must not contain the resolved value. A request-supplied key remains ephemeral and overrides the environment reference only for that request.
 
 Environment variables are not an encrypted vault or hardware-backed secret manager. Host administrators and processes with sufficient operating-system privileges may be able to inspect process environments. Use your deployment platform's secret-injection mechanism, restrict host and process access, rotate credentials through the provider, and never commit populated environment files or values to the repository. A missing or invalid reference fails without printing its value.

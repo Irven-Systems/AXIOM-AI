@@ -3,8 +3,8 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-import axiom.cli.main as cli_main
-from axiom.cli.startup import (
+import kriya.cli.main as cli_main
+from kriya.cli.startup import (
     AMBER,
     COFFEE,
     CREAM,
@@ -31,7 +31,7 @@ def test_render_startup_contains_welcome_and_palette_copy():
         in rendered
     )
     assert "Start here: " in rendered
-    assert "axiom guide" in rendered
+    assert "kriya guide" in rendered
     assert "Next steps:" in rendered
     assert "LOCAL-FIRST AI ENGINEERING" in rendered
     assert "BUILD AI. OWN AI." in rendered
@@ -81,7 +81,7 @@ def test_show_startup_claims_one_marker_per_terminal_session(tmp_path: Path):
         is False
     )
 
-    assert "AXIOM" in first_output.getvalue()
+    assert "KRIYA" in first_output.getvalue()
     assert "Start here: " in first_output.getvalue()
     assert second_output.getvalue() == ""
     assert len(list(tmp_path.iterdir())) == 1
@@ -92,7 +92,7 @@ def test_show_startup_honors_no_banner_escape_hatch(tmp_path: Path):
 
     shown = show_startup(
         output,
-        environ={"AXIOM_NO_BANNER": "1", "TERM_SESSION_ID": "test-session"},
+        environ={"KRIYA_NO_BANNER": "1", "TERM_SESSION_ID": "test-session"},
         marker_dir=tmp_path,
     )
 
@@ -123,7 +123,7 @@ def test_machine_and_usage_arguments_are_suppressed():
     assert suppress_for_arguments(["version"]) is False
 
 
-def test_bare_axiom_prints_commands_and_starts_the_daemon(monkeypatch):
+def test_bare_kriya_prints_commands_and_starts_the_daemon(monkeypatch):
     calls: list[bool] = []
 
     def fake_show_startup(*, include_next_steps: bool = False, **kwargs):
@@ -140,11 +140,11 @@ def test_bare_axiom_prints_commands_and_starts_the_daemon(monkeypatch):
     assert "Missing command" not in result.stdout
     assert calls == [False]
     assert "Useful commands" in result.stdout
-    assert "axiom model inspect ./models/my-model" in result.stdout
+    assert "kriya model inspect ./models/my-model" in result.stdout
     assert "Local daemon" in result.stdout
 
 
-def test_no_banner_bare_axiom_still_starts_the_daemon(monkeypatch):
+def test_no_banner_bare_kriya_still_starts_the_daemon(monkeypatch):
     startup_calls: list[bool] = []
 
     def fake_show_startup(*, include_next_steps: bool = False, **kwargs):
@@ -179,22 +179,21 @@ def test_daemon_json_option_passes_machine_readable_mode(monkeypatch):
 
 
 def test_cli_logo_matches_the_first_readme_svg():
-    from axiom.cli.startup import _read_logo_svg
+    from kriya.cli.startup import _read_logo_svg
 
     logo = _read_logo_svg()
     readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
 
-    assert "![AXIOM. Know what fits before you train.](axiom/assets/axiom-logo.svg)" in readme
-    assert 'viewBox="0 0 1440 560"' in logo
-    assert "LOCAL-FIRST AI ENGINEERING" in logo
-    assert "BUILD AI. OWN AI." in logo
-    assert "M36 91" in logo
+    assert "![Kriya. Know what fits before you train.](kriya/assets/kriya-logo.svg)" in readme
+    assert 'viewBox="690 255 790 215"' in logo
+    assert 'aria-label="Kriya"' in logo
+    assert 'href="./kriya-logo.png"' in logo
 
 
 
 def test_default_marker_directory_fallback_is_a_path(tmp_path, monkeypatch):
-    monkeypatch.setattr("axiom.cli.startup.tempfile.gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr("kriya.cli.startup.tempfile.gettempdir", lambda: str(tmp_path))
     marker_dir = _default_marker_dir({})
     assert isinstance(marker_dir, Path)
     assert marker_dir.parent == tmp_path
-    assert marker_dir.name.startswith("axiom-startup-")
+    assert marker_dir.name.startswith("kriya-startup-")

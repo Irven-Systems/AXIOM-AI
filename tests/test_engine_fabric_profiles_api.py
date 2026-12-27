@@ -3,8 +3,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import engine as engine_api
-from axiom.core.engine_fabric_profiles import EngineFabricProfileStore
+from kriya.api import engine as engine_api
+from kriya.core.engine_fabric_profiles import EngineFabricProfileStore
 
 
 def _client() -> TestClient:

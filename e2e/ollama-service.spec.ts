@@ -17,11 +17,11 @@ test("Runtime can start Ollama, pull a model with progress, and stop only the ma
     models: online && pullStatusChecks > 0 ? ["qwen2.5:0.5b"] : [],
     error: online ? null : "Ollama is offline in this test.",
     checked_at: "2026-10-24T00:00:00Z",
-    service_managed_by_axiom: managed,
+    service_managed_by_kriya: managed,
     service_can_start: !online && !managed,
     service_can_stop: managed,
     service_control_scope: "loopback_only",
-    service_message: managed ? "AXIOM started this Ollama service." : "Ollama service status.",
+    service_message: managed ? "KRIYA started this Ollama service." : "Ollama service status.",
   });
 
   await page.route("**/api/workspace/runtime", (route) => route.fulfill({ json: {
@@ -101,6 +101,6 @@ test("Runtime can start Ollama, pull a model with progress, and stop only the ma
   await inferencePanel.getByRole("button", { name: "Unload qwen2.5:0.5b from memory" }).click();
   await expect(inferencePanel.getByText("Downloaded model files remain installed.", { exact: false })).toBeVisible();
 
-  await inferencePanel.getByRole("button", { name: "Stop AXIOM service" }).click();
+  await inferencePanel.getByRole("button", { name: "Stop KRIYA service" }).click();
   await expect(inferencePanel.getByText("OLLAMA OFFLINE", { exact: true })).toBeVisible();
 });

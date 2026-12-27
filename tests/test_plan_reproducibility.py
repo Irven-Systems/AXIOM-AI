@@ -5,13 +5,13 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from axiom.core.plan_reproducibility import (
+from kriya.core.plan_reproducibility import (
     PLANNER_ALGORITHM_VERSION,
     diff_plan_records,
     reproducible_plan_document,
 )
-from axiom.core.experiments import ExperimentStore
-from axiom.cli.main import app
+from kriya.core.experiments import ExperimentStore
+from kriya.cli.main import app
 
 
 def _record(
@@ -37,12 +37,12 @@ def _record(
         "parameter_billions": parameters,
         "requested_method": method,
         "planner_algorithm_version": PLANNER_ALGORITHM_VERSION,
-        "axiom_version": "0.3.0-beta.8",
+        "kriya_version": "0.3.0-beta.8",
         "seed": seed,
         "software_manifest": {
             "schema_version": 1,
             "captured": True,
-            "axiom_version": "0.3.0-beta.8",
+            "kriya_version": "0.3.0-beta.8",
             "python_version": "3.12.3",
             "python_implementation": "CPython",
             "platform": {"system": "Linux", "machine": "x86_64"},
@@ -99,21 +99,21 @@ def test_reproducible_plan_fingerprint_is_stable_and_ignores_record_labels():
     assert first["reproducibility"]["software"]["captured"] is True
     assert first["reproducibility"]["software"]["python_version"] == "3.12.3"
     assert first["reproducibility"]["software"]["packages"]["torch"] == "2.4.0"
-    assert first["format"] == "application/vnd.axiom.training-plan+json;version=1"
+    assert first["format"] == "application/vnd.kriya.training-plan+json;version=1"
     assert json.dumps(first, sort_keys=True, allow_nan=False)
 
 
 def test_reproducible_plan_legacy_record_does_not_invent_provenance():
     legacy = _record("legacy")
     legacy.pop("planner_algorithm_version")
-    legacy.pop("axiom_version")
+    legacy.pop("kriya_version")
     legacy.pop("seed")
     legacy.pop("software_manifest")
 
     snapshot = reproducible_plan_document(legacy)
 
     assert snapshot["planner"]["algorithm_version"] is None
-    assert snapshot["planner"]["axiom_version"] is None
+    assert snapshot["planner"]["kriya_version"] is None
     assert snapshot["reproducibility"]["seed"] is None
     assert snapshot["reproducibility"]["seed_status"] == "not_recorded"
     assert snapshot["reproducibility"]["seed_applied"] is False
@@ -187,7 +187,7 @@ def test_plan_cli_rejects_missing_or_legacy_incomplete_snapshots(tmp_path, monke
 def test_reproducible_plan_and_diff_api_routes(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     monkeypatch.chdir(tmp_path)
     store = ExperimentStore()
@@ -217,7 +217,7 @@ def test_reproducible_plan_and_diff_api_routes(tmp_path, monkeypatch):
 def test_experiment_create_captures_seed_and_software_versions(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     monkeypatch.chdir(tmp_path)
     with TestClient(create_app()) as client:
@@ -231,7 +231,7 @@ def test_experiment_create_captures_seed_and_software_versions(tmp_path, monkeyp
         record = created.json()["experiment"]
         assert record["seed"] == 987654
         assert record["software_manifest"]["captured"] is True
-        assert record["software_manifest"]["axiom_version"]
+        assert record["software_manifest"]["kriya_version"]
         assert record["software_manifest"]["python_version"]
         assert "torch" in record["software_manifest"]["packages"]
 

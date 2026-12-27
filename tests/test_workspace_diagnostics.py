@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.diagnostics import create_support_bundle, diagnose_workspace, discover_workspace_root
-from axiom.core import diagnostics as diagnostics_module
+from kriya.core.diagnostics import create_support_bundle, diagnose_workspace, discover_workspace_root
+from kriya.core import diagnostics as diagnostics_module
 
 
 def _project(root: Path, config: str | None = None) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     if config is not None:
-        (root / "axiom.yaml").write_text(config, encoding="utf-8")
+        (root / "kriya.yaml").write_text(config, encoding="utf-8")
     return root
 
 
@@ -130,7 +130,7 @@ def test_config_diagnostics_reject_group_or_other_writable_file(tmp_path: Path):
     if os.name != "posix":
         pytest.skip("POSIX permission bits are not available on this platform")
     root = _project(tmp_path / "project", "project:\n  name: demo\n")
-    config = root / "axiom.yaml"
+    config = root / "kriya.yaml"
     config.chmod(0o666)
 
     report = diagnose_workspace(root)

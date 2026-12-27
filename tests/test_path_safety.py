@@ -1,6 +1,6 @@
 import pytest
 
-from axiom.path_safety import SafePathError, find_existing_relative_path, open_regular_file, resolve_workspace_output_path
+from kriya.path_safety import SafePathError, find_existing_relative_path, open_regular_file, resolve_workspace_output_path
 
 
 def test_resolves_existing_relative_file(tmp_path):
@@ -159,7 +159,7 @@ def test_open_regular_file_uses_only_enumerated_names_for_descriptor_opens(tmp_p
     target = nested / "record.jsonl"
     target.write_text('{"text":"safe"}\\n', encoding="utf-8")
 
-    import axiom.path_safety as path_safety
+    import kriya.path_safety as path_safety
     from types import SimpleNamespace
 
     descriptor_names = []
@@ -230,13 +230,13 @@ def test_codeql_models_the_directory_entry_selector_as_a_path_barrier():
         / ".github"
         / "codeql"
         / "extensions"
-        / "axiom-model-paths"
+        / "kriya-model-paths"
         / "models"
         / "model-paths.yml"
     )
     model = model_file.read_text(encoding="utf-8")
-    assert '["axiom.path_safety", "Member[find_existing_relative_path].ReturnValue", "path-injection"]' in model
-    assert '["axiom.path_safety", "Member[resolve_workspace_output_path].ReturnValue", "path-injection"]' in model
+    assert '["kriya.path_safety", "Member[find_existing_relative_path].ReturnValue", "path-injection"]' in model
+    assert '["kriya.path_safety", "Member[resolve_workspace_output_path].ReturnValue", "path-injection"]' in model
     assert (
         '["pathlib.Path", "Member[is_relative_to].Argument[this]", "true", "path-injection"]'
         in model
@@ -245,7 +245,7 @@ def test_codeql_models_the_directory_entry_selector_as_a_path_barrier():
     assert "Member[_selected_entry].ReturnValue" not in model
 
     mcp_source = (
-        Path(__file__).resolve().parents[1] / "axiom" / "core" / "mcp_paths.py"
+        Path(__file__).resolve().parents[1] / "kriya" / "core" / "mcp_paths.py"
     ).read_text(encoding="utf-8")
     fallback_start = mcp_source.index("def open_mcp_workspace_file(")
     fallback_end = mcp_source.index("def open_mcp_workspace_output_parent(", fallback_start)
@@ -271,12 +271,12 @@ def test_codeql_sarif_workflow_uses_the_checked_in_local_model_pack():
 
     root = Path(__file__).resolve().parents[1]
     pack = yaml.safe_load(
-        (root / ".github/codeql/extensions/axiom-model-paths/codeql-pack.yml").read_text(encoding="utf-8")
+        (root / ".github/codeql/extensions/kriya-model-paths/codeql-pack.yml").read_text(encoding="utf-8")
     )
-    assert pack["name"] == "axiom/axiom-model-paths"
+    assert pack["name"] == "kriya/kriya-model-paths"
     assert pack["extensionTargets"]["codeql/python-all"] == "*"
 
-    model = (root / ".github/codeql/extensions/axiom-model-paths/models/model-paths.yml").read_text(encoding="utf-8")
+    model = (root / ".github/codeql/extensions/kriya-model-paths/models/model-paths.yml").read_text(encoding="utf-8")
     assert "Member[_safe_selected_entry]" not in model
     assert "Member[_resolve_mcp_workspace_file]" not in model
     assert "Member[resolve_workspace_output_path].ReturnValue" in model
@@ -325,7 +325,7 @@ def test_workspace_output_resolver_rejects_outside_directory_before_scanning_it(
         else:
             raise AssertionError("The resolver scanned outside the trusted workspace.")
 
-    monkeypatch.setattr("axiom.path_safety.os.scandir", fake_scandir)
+    monkeypatch.setattr("kriya.path_safety.os.scandir", fake_scandir)
 
     with pytest.raises(SafePathError, match="escaped the trusted root"):
         resolve_workspace_output_path("escaped/secret.txt", workspace)

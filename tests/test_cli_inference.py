@@ -3,7 +3,7 @@ from __future__ import annotations
 from typer.main import get_command
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 
 def test_infer_status_json_is_a_registered_cli_command(monkeypatch):
@@ -12,7 +12,7 @@ def test_infer_status_json_is_a_registered_cli_command(monkeypatch):
         "status": "online", "models": ["qwen2.5:0.5b"], "error": None,
         "checked_at": "2026-10-21T00:00:00+00:00",
     }
-    monkeypatch.setattr("axiom.cli.inference.service_status", lambda: fake)
+    monkeypatch.setattr("kriya.cli.inference.service_status", lambda: fake)
     result = CliRunner().invoke(app, ["--no-banner", "infer", "status", "--json"])
     assert result.exit_code == 0, result.output
     assert '"status": "online"' in result.output
@@ -77,7 +77,7 @@ def test_infer_run_forwards_advanced_sampling_options_to_local_runtime(monkeypat
         observed.update(model=model, prompt=prompt, **options)
         return {"response": "local test response", "execution": "local"}
 
-    monkeypatch.setattr("axiom.cli.inference.run_local_inference", fake_run)
+    monkeypatch.setattr("kriya.cli.inference.run_local_inference", fake_run)
     result = CliRunner().invoke(app, [
         "--no-banner", "infer", "run", "qwen2.5:0.5b",
         "--prompt", "Keep this local.", "--top-p", "0.82", "--top-k", "32", "--min-p", "0.2",
@@ -112,7 +112,7 @@ def test_infer_run_supports_json_schema_constrained_local_output(monkeypatch, tm
             "total_duration_ms": 20, "generated_at": "2026-11-21T00:00:00Z",
         }
 
-    monkeypatch.setattr("axiom.cli.inference.run_local_inference", fake_run)
+    monkeypatch.setattr("kriya.cli.inference.run_local_inference", fake_run)
     result = CliRunner().invoke(app, [
         "--no-banner", "infer", "run", "qwen2.5:0.5b",
         "--prompt", "Return a structured answer.",
@@ -133,7 +133,7 @@ def test_infer_run_rejects_remote_reference_schemas_before_generation(monkeypatc
         encoding="utf-8",
     )
     monkeypatch.setattr(
-        "axiom.cli.inference.run_local_inference",
+        "kriya.cli.inference.run_local_inference",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("runtime must not run")),
     )
     result = CliRunner().invoke(app, [
@@ -150,7 +150,7 @@ def test_infer_run_rejects_symlinked_schema_files(monkeypatch, tmp_path):
     linked = tmp_path / "linked-schema.json"
     linked.symlink_to(target)
     monkeypatch.setattr(
-        "axiom.cli.inference.run_local_inference",
+        "kriya.cli.inference.run_local_inference",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("runtime must not run")),
     )
     result = CliRunner().invoke(app, [

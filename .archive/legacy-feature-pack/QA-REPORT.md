@@ -1,4 +1,4 @@
-# QA report — AXIOM-AI roadmap Phase 2 pack
+# QA report — KRIYA-AI roadmap Phase 2 pack
 
 ## Passed in the pack environment
 

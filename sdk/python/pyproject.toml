@@ -3,13 +3,13 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "axiom-ai-sdk"
+name = "kriya-ai-sdk"
 version = "1.0.0"
-description = "Typed Python client for the versioned AXIOM local API."
+description = "Typed Python client for the versioned KRIYA local API."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-keywords = ["axiom", "ai", "sdk", "local-first", "api"]
+keywords = ["kriya", "ai", "sdk", "local-first", "api"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
@@ -21,14 +21,14 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/manit6752025/AXIOM-AI"
-Repository = "https://github.com/manit6752025/AXIOM-AI"
-Documentation = "https://github.com/manit6752025/AXIOM-AI/tree/implement/roadmap/sdk/python"
-Issues = "https://github.com/manit6752025/AXIOM-AI/issues"
+Homepage = "https://github.com/Irven-Systems/Kriya-AI"
+Repository = "https://github.com/Irven-Systems/Kriya-AI"
+Documentation = "https://github.com/Irven-Systems/Kriya-AI/tree/implement/roadmap/sdk/python"
+Issues = "https://github.com/Irven-Systems/Kriya-AI/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["axiom_sdk*"]
+include = ["kriya_sdk*"]
 
 [tool.setuptools.package-data]
-axiom_sdk = ["py.typed"]
+kriya_sdk = ["py.typed"]

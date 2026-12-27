@@ -11,11 +11,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
 
-from axiom_sdk import (  # noqa: E402
-    AxiomAPIError,
-    AxiomClient,
-    AxiomConfigurationError,
-    AxiomNetworkError,
+from kriya_sdk import (  # noqa: E402
+    KriyaAPIError,
+    KriyaClient,
+    KriyaConfigurationError,
+    KriyaNetworkError,
 )
 
 
@@ -140,7 +140,7 @@ def api_server():
 
 
 def test_python_sdk_sends_request_id_auth_and_workspace_headers(api_server):
-    with AxiomClient(
+    with KriyaClient(
         api_server,
         token="read-token",
         workspace_id="ws-123",
@@ -155,14 +155,14 @@ def test_python_sdk_sends_request_id_auth_and_workspace_headers(api_server):
         headers = {name.casefold(): value for name, value in record["headers"].items()}
         assert len(headers["x-request-id"]) == 32
         assert headers["authorization"] == "Bearer read-token"
-        assert headers["x-axiom-workspace-id"] == "ws-123"
+        assert headers["x-kriya-workspace-id"] == "ws-123"
         assert headers["x-client-name"] == "sdk-test"
     assert models["query"] == {"limit": ["12"], "offset": ["3"], "search": ["llama"]}
 
 
 def test_python_sdk_parses_structured_api_errors(api_server):
-    with AxiomClient(api_server) as client:
-        with pytest.raises(AxiomAPIError) as raised:
+    with KriyaClient(api_server) as client:
+        with pytest.raises(KriyaAPIError) as raised:
             client.request_json("GET", "/api/error")
     error = raised.value
     assert error.status_code == 404
@@ -175,14 +175,14 @@ def test_python_sdk_streams_large_workspace_backups_without_full_buffering(api_s
     import io
 
     output = io.BytesIO()
-    with AxiomClient(api_server) as client:
+    with KriyaClient(api_server) as client:
         written = client.download_workspace_backup_to("ws-1", output, chunk_size=4096)
     assert written == len(output.getvalue())
     assert output.getvalue().startswith(b"PK")
 
 def test_python_sdk_uploads_and_downloads_workspace_backups(api_server):
     archive = b"PK\x03\x04uploaded"
-    with AxiomClient(api_server) as client:
+    with KriyaClient(api_server) as client:
         downloaded = client.download_workspace_backup("ws-1")
         restored = client.restore_workspace_backup(archive, "Restored / test")
     assert downloaded.startswith(b"PK")
@@ -197,22 +197,22 @@ def test_python_sdk_uploads_and_downloads_workspace_backups(api_server):
 
 def test_python_sdk_stops_redirects_before_credentials_can_escape(api_server):
     _Handler.redirect_target = "https://example.invalid/collect"
-    with AxiomClient(api_server, token="secret") as client:
-        with pytest.raises(AxiomAPIError) as raised:
+    with KriyaClient(api_server, token="secret") as client:
+        with pytest.raises(KriyaAPIError) as raised:
             client.request_json("GET", "/api/redirect")
     assert raised.value.status_code == 302
     assert len(_Handler.requests) == 1
 
 
 def test_python_sdk_rejects_insecure_remote_origins_and_invalid_paths():
-    with pytest.raises(AxiomConfigurationError, match="HTTPS"):
-        AxiomClient("http://api.example.com")
-    with pytest.raises(AxiomConfigurationError):
-        AxiomClient("http://user:password@127.0.0.1:40507")
-    with AxiomClient() as client:
-        with pytest.raises(AxiomConfigurationError):
+    with pytest.raises(KriyaConfigurationError, match="HTTPS"):
+        KriyaClient("http://api.example.com")
+    with pytest.raises(KriyaConfigurationError):
+        KriyaClient("http://user:password@127.0.0.1:40507")
+    with KriyaClient() as client:
+        with pytest.raises(KriyaConfigurationError):
             client.request_json("GET", "https://example.invalid/api/health")
-        with pytest.raises(AxiomConfigurationError):
+        with pytest.raises(KriyaConfigurationError):
             client.request_json("GET", "/api/../openapi.json")
 
 
@@ -221,27 +221,27 @@ def test_python_sdk_rejects_invalid_ports_credentials_and_duplicate_headers():
         "http://127.0.0.1:70000",
         "https://user:password@example.com",
     ):
-        with pytest.raises(AxiomConfigurationError):
-            AxiomClient(origin)
+        with pytest.raises(KriyaConfigurationError):
+            KriyaClient(origin)
 
-    with pytest.raises(AxiomConfigurationError, match="control"):
-        AxiomClient(token="secret\r\nX-Evil: true")
-    with pytest.raises(AxiomConfigurationError, match="more than once"):
-        AxiomClient(headers={"X-Client": "one", "x-client": "two"})
-    with pytest.raises(AxiomConfigurationError, match="printable"):
-        AxiomClient(workspace_id="workspace\nheader")
+    with pytest.raises(KriyaConfigurationError, match="control"):
+        KriyaClient(token="secret\r\nX-Evil: true")
+    with pytest.raises(KriyaConfigurationError, match="more than once"):
+        KriyaClient(headers={"X-Client": "one", "x-client": "two"})
+    with pytest.raises(KriyaConfigurationError, match="printable"):
+        KriyaClient(workspace_id="workspace\nheader")
 
 
 def test_python_sdk_closes_cleanly(api_server):
-    client = AxiomClient(api_server)
+    client = KriyaClient(api_server)
     client.close()
-    with pytest.raises(AxiomConfigurationError, match="closed"):
+    with pytest.raises(KriyaConfigurationError, match="closed"):
         client.health()
 
 
 def test_python_sdk_models_no_implicit_retries_or_network_fallback(api_server):
-    with AxiomClient(api_server) as client:
-        with pytest.raises(AxiomAPIError) as raised:
+    with KriyaClient(api_server) as client:
+        with pytest.raises(KriyaAPIError) as raised:
             client.record_telemetry_sample()
     assert raised.value.status_code == 409
     request = _Handler.requests[-1]
@@ -257,7 +257,7 @@ def test_python_sdk_prediction_jobs_support_start_history_status_resume_and_canc
         "device": "cpu",
     }
     job_id = "a" * 32
-    with AxiomClient(api_server) as client:
+    with KriyaClient(api_server) as client:
         page = client.prediction_jobs(limit=12)
         started = client.start_prediction_job(request)
         shown = client.prediction_job(job_id)
@@ -286,12 +286,12 @@ def test_python_sdk_prediction_jobs_support_start_history_status_resume_and_canc
 
 
 def test_python_sdk_prediction_job_methods_reject_unsafe_ids_and_invalid_inputs():
-    with AxiomClient() as client:
-        with pytest.raises(AxiomConfigurationError, match="32 lowercase hexadecimal"):
+    with KriyaClient() as client:
+        with pytest.raises(KriyaConfigurationError, match="32 lowercase hexadecimal"):
             client.resume_prediction_job("../unsafe")
-        with pytest.raises(AxiomConfigurationError, match="model_path"):
+        with pytest.raises(KriyaConfigurationError, match="model_path"):
             client.start_prediction_job({"dataset_path": "data/eval.jsonl", "output_path": "data/out.jsonl"})
-        with pytest.raises(AxiomConfigurationError, match="temperature"):
+        with pytest.raises(KriyaConfigurationError, match="temperature"):
             client.start_prediction_job({
                 "model_path": "models/tiny",
                 "dataset_path": "data/eval.jsonl",
@@ -304,20 +304,20 @@ def test_python_sdk_prediction_job_methods_reject_unsafe_ids_and_invalid_inputs(
             "dataset_path": "data/eval.jsonl",
             "output_path": "data/out.jsonl",
         }
-        with pytest.raises(AxiomConfigurationError, match="direct-child"):
+        with pytest.raises(KriyaConfigurationError, match="direct-child"):
             client.start_prediction_job({**base, "output_path": "data/nested/out.jsonl"})
-        with pytest.raises(AxiomConfigurationError, match="different"):
+        with pytest.raises(KriyaConfigurationError, match="different"):
             client.start_prediction_job({**base, "prediction_field": "prompt"})
-        with pytest.raises(AxiomConfigurationError, match="JSON field name"):
+        with pytest.raises(KriyaConfigurationError, match="JSON field name"):
             client.start_prediction_job({**base, "prompt_field": "not a field"})
-        with pytest.raises(AxiomConfigurationError, match="Metal/MPS"):
+        with pytest.raises(KriyaConfigurationError, match="Metal/MPS"):
             client.start_prediction_job({**base, "device": "mps", "precision": "bf16"})
 
 
 
 
 def test_python_sdk_exposes_read_only_diagnostics_and_security_operations(api_server):
-    with AxiomClient(api_server) as client:
+    with KriyaClient(api_server) as client:
         assert client.workspace_diagnostics()["status"] == "healthy"
         assert client.roadmap_audit()["deliverable_count"] == 191
         assert client.runtime_traces(limit=17, offset=4, search="engine")["limit"] == 17
@@ -346,7 +346,7 @@ def test_python_sdk_exposes_read_only_diagnostics_and_security_operations(api_se
     ],
 )
 def test_python_sdk_rejects_out_of_bounds_runtime_trace_queries(kwargs, message):
-    client = AxiomClient()
-    with pytest.raises(AxiomConfigurationError, match=message):
+    client = KriyaClient()
+    with pytest.raises(KriyaConfigurationError, match=message):
         client.runtime_traces(**kwargs)
     client.close()

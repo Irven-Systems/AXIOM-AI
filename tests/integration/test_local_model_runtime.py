@@ -15,14 +15,14 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.inference import InferenceRuntimeError, run_local_vision
-from axiom.core.local_speech import (
+from kriya.core.inference import InferenceRuntimeError, run_local_vision
+from kriya.core.local_speech import (
     synthesize_local_speech,
     transcribe_local_audio,
     write_speech_output_create_only,
 )
 
-RUN_REAL_MODELS = os.environ.get("AXIOM_RUN_REAL_LOCAL_MODEL_TESTS") == "1"
+RUN_REAL_MODELS = os.environ.get("KRIYA_RUN_REAL_LOCAL_MODEL_TESTS") == "1"
 pytestmark = pytest.mark.skipif(
     not RUN_REAL_MODELS,
     reason="Real local runtime tests run only in the dedicated local-model integration workflow.",
@@ -56,7 +56,7 @@ def _blue_png(width: int = 16, height: int = 16) -> bytes:
 @pytest.fixture
 def repository_workspace(tmp_path: Path):
     """Create temporary workspace data under the repository root required by MCP path guards."""
-    root = Path.cwd() / ".axiom-local-model-integration" / tmp_path.name
+    root = Path.cwd() / ".kriya-local-model-integration" / tmp_path.name
     root.mkdir(parents=True, exist_ok=False)
     try:
         yield root
@@ -66,8 +66,8 @@ def repository_workspace(tmp_path: Path):
 
 def test_real_local_ollama_vision_inference_and_nonvision_refusal(repository_workspace: Path):
 
-    model = os.environ.get("AXIOM_INTEGRATION_VISION_MODEL", "moondream:1.8b")
-    text_model = os.environ.get("AXIOM_INTEGRATION_TEXT_MODEL", "qwen2.5:0.5b")
+    model = os.environ.get("KRIYA_INTEGRATION_VISION_MODEL", "moondream:1.8b")
+    text_model = os.environ.get("KRIYA_INTEGRATION_TEXT_MODEL", "qwen2.5:0.5b")
     workspace = repository_workspace
     (workspace / "data").mkdir(parents=True)
     image_path = workspace / "data" / "blue-square.png"
@@ -87,7 +87,7 @@ def test_real_local_ollama_vision_inference_and_nonvision_refusal(repository_wor
     assert report["image"]["width"] == 16
     assert report["privacy"]["local_loopback_only"] is True
     assert report["privacy"]["network_used"] is False
-    assert report["privacy"]["image_persisted_by_axiom"] is False
+    assert report["privacy"]["image_persisted_by_kriya"] is False
 
     with pytest.raises(InferenceRuntimeError, match="did not explicitly report the vision capability"):
         run_local_vision(
@@ -101,7 +101,7 @@ def test_real_local_ollama_vision_inference_and_nonvision_refusal(repository_wor
 
 
 def test_real_local_piper_synthesis_and_whisper_transcription(repository_workspace: Path, monkeypatch):
-    models = Path(os.environ["AXIOM_SPEECH_MODEL_ROOTS"]).resolve(strict=True)
+    models = Path(os.environ["KRIYA_SPEECH_MODEL_ROOTS"]).resolve(strict=True)
     piper_voice = models / "en_US-lessac-medium.onnx"
     whisper_model = models / "ggml-tiny.en.bin"
     assert piper_voice.is_file()
@@ -110,9 +110,9 @@ def test_real_local_piper_synthesis_and_whisper_transcription(repository_workspa
 
     workspace = repository_workspace
     (workspace / "data").mkdir(parents=True)
-    monkeypatch.setenv("AXIOM_SPEECH_MODEL_ROOTS", str(models))
+    monkeypatch.setenv("KRIYA_SPEECH_MODEL_ROOTS", str(models))
 
-    source_text = "AXIOM runs local speech synthesis and recognition."
+    source_text = "KRIYA runs local speech synthesis and recognition."
     synthesized = synthesize_local_speech(
         str(piper_voice),
         source_text,
@@ -141,5 +141,5 @@ def test_real_local_piper_synthesis_and_whisper_transcription(repository_workspa
     assert transcribed["engine"] == "whisper.cpp"
     assert isinstance(transcribed["transcript"], str) and transcribed["transcript"].strip()
     assert transcribed["privacy"]["network_used"] is False
-    assert transcribed["privacy"]["audio_persisted_by_axiom"] is False
-    assert transcribed["privacy"]["transcript_persisted_by_axiom"] is False
+    assert transcribed["privacy"]["audio_persisted_by_kriya"] is False
+    assert transcribed["privacy"]["transcript_persisted_by_kriya"] is False

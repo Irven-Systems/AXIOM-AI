@@ -1,10 +1,10 @@
-# AXIOM Wiki source pages
+# KRIYA Wiki source pages
 
 These Markdown files are the maintained source copy for the separate GitHub Wiki. GitHub stores Wiki pages outside the main repository, so committing this folder does not itself publish the live Wiki.
 
 ## Publish to the GitHub Wiki
 
-Open https://github.com/manit6752025/AXIOM-AI/wiki and create or update pages using the matching filenames without `.md`: `Home`, `Getting-Started`, `Release-Notes-v0.3.0-beta.6`, `Control-Center-and-Module-Explorer`, `CLI-Guide`, `Workspace-Diagnostics-and-Support-Bundles`, `Local-API-and-Security`, `Workflow-Design-and-Execution-Boundaries`, and `Troubleshooting`.
+Open https://github.com/Irven-Systems/Kriya-AI/wiki and create or update pages using the matching filenames without `.md`: `Home`, `Getting-Started`, `Release-Notes-v0.3.0-beta.6`, `Control-Center-and-Module-Explorer`, `CLI-Guide`, `Workspace-Diagnostics-and-Support-Bundles`, `Local-API-and-Security`, `Workflow-Design-and-Execution-Boundaries`, and `Troubleshooting`.
 
 The page links in these files use GitHub Wiki slug syntax. After pasting them into the live Wiki, test the links from Home.
 

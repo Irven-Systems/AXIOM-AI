@@ -1,5 +1,5 @@
-const AUTH_KEY = "axiom.auth";
-const SESSION_KEY = "axiom.session";
+const AUTH_KEY = "kriya.auth";
+const SESSION_KEY = "kriya.session";
 
 export type PasswordRequirements = {
   length: boolean;

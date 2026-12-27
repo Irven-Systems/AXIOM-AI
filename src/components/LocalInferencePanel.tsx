@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Activity, BarChart3, Download, Info, Play, Power, RefreshCcw, Square } from "lucide-react";
-import { axiomApi, type LocalInferenceBenchmark, type LocalInferenceResult, type LocalInferenceStatus, type OllamaPullJob, type OllamaModelDetails, type OllamaRunningModels, type LocalInferenceStreamEvent } from "../api/client";
+import { kriyaApi, type LocalInferenceBenchmark, type LocalInferenceResult, type LocalInferenceStatus, type OllamaPullJob, type OllamaModelDetails, type OllamaRunningModels, type LocalInferenceStreamEvent } from "../api/client";
 
 function applyDefaultDenyToObjectSchemas(
   schema: Record<string, unknown>,
@@ -81,7 +81,7 @@ export default function LocalInferencePanel() {
     setLoading(true);
     setError("");
     try {
-      const next = await axiomApi.inferenceStatus();
+      const next = await kriyaApi.inferenceStatus();
       setStatus(next);
       setModel((current) => current && next.models.includes(current) ? current : next.models[0] || current);
     } catch (cause) {
@@ -96,7 +96,7 @@ export default function LocalInferencePanel() {
 
   const manageService = async (action: "start" | "stop") => {
     setServiceError(""); setServiceBusy(true);
-    try { if (action === "start") await axiomApi.startLocalOllama(); else await axiomApi.stopLocalOllama(); await refresh(); }
+    try { if (action === "start") await kriyaApi.startLocalOllama(); else await kriyaApi.stopLocalOllama(); await refresh(); }
     catch (cause) { setServiceError(cause instanceof Error ? cause.message : "Ollama service management failed."); await refresh(); }
     finally { setServiceBusy(false); }
   };
@@ -108,10 +108,10 @@ export default function LocalInferencePanel() {
     if (!online) { setPullError("Start Ollama before downloading a model."); return; }
     setPullBusy(true);
     try {
-      let job = await axiomApi.startOllamaModelPull(name); setPullJob(job);
+      let job = await kriyaApi.startOllamaModelPull(name); setPullJob(job);
       while (job.status === "queued" || job.status === "running") {
         await new Promise<void>((resolve) => window.setTimeout(resolve, 900));
-        job = await axiomApi.ollamaModelPullStatus(job.id); setPullJob(job);
+        job = await kriyaApi.ollamaModelPullStatus(job.id); setPullJob(job);
       }
       if (job.status === "completed") { setPullModelName(""); await refresh(); }
       else if (job.status === "failed") setPullError(job.error || "The model download failed.");
@@ -121,13 +121,13 @@ export default function LocalInferencePanel() {
 
   const cancelPull = async () => {
     if (!pullJob || !["queued", "running"].includes(pullJob.status)) return;
-    try { setPullJob(await axiomApi.cancelOllamaModelPull(pullJob.id)); }
+    try { setPullJob(await kriyaApi.cancelOllamaModelPull(pullJob.id)); }
     catch (cause) { setPullError(cause instanceof Error ? cause.message : "Could not cancel the model download."); }
   };
 
   const refreshRunningModels = async () => {
     setRunningError(""); setRunningBusy(true);
-    try { setRunningModels(await axiomApi.runningOllamaModels()); }
+    try { setRunningModels(await kriyaApi.runningOllamaModels()); }
     catch (cause) { setRunningError(cause instanceof Error ? cause.message : "Loaded model inventory is unavailable."); }
     finally { setRunningBusy(false); }
   };
@@ -136,7 +136,7 @@ export default function LocalInferencePanel() {
     setInspectError(""); setModelDetails(null);
     if (!online || !model.trim()) { setInspectError("Choose an installed local model while Ollama is online."); return; }
     setInspectBusy(true);
-    try { setModelDetails(await axiomApi.inspectOllamaModel(model.trim())); }
+    try { setModelDetails(await kriyaApi.inspectOllamaModel(model.trim())); }
     catch (cause) { setInspectError(cause instanceof Error ? cause.message : "Could not inspect the selected model."); }
     finally { setInspectBusy(false); }
   };
@@ -147,7 +147,7 @@ export default function LocalInferencePanel() {
     setUnloadBusy(true);
     setUnloadingModel(modelName);
     try {
-      const result = await axiomApi.unloadOllamaModel(modelName.trim());
+      const result = await kriyaApi.unloadOllamaModel(modelName.trim());
       setUnloadMessage(result.scope_note);
       if (runningModels) await refreshRunningModels();
     } catch (cause) { setUnloadMessage(cause instanceof Error ? cause.message : "Could not unload this model."); }
@@ -158,11 +158,11 @@ export default function LocalInferencePanel() {
     setRemoveMessage("");
     const modelName = model.trim();
     if (!online || !modelName || !status?.models.includes(modelName)) { setRemoveMessage("Choose an exact installed model tag before removing it."); return; }
-    const confirmed = window.confirm(`Permanently remove the downloaded Ollama model tag “${modelName}”? This cannot be undone from AXIOM. Model blobs shared with other tags may remain.`);
+    const confirmed = window.confirm(`Permanently remove the downloaded Ollama model tag “${modelName}”? This cannot be undone from KRIYA. Model blobs shared with other tags may remain.`);
     if (!confirmed) return;
     setRemoveBusy(true);
     try {
-      const result = await axiomApi.removeOllamaModel(modelName);
+      const result = await kriyaApi.removeOllamaModel(modelName);
       setRemoveMessage(result.removed ? `${modelName} was removed from the local Ollama inventory. ${result.scope_note}` : `Ollama did not confirm removal of ${modelName}.`);
       if (result.removed) {
         setModel(""); setResult(null); setModelDetails(null);
@@ -238,7 +238,7 @@ export default function LocalInferencePanel() {
     };
     try {
       if (responseSchema) {
-        const finalResult = await axiomApi.generateStructuredLocalInference({
+        const finalResult = await kriyaApi.generateStructuredLocalInference({
           ...input,
           json_schema: responseSchema,
         });
@@ -246,7 +246,7 @@ export default function LocalInferencePanel() {
       } else {
         const controller = new AbortController();
         setStreamController(controller);
-        const finalResult = await axiomApi.streamLocalInference(
+        const finalResult = await kriyaApi.streamLocalInference(
           input,
           (event: LocalInferenceStreamEvent) => {
             if (event.type === "token") {
@@ -302,7 +302,7 @@ export default function LocalInferencePanel() {
     }
     setBenchmarkBusy(true);
     try {
-      setBenchmark(await axiomApi.runLocalInferenceBenchmark({
+      setBenchmark(await kriyaApi.runLocalInferenceBenchmark({
         model: model.trim(),
         prompt,
         num_predict: tokenLimit,
@@ -328,17 +328,17 @@ export default function LocalInferencePanel() {
       <div className="integration-form-actions">
         <button type="button" className="button secondary-button" onClick={() => void refresh()} disabled={loading || running || serviceBusy}><RefreshCcw size={14} /> {loading ? "Checking" : "Check runtime"}</button>
         <button type="button" className="button primary-button" onClick={() => void manageService("start")} disabled={loading || serviceBusy || online || status?.service_can_start === false || !status?.runtime_installed}><Power size={14} /> {serviceBusy ? "Managing…" : "Start Ollama"}</button>
-        <button type="button" className="button secondary-button" onClick={() => void manageService("stop")} disabled={loading || serviceBusy || status?.service_can_stop !== true}><Square size={13} /> Stop AXIOM service</button>
+        <button type="button" className="button secondary-button" onClick={() => void manageService("stop")} disabled={loading || serviceBusy || status?.service_can_stop !== true}><Square size={13} /> Stop KRIYA service</button>
       </div>
     </div>
-    <p>Generate text with a model already installed in Ollama. AXIOM sends requests only to <code>127.0.0.1:11434</code>; it does not download models or call a cloud inference API.</p>
+    <p>Generate text with a model already installed in Ollama. KRIYA sends requests only to <code>127.0.0.1:11434</code>; it does not download models or call a cloud inference API.</p>
     <div className="status-strip" aria-label="Local inference status">
       <div className="status-strip-item">
         <span className={`status-pill ${online ? "success" : "warning"}`}><i />{loading ? "CHECKING" : online ? "OLLAMA ONLINE" : "OLLAMA OFFLINE"}</span>
         <div><b>{online ? `${status?.models.length ?? 0} local models` : "Runtime unavailable"}</b><span>{status?.runtime_installed ? "Ollama executable detected" : "Ollama executable not detected"}</span></div>
       </div>
     </div>
-    <p className="quiet-note">{status?.service_message || "Service management is restricted to Ollama processes started and verified by AXIOM."} AXIOM-managed services bind to <code>127.0.0.1:11434</code>.</p>
+    <p className="quiet-note">{status?.service_message || "Service management is restricted to Ollama processes started and verified by KRIYA."} KRIYA-managed services bind to <code>127.0.0.1:11434</code>.</p>
     {serviceError && <div className="inline-alert warning" role="alert">{serviceError}</div>}
     {!loading && !online && <div className="inline-alert warning" role="status">{status?.error || error || "Ollama is offline."} {status?.runtime_installed ? "Start Ollama to run or download a model." : "Install Ollama for your operating system, then refresh status."}</div>}
     <section className="surface" aria-labelledby="ollama-pull-title" style={{ marginTop: 16, padding: 16, border: "1px solid var(--line-strong)", borderRadius: 2, background: "var(--surface)" }}>
@@ -358,8 +358,8 @@ export default function LocalInferencePanel() {
     <form onSubmit={(event) => void run(event)}>
       <label className="field">
         <span className="field-label-row"><span>Model name</span></span>
-        <input list="axiom-local-model-options" value={model} onChange={(event) => setModel(event.target.value)} maxLength={120} placeholder="e.g. qwen2.5:0.5b" autoComplete="off" />
-        <datalist id="axiom-local-model-options">{(status?.models || []).map((name) => <option key={name} value={name} />)}</datalist>
+        <input list="kriya-local-model-options" value={model} onChange={(event) => setModel(event.target.value)} maxLength={120} placeholder="e.g. qwen2.5:0.5b" autoComplete="off" />
+        <datalist id="kriya-local-model-options">{(status?.models || []).map((name) => <option key={name} value={name} />)}</datalist>
         <small>{status?.models.length ? "Suggestions come from the local model inventory." : "Enter an exact model name that has already been pulled locally."}</small>
       </label>
       <div className="integration-form-actions">

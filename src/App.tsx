@@ -1,11 +1,11 @@
-import AxiomOptimizer from "./components/AxiomOptimizer";
-import AxiomQuantizer from "./components/AxiomQuantizer";
+import KriyaOptimizer from "./components/KriyaOptimizer";
+import KriyaQuantizer from "./components/KriyaQuantizer";
 import ApiPlayground from "./components/ApiPlayground";
 import HardwareSnapshotPanel from "./components/HardwareSnapshotPanel";
 import RuntimeConnectorPanel from "./components/RuntimeConnectorPanel";
 import RuntimeTracePanel from "./components/RuntimeTracePanel";
 import EngineTelemetryMonitor from "./components/EngineTelemetryMonitor";
-import LocalAxiomEnginePanel from "./components/LocalAxiomEnginePanel";
+import LocalKriyaEnginePanel from "./components/LocalKriyaEnginePanel";
 import EngineServingProfilesPanel from "./components/EngineServingProfilesPanel";
 import LocalEngineFabricPanel from "./components/LocalEngineFabricPanel";
 import LocalInferencePanel from "./components/LocalInferencePanel";
@@ -31,7 +31,7 @@ import {
   FormField as Field,
 } from "./components/ui/AccessiblePatterns";
 import {
-  axiomApi,
+  kriyaApi,
   getPendingApiRequestCount,
   type DatasetCleaningPreview,
   type DatasetManifest,
@@ -185,7 +185,7 @@ type Page =
 
 type Theme = "dark" | "light";
 type LayoutDensity = "comfortable" | "compact";
-type AccentColor = "lime" | "blue" | "violet";
+type AccentColor = "white" | "blue" | "violet";
 type AppPreferences = {
   sessionTimeoutMinutes: number;
   density: LayoutDensity;
@@ -324,7 +324,7 @@ const navItems: NavItem[] = [
   {
     id: "updates",
     label: "Software updates",
-    description: "Check and install verified AXIOM releases",
+    description: "Check and install verified KRIYA releases",
     icon: ArrowDownToLine,
     section: "SYSTEM",
   },
@@ -436,7 +436,7 @@ const pageMeta: Record<
   modules: {
     label: "Module Explorer",
     kicker: "PLATFORM DIRECTORY / GUI · CLI · API",
-    description: "A searchable map of AXIOM capabilities, where each one lives, and how to open the available interface.",
+    description: "A searchable map of KRIYA capabilities, where each one lives, and how to open the available interface.",
   },
   logs: {
     label: "Logs",
@@ -526,19 +526,19 @@ type StoredAdminRecord = {
   updatedAt: number;
 };
 
-const ADMIN_KEY = "axiom-admin-v2";
-const LEGACY_ADMIN_KEY = "axiom-admin";
-const SESSION_KEY = "axiom-session";
-const REMEMBERED_SESSION_KEY = "axiom-remembered-session";
-const REMEMBER_PREFERENCE_KEY = "axiom-remember-me";
-const THEME_KEY = "axiom-theme";
-const PREFERENCES_KEY = "axiom-preferences-v1";
-const LAST_ACTIVITY_KEY = "axiom-last-activity";
+const ADMIN_KEY = "kriya-admin-v2";
+const LEGACY_ADMIN_KEY = "kriya-admin";
+const SESSION_KEY = "kriya-session";
+const REMEMBERED_SESSION_KEY = "kriya-remembered-session";
+const REMEMBER_PREFERENCE_KEY = "kriya-remember-me";
+const THEME_KEY = "kriya-theme";
+const PREFERENCES_KEY = "kriya-preferences-v1";
+const LAST_ACTIVITY_KEY = "kriya-last-activity";
 
 const DEFAULT_PREFERENCES: AppPreferences = {
   sessionTimeoutMinutes: 30,
   density: "comfortable",
-  accentColor: "lime",
+  accentColor: "white",
   reduceMotion: false,
   lowPowerMode: false,
   dashboardRefreshSeconds: 10,
@@ -564,7 +564,9 @@ function readPreferences(): AppPreferences {
     return {
       sessionTimeoutMinutes,
       density: stored.density === "compact" ? "compact" : "comfortable",
-      accentColor: stored.accentColor === "blue" || stored.accentColor === "violet" ? stored.accentColor : "lime",
+      // Older saved preferences used "lime" as the default accent. Keep those
+      // browser profiles usable while migrating them to Kriya's neutral palette.
+      accentColor: stored.accentColor === "blue" || stored.accentColor === "violet" ? stored.accentColor : "white",
       reduceMotion: stored.reduceMotion === true,
       lowPowerMode,
       // Low-power and recurring dashboard polling are incompatible; normalize
@@ -592,7 +594,7 @@ function validatePreferences(preferences: AppPreferences): string | null {
   return null;
 }
 
-const ADMIN_VERIFIER = "AXIOM-ADMIN-VERIFIER-V1";
+const ADMIN_VERIFIER = "KRIYA-ADMIN-VERIFIER-V1";
 
 function encodeBase64(bytes: Uint8Array): string {
   let binary = "";
@@ -699,7 +701,7 @@ function isAuthenticated(): boolean {
   const lastActivityRaw = localStorage.getItem(LAST_ACTIVITY_KEY);
   const lastActivity = Number(lastActivityRaw);
   if (!lastActivityRaw || !Number.isFinite(lastActivity) || lastActivity <= 0) {
-    // Preserve sessions created by an older AXIOM version, starting the new
+    // Preserve sessions created by an older KRIYA version, starting the new
     // configurable idle timer from the first upgraded page load.
     localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
     return true;
@@ -784,10 +786,10 @@ function App() {
   const [theme, setTheme] = useState<Theme>(getStoredTheme);
   const [preferences, setPreferences] = useState<AppPreferences>(readPreferences);
   const [booted, setBooted] = useState(
-    () => localStorage.getItem("axiom-booted") === "1",
+    () => localStorage.getItem("kriya-booted") === "1",
   );
   const [setupDone, setSetupDone] = useState(
-    () => localStorage.getItem("axiom-setup") === "1" && Boolean(readAdmin()),
+    () => localStorage.getItem("kriya-setup") === "1" && Boolean(readAdmin()),
   );
   const [authenticated, setAuthenticated] = useState(isAuthenticated);
   const [page, setPage] = useState<Page>(pageFromLocation);
@@ -815,7 +817,7 @@ function App() {
       if (stopped || checking || document.visibilityState === "hidden") return;
       checking = true;
       try {
-        const latest = await axiomApi.uiBuildFingerprint();
+        const latest = await kriyaApi.uiBuildFingerprint();
         if (stopped) return;
         if (baseline === null) {
           baseline = latest.fingerprint;
@@ -854,7 +856,7 @@ function App() {
       status: current.status === "online" ? "online" : "checking",
     }));
     try {
-      const health = await axiomApi.health();
+      const health = await kriyaApi.health();
       const checkedAt = Date.now();
       setBackendConnection((current) => ({
         status: health.status === "ok" ? "online" : "offline",
@@ -879,14 +881,14 @@ function App() {
         setBackendConnection((current) => ({ ...current, lastSuccessAt: detail.at ?? current.lastSuccessAt }));
       }
     };
-    window.addEventListener("axiom:api-request-start", onRequestStart);
-    window.addEventListener("axiom:api-request-end", onRequestEnd);
+    window.addEventListener("kriya:api-request-start", onRequestStart);
+    window.addEventListener("kriya:api-request-end", onRequestEnd);
     // Child page effects can dispatch requests before this parent effect subscribes.
     // Reconcile the snapshot after subscribing so those starts are not lost.
     setPendingApiRequests(getPendingApiRequestCount());
     return () => {
-      window.removeEventListener("axiom:api-request-start", onRequestStart);
-      window.removeEventListener("axiom:api-request-end", onRequestEnd);
+      window.removeEventListener("kriya:api-request-start", onRequestStart);
+      window.removeEventListener("kriya:api-request-end", onRequestEnd);
     };
   }, []);
 
@@ -1049,7 +1051,7 @@ function App() {
         theme={theme}
         setTheme={setAndPersistTheme}
         onStart={() => {
-          localStorage.setItem("axiom-booted", "1");
+          localStorage.setItem("kriya-booted", "1");
           setBooted(true);
         }}
       />
@@ -1063,7 +1065,7 @@ function App() {
         setTheme={setAndPersistTheme}
         onComplete={async (username, password) => {
           await saveAdministrator(username, password);
-          localStorage.setItem("axiom-setup", "1");
+          localStorage.setItem("kriya-setup", "1");
           setUsername(username.trim());
           sessionStorage.removeItem(SESSION_KEY);
           localStorage.removeItem(REMEMBERED_SESSION_KEY);
@@ -1177,8 +1179,8 @@ function App() {
   );
 }
 
-function AxiomMark({ small = false }: { small?: boolean }) {
-  return <img className={`axiom-mark ${small ? "small" : ""}`} src="./axiom-mark.svg" alt="" aria-hidden="true" draggable={false} />;
+function KriyaMark({ small = false }: { small?: boolean }) {
+  return <img className={`kriya-mark ${small ? "small" : ""}`} src="./kriya-mark.svg" alt="" aria-hidden="true" draggable={false} />;
 }
 
 function ThemeToggle({ theme, setTheme }: { theme: Theme; setTheme: (theme: Theme) => void }) {
@@ -1216,7 +1218,7 @@ function Welcome({
       <div className="welcome-grid">
         <section className="welcome-copy" aria-labelledby="welcome-title">
           <StepRail current={1} />
-          <p className="eyebrow">FIRST BOOT / AXIOM CONTROL CENTER</p>
+          <p className="eyebrow">FIRST BOOT / KRIYA CONTROL CENTER</p>
           <h1 id="welcome-title">
             Build AI.
             <br />
@@ -1236,15 +1238,15 @@ function Welcome({
           </div>
         </section>
 
-        <section className="preview-frame" aria-label="AXIOM workspace preview">
+        <section className="preview-frame" aria-label="KRIYA workspace preview">
           <div className="preview-header">
             <div className="window-controls" aria-hidden="true"><i /><i /><i /></div>
-            <span>AXIOM / CONTROL CENTER</span>
+            <span>KRIYA / CONTROL CENTER</span>
             <StatusPill tone="success">LOCAL</StatusPill>
           </div>
           <div className="preview-body">
             <div className="preview-sidebar">
-              <AxiomMark small />
+              <KriyaMark small />
               <span className="preview-line active" />
               <span className="preview-line" />
               <span className="preview-line" />
@@ -1269,7 +1271,7 @@ function Welcome({
       </div>
 
       <div className="auth-footer">
-        <span>AXIOM / 0.3.0-beta.8</span>
+        <span>KRIYA / 0.3.0-beta.8</span>
         <span>LOCAL · PRIVATE · ENGINEERED FOR AI</span>
       </div>
     </div>
@@ -1279,9 +1281,9 @@ function Welcome({
 function BrandLockup() {
   return (
     <div className="brand-lockup">
-      <AxiomMark />
+      <KriyaMark />
       <div>
-        <b>AXIOM</b>
+        <b>KRIYA</b>
         <span>AI ENGINEERING PLATFORM</span>
       </div>
     </div>
@@ -1366,7 +1368,7 @@ function Setup({
             </div>
             <p className="eyebrow">STEP 2 OF 3 / ADMINISTRATOR</p>
             <h1>Create your administrator.</h1>
-            <p className="form-intro">This account protects access to the AXIOM Control Center on this installation.</p>
+            <p className="form-intro">This account protects access to the KRIYA Control Center on this installation.</p>
 
             <Field label="Username" htmlFor="setup-username" hint={usernameValid ? "Username is ready" : "Use at least 3 characters"}>
               <input
@@ -1441,7 +1443,7 @@ function Setup({
         )}
       </div>
 
-      <div className="auth-footer"><span>AXIOM / FIRST BOOT</span><span>YOUR WORKSPACE STAYS LOCAL</span></div>
+      <div className="auth-footer"><span>KRIYA / FIRST BOOT</span><span>YOUR WORKSPACE STAYS LOCAL</span></div>
     </div>
   );
 }
@@ -1490,7 +1492,7 @@ function LoginScreen({
 
       onLogin(rememberMe);
     } catch {
-      setError("Unable to authenticate with the local AXIOM account.");
+      setError("Unable to authenticate with the local KRIYA account.");
     } finally {
       setLoading(false);
     }
@@ -1562,7 +1564,7 @@ function LoginScreen({
           <p className="form-note"><ShieldCheck size={14} /> Passwords are never stored. Remembered sign-in stays in this local browser profile; uncheck the option to use the inactivity timeout.</p>
         </form>
       </div>
-      <div className="auth-footer"><span>AXIOM / CONTROL CENTER</span><span>LOCAL · PRIVATE · INSPECTABLE</span></div>
+      <div className="auth-footer"><span>KRIYA / CONTROL CENTER</span><span>LOCAL · PRIVATE · INSPECTABLE</span></div>
     </div>
   );
 }
@@ -1597,18 +1599,18 @@ function Sidebar({
 
   useEffect(() => {
     let active = true;
-    void axiomApi.workspaces().then((catalog) => {
+    void kriyaApi.workspaces().then((catalog) => {
       if (!active) return;
       setWorkspaceCatalog(catalog);
-      const rememberedId = localStorage.getItem("axiom-active-workspace");
+      const rememberedId = localStorage.getItem("kriya-active-workspace");
       if (!rememberedId || !catalog.workspaces.some((workspace) => workspace.id === rememberedId)) {
-        localStorage.setItem("axiom-active-workspace", catalog.active_workspace_id);
+        localStorage.setItem("kriya-active-workspace", catalog.active_workspace_id);
       }
     }).catch(() => {
       if (!active) return;
       // A removed workspace must not strand the shell on a permanently invalid header.
-      if (localStorage.getItem("axiom-active-workspace")) {
-        localStorage.removeItem("axiom-active-workspace");
+      if (localStorage.getItem("kriya-active-workspace")) {
+        localStorage.removeItem("kriya-active-workspace");
         window.location.reload();
         return;
       }
@@ -1619,12 +1621,12 @@ function Sidebar({
 
   useEffect(() => {
     const refreshWorkspaceCatalog = () => {
-      void axiomApi.workspaces().then(setWorkspaceCatalog).catch(() => {
+      void kriyaApi.workspaces().then(setWorkspaceCatalog).catch(() => {
         setWorkspaceError("Workspace catalog could not be refreshed after the restore operation.");
       });
     };
-    window.addEventListener("axiom:workspaces-changed", refreshWorkspaceCatalog);
-    return () => window.removeEventListener("axiom:workspaces-changed", refreshWorkspaceCatalog);
+    window.addEventListener("kriya:workspaces-changed", refreshWorkspaceCatalog);
+    return () => window.removeEventListener("kriya:workspaces-changed", refreshWorkspaceCatalog);
   }, []);
 
   useEffect(() => {
@@ -1664,11 +1666,11 @@ function Sidebar({
     setWorkspaceError("");
     try {
       if (workspaceDialog === "create") {
-        const result = await axiomApi.createWorkspace(normalized);
-        localStorage.setItem("axiom-active-workspace", result.workspace.id);
+        const result = await kriyaApi.createWorkspace(normalized);
+        localStorage.setItem("kriya-active-workspace", result.workspace.id);
         window.location.reload();
       } else if (workspaceDialog === "rename" && activeWorkspace) {
-        const result = await axiomApi.renameWorkspace(activeWorkspace.id, normalized);
+        const result = await kriyaApi.renameWorkspace(activeWorkspace.id, normalized);
         setWorkspaceCatalog((current) => current ? {
           ...current,
           workspaces: current.workspaces.map((workspace) =>
@@ -1687,7 +1689,7 @@ function Sidebar({
   const switchWorkspace = (workspaceId: string) => {
     setWorkspaceMenuOpen(false);
     if (workspaceId === workspaceCatalog?.active_workspace_id) return;
-    localStorage.setItem("axiom-active-workspace", workspaceId);
+    localStorage.setItem("kriya-active-workspace", workspaceId);
     window.location.reload();
   };
 
@@ -1702,8 +1704,8 @@ function Sidebar({
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={toggleCollapsed}
         >
-          <AxiomMark />
-          <span className="brand-button-copy"><b>AXIOM</b><small>AI ENGINEERING PLATFORM</small></span>
+          <KriyaMark />
+          <span className="brand-button-copy"><b>KRIYA</b><small>AI ENGINEERING PLATFORM</small></span>
         </button>
         <button type="button" className="icon-button sidebar-close" aria-label="Close navigation" onClick={closeMobile}>
           <PanelLeftClose size={17} />
@@ -1772,7 +1774,7 @@ function Sidebar({
 
       <div className="sidebar-bottom">
         <div className="core-status"><span><i className="status-dot" /> UI shell</span><b>READY</b></div>
-        <p>AXIOM / BUILD AI. OWN AI.</p>
+        <p>KRIYA / BUILD AI. OWN AI.</p>
       </div>
     </aside>
     {workspaceDialog && (
@@ -1939,7 +1941,7 @@ function Topbar({
         <button type="button" className="mobile-menu-button icon-button" aria-label="Open navigation" onClick={onOpenNavigation}>
           <Menu size={18} />
         </button>
-        <span className="breadcrumb-root">AXIOM</span><ChevronRight size={14} /><span>{meta.label}</span>
+        <span className="breadcrumb-root">KRIYA</span><ChevronRight size={14} /><span>{meta.label}</span>
       </div>
 
       <div className="topbar-actions">
@@ -2082,9 +2084,9 @@ function WorkspacePage({
 }) {
   switch (page) {
     case "optimizer":
-      return <AxiomOptimizer />;
+      return <KriyaOptimizer />;
     case "quantizer":
-      return <AxiomQuantizer />;
+      return <KriyaQuantizer />;
     case "dashboard":
       return <Dashboard
         username={username}
@@ -2175,10 +2177,10 @@ function Dashboard({
   const refreshWorkspace = async () => {
     setRefreshing(true);
     const [modelResult, datasetResult, runtimeResult, eventResult] = await Promise.allSettled([
-      axiomApi.models(),
-      axiomApi.datasets(),
-      axiomApi.runtime(),
-      axiomApi.events(),
+      kriyaApi.models(),
+      kriyaApi.datasets(),
+      kriyaApi.runtime(),
+      kriyaApi.events(),
     ]);
     if (modelResult.status === "fulfilled") setModels(modelResult.value);
     if (datasetResult.status === "fulfilled") setDatasets(datasetResult.value);
@@ -2190,7 +2192,7 @@ function Dashboard({
   useEffect(() => {
     let active = true;
     const checkHealth = () => {
-      axiomApi.health()
+      kriyaApi.health()
         .then((data) => {
           if (active) setApiStatus(data.status === "ok" ? "online" : "offline");
         })
@@ -2224,7 +2226,7 @@ function Dashboard({
 
       <section className="status-strip" aria-label="Workspace status">
         <div className="status-strip-item primary"><StatusPill tone="success">READY</StatusPill><div><b>Local workspace</b><span>Control Center loaded</span></div></div>
-        <div className="status-strip-item"><StatusPill tone={apiTone}>{apiStatus === "online" ? "ONLINE" : apiStatus === "checking" ? "CHECKING" : "OFFLINE"}</StatusPill><div><b>AXIOM backend</b><span>{apiLabel}</span></div></div>
+        <div className="status-strip-item"><StatusPill tone={apiTone}>{apiStatus === "online" ? "ONLINE" : apiStatus === "checking" ? "CHECKING" : "OFFLINE"}</StatusPill><div><b>KRIYA backend</b><span>{apiLabel}</span></div></div>
         <div className="status-strip-item"><StatusPill tone="neutral">LOCAL</StatusPill><div><b>Session security</b><span>Administrator session active</span></div></div>
       </section>
 
@@ -2248,7 +2250,7 @@ function Dashboard({
             <div><h3>{models?.length ? "Build a hardware-aware plan" : "Register a local model"}</h3><p>{models?.length ? "Use the local hardware snapshot to choose a training approach." : "Add a model to the registry, then plan around the hardware available here."}</p><button type="button" className="button small-button primary-button" onClick={() => setPage(models?.length ? "training" : "models")}><ArrowRight size={15} /> {models?.length ? "Open training" : "Open models"}</button></div>
           </div>
           <div className="surface-divider" />
-          <div className="inline-meta"><span><TerminalSquare size={14} /> CLI companion</span><code>{models?.length ? "axiom train plan 7 --method qlora" : "axiom model list"}</code></div>
+          <div className="inline-meta"><span><TerminalSquare size={14} /> CLI companion</span><code>{models?.length ? "kriya train plan 7 --method qlora" : "kriya model list"}</code></div>
         </Surface>
 
         <Surface className="module-surface" title="Platform map" eyebrow="WORKSPACE VIEWS" action={<button type="button" className="text-button" onClick={() => setPage("modules")}>All modules <ArrowRight size={15} /></button>}>
@@ -2256,7 +2258,7 @@ function Dashboard({
         </Surface>
 
         <Surface title="About this workspace" eyebrow="LOCAL FIRST">
-          <div className="empty-copy"><h3>{apiStatus === "online" ? "Backend is connected" : "Backend connection required"}</h3><p>Inventory and planning requests use the local AXIOM API. Plans are estimates; this interface does not start training or inference.</p><button type="button" className="text-button" onClick={() => setPage("logs")}>Open event log <ArrowRight size={15} /></button></div>
+          <div className="empty-copy"><h3>{apiStatus === "online" ? "Backend is connected" : "Backend connection required"}</h3><p>Inventory and planning requests use the local KRIYA API. Plans are estimates; this interface does not start training or inference.</p><button type="button" className="text-button" onClick={() => setPage("logs")}>Open event log <ArrowRight size={15} /></button></div>
         </Surface>
       </div>
     </>
@@ -2321,7 +2323,7 @@ type SavedModelRegistryFilter = {
   filters: ModelRegistryFilters;
 };
 
-const SAVED_MODEL_FILTERS_KEY = "axiom.saved-model-registry-filters.v1";
+const SAVED_MODEL_FILTERS_KEY = "kriya.saved-model-registry-filters.v1";
 
 function readSavedModelRegistryFilters(): SavedModelRegistryFilter[] {
   try {
@@ -2412,7 +2414,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
     setLoading(true);
     setError("");
     try {
-      const page = await axiomApi.modelsPage(0, 25, filters);
+      const page = await kriyaApi.modelsPage(0, 25, filters);
       setModels(page.models);
       setModelTotal(page.total);
       setHasMore(page.has_more);
@@ -2475,7 +2477,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
     setProvenance(null);
     setProvenanceError("");
     try {
-      const result = await axiomApi.discoverModels();
+      const result = await kriyaApi.discoverModels();
       setDiscovery(result);
       onNotify(result.candidates.length ? `Found ${result.candidates.length} local model folder${result.candidates.length === 1 ? "" : "s"}.` : "No local model folders found under models/.", result.candidates.length ? "success" : "neutral");
     } catch (cause) {
@@ -2487,7 +2489,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
 
   const inspectCandidate = async (candidate: WorkspaceModelCandidate) => {
     try {
-      const result = await axiomApi.inspectModel(candidate.path);
+      const result = await kriyaApi.inspectModel(candidate.path);
       setInspection(result.inspection);
       return result.inspection;
     } catch (cause) {
@@ -2504,7 +2506,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
       const registered = models.find((model) =>
         model.source === candidate.path || model.source === `models/${candidate.path}`,
       );
-      const result = await axiomApi.inspectModelProvenance(candidate.path, registered?.id);
+      const result = await kriyaApi.inspectModelProvenance(candidate.path, registered?.id);
       setProvenance(result.provenance);
     } catch (cause) {
       setProvenanceError(cause instanceof Error ? cause.message : "Model provenance inspection failed.");
@@ -2518,7 +2520,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
     setCompatibilityError("");
     setCompatibilityReport(null);
     try {
-      const result = await axiomApi.modelCompatibility(model.id);
+      const result = await kriyaApi.modelCompatibility(model.id);
       setCompatibilityReport(result.report);
     } catch (cause) {
       setCompatibilityError(cause instanceof Error ? cause.message : "Hardware fit report could not be generated.");
@@ -2531,7 +2533,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
     setRuntimeMatrixBusy(true);
     setRuntimeMatrixError("");
     try {
-      const result = await axiomApi.modelRuntimeMatrix(forceRefresh);
+      const result = await kriyaApi.modelRuntimeMatrix(forceRefresh);
       setRuntimeMatrix(result.matrix);
     } catch (cause) {
       setRuntimeMatrixError(cause instanceof Error ? cause.message : "Local runtime evidence could not be collected.");
@@ -2557,7 +2559,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
   const loadMore = async () => {
     setLoadingMore(true);
     try {
-      const page = await axiomApi.modelsPage(models.length, 25, appliedFilters);
+      const page = await kriyaApi.modelsPage(models.length, 25, appliedFilters);
       setModels((current) => [...current, ...page.models]);
       setModelTotal(page.total);
       setHasMore(page.has_more);
@@ -2583,7 +2585,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
     }
     setSaving(true);
     try {
-      await axiomApi.addModel({
+      await kriyaApi.addModel({
         name,
         source,
         format,
@@ -2618,7 +2620,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
       setTags("");
       setWorkspaceLabels("");
       setFormOpen(false);
-      onNotify("Model registered in the local AXIOM inventory.", "success");
+      onNotify("Model registered in the local KRIYA inventory.", "success");
       await refresh();
     } catch (cause) {
       onNotify(cause instanceof Error ? cause.message : "Model registration failed.", "warning");
@@ -2629,7 +2631,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
 
   const toggleFavorite = async (model: WorkspaceModel) => {
     try {
-      const result = await axiomApi.updateModel(model.id, { favorite: !model.favorite });
+      const result = await kriyaApi.updateModel(model.id, { favorite: !model.favorite });
       setModels((current) => current.map((item) => item.id === model.id ? result.model : item));
       if (favoriteOnly || sortBy === "favorite") await refresh();
     } catch (cause) {
@@ -2641,7 +2643,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
     if (!removing) return;
     setRemovingBusy(true);
     try {
-      const result = await axiomApi.removeModel(removing.id);
+      const result = await kriyaApi.removeModel(removing.id);
       onNotify(`${result.removed.name} removed from registry. Local weights were not deleted.`, "success");
       setRemoving(null);
       await refresh();
@@ -2654,9 +2656,9 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
 
   const exportModels = async () => {
     try {
-      const payload = await axiomApi.exportModels();
+      const payload = await kriyaApi.exportModels();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      downloadBlob(blob, "axiom-model-registry.json");
+      downloadBlob(blob, "kriya-model-registry.json");
       onNotify("Model registry export downloaded.", "success");
     } catch (cause) {
       onNotify(cause instanceof Error ? cause.message : "Model registry export failed.", "warning");
@@ -2671,9 +2673,9 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
       if (file.size > 4 * 1024 * 1024) throw new Error("Import files must be 4 MB or smaller.");
       const payload = JSON.parse(await file.text()) as { schema_version?: unknown; models?: unknown };
       if (payload.schema_version !== 1 || !Array.isArray(payload.models)) {
-        throw new Error("Choose an AXIOM model registry export with schema_version 1.");
+        throw new Error("Choose an KRIYA model registry export with schema_version 1.");
       }
-      const result = await axiomApi.importModels({ schema_version: 1, models: payload.models as WorkspaceModel[] });
+      const result = await kriyaApi.importModels({ schema_version: 1, models: payload.models as WorkspaceModel[] });
       onNotify(`Imported ${result.imported} model records.`, "success");
       await refresh();
     } catch (cause) {
@@ -2740,7 +2742,7 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
         <label className="field"><span className="field-label-row"><span>Workspace labels, comma-separated</span></span><input aria-label="Workspace labels" value={workspaceLabels} onChange={(event) => setWorkspaceLabels(event.target.value)} maxLength={1200} placeholder="production, reviewed, team-a" /></label>
         <div className="integration-form-actions"><button type="button" className="button secondary-button" onClick={() => setFormOpen(false)}>Cancel</button><button type="submit" className="button primary-button" disabled={saving || !name.trim() || !source.trim() || !format.trim() || !validSizeBytes || !validContentSha256}>{saving ? "Registering…" : "Save to registry"}</button></div>
       </form>
-      <p className="quiet-note">This saves metadata only. It does not download, move, or inspect model files. Registry import accepts AXIOM schema version 1 and never overwrites existing entries.</p>
+      <p className="quiet-note">This saves metadata only. It does not download, move, or inspect model files. Registry import accepts KRIYA schema version 1 and never overwrites existing entries.</p>
     </Surface>}
     {discovery && <Surface title="Local model folders" eyebrow="SAFE DISCOVERY">
       <p className="quiet-note">Scans at most 5,000 folders, four levels deep, and reports at most 100 candidates. Symlinked folders and files are skipped. Discovery is limited to models/.</p>
@@ -2791,9 +2793,9 @@ function Models({ onNotify }: { onNotify: (message: string, tone?: Tone) => void
     </Surface>}
     <Surface title="Model registry" eyebrow="LOCAL INVENTORY">
       {error ? <InlineAlert tone="warning" role="alert">{error}</InlineAlert> : null}
-      {loading ? <div className="loading-state" role="status">Loading model registry…</div> : models.length ? <><div className="module-list">{models.map((model) => <div className="module-row model-registry-row" key={model.id}><span className="module-icon"><BrainCircuit size={17} /></span><span className="module-copy"><b>{model.name}</b><small>Source: {model.source} · {model.format}{model.parameters ? ` · ${model.parameters}` : ""}{model.quantization ? ` · ${model.quantization}` : ""}{model.architecture ? ` · ${model.architecture}` : ""}{model.license ? ` · ${model.license}` : ""}{model.size_bytes !== null && model.size_bytes !== undefined ? ` · ${formatBytes(model.size_bytes)}` : ""} · licence review {model.license_review ?? "unreviewed"}{model.source_attribution ? ` · by ${model.source_attribution}` : ""}{model.source_revision ? ` · revision ${model.source_revision}` : ""}{model.tags?.length ? ` · ${model.tags.join(", ")}` : ""}{model.workspace_labels?.length ? ` · Workspace: ${model.workspace_labels.join(", ")}` : ""}</small>{model.source_url ? <a href={model.source_url} target="_blank" rel="noreferrer" className="quiet-note">Source page</a> : null}</span><button type="button" className="icon-button" aria-label={`${model.favorite ? "Remove" : "Add"} ${model.name} ${model.favorite ? "favorite" : "to favorites"}`} title={model.favorite ? "Remove favorite" : "Add favorite"} onClick={() => void toggleFavorite(model)}><Star size={15} fill={model.favorite ? "currentColor" : "none"} /></button><button type="button" className="icon-button" aria-label={`Check hardware fit for ${model.name}`} title={compatibilityBusyId === model.id ? "Checking hardware fit…" : "Estimate hardware fit"} disabled={compatibilityBusyId === model.id} onClick={() => void inspectCompatibility(model)}><Gauge size={15} /></button><button type="button" className="icon-button danger-icon-button" aria-label={`Remove ${model.name} from registry`} title="Remove registry entry" onClick={() => setRemoving(model)}><Trash2 size={15} /></button></div>)}</div>{hasMore && <div className="pagination-actions"><button type="button" className="button secondary-button" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more models"}</button></div>}</> : <EmptyState icon={BrainCircuit} title="Registry is empty" description="Register model metadata here or use the CLI. Model files remain where they are." action={<CliReference command="axiom model add my-model local safetensors" />} />}
+      {loading ? <div className="loading-state" role="status">Loading model registry…</div> : models.length ? <><div className="module-list">{models.map((model) => <div className="module-row model-registry-row" key={model.id}><span className="module-icon"><BrainCircuit size={17} /></span><span className="module-copy"><b>{model.name}</b><small>Source: {model.source} · {model.format}{model.parameters ? ` · ${model.parameters}` : ""}{model.quantization ? ` · ${model.quantization}` : ""}{model.architecture ? ` · ${model.architecture}` : ""}{model.license ? ` · ${model.license}` : ""}{model.size_bytes !== null && model.size_bytes !== undefined ? ` · ${formatBytes(model.size_bytes)}` : ""} · licence review {model.license_review ?? "unreviewed"}{model.source_attribution ? ` · by ${model.source_attribution}` : ""}{model.source_revision ? ` · revision ${model.source_revision}` : ""}{model.tags?.length ? ` · ${model.tags.join(", ")}` : ""}{model.workspace_labels?.length ? ` · Workspace: ${model.workspace_labels.join(", ")}` : ""}</small>{model.source_url ? <a href={model.source_url} target="_blank" rel="noreferrer" className="quiet-note">Source page</a> : null}</span><button type="button" className="icon-button" aria-label={`${model.favorite ? "Remove" : "Add"} ${model.name} ${model.favorite ? "favorite" : "to favorites"}`} title={model.favorite ? "Remove favorite" : "Add favorite"} onClick={() => void toggleFavorite(model)}><Star size={15} fill={model.favorite ? "currentColor" : "none"} /></button><button type="button" className="icon-button" aria-label={`Check hardware fit for ${model.name}`} title={compatibilityBusyId === model.id ? "Checking hardware fit…" : "Estimate hardware fit"} disabled={compatibilityBusyId === model.id} onClick={() => void inspectCompatibility(model)}><Gauge size={15} /></button><button type="button" className="icon-button danger-icon-button" aria-label={`Remove ${model.name} from registry`} title="Remove registry entry" onClick={() => setRemoving(model)}><Trash2 size={15} /></button></div>)}</div>{hasMore && <div className="pagination-actions"><button type="button" className="button secondary-button" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more models"}</button></div>}</> : <EmptyState icon={BrainCircuit} title="Registry is empty" description="Register model metadata here or use the CLI. Model files remain where they are." action={<CliReference command="kriya model add my-model local safetensors" />} />}
     </Surface>
-    {removing && <ConfirmationDialog titleId="remove-model-title" descriptionId="remove-model-description" eyebrow="CONFIRM REGISTRY CHANGE" title={`Remove ${removing.name}?`} description="This removes only its AXIOM registry metadata. Local model weights will not be deleted." confirmLabel="Remove registry entry" busyLabel="Removing…" busy={removingBusy} onCancel={() => setRemoving(null)} onConfirm={() => void removeModel()} />}
+    {removing && <ConfirmationDialog titleId="remove-model-title" descriptionId="remove-model-description" eyebrow="CONFIRM REGISTRY CHANGE" title={`Remove ${removing.name}?`} description="This removes only its KRIYA registry metadata. Local model weights will not be deleted." confirmLabel="Remove registry entry" busyLabel="Removing…" busy={removingBusy} onCancel={() => setRemoving(null)} onConfirm={() => void removeModel()} />}
     <ModelStudioPanel />
   </FeaturePage>;
 }
@@ -2857,7 +2859,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setSnapshotLoading(true);
     setSnapshotError("");
     try {
-      setSnapshotHistory(await axiomApi.datasetSnapshots());
+      setSnapshotHistory(await kriyaApi.datasetSnapshots());
     } catch (cause) {
       setSnapshotError(cause instanceof Error ? cause.message : "Dataset snapshot history is unavailable.");
     } finally {
@@ -2872,7 +2874,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setInventoryLoadingMore(false);
     setError("");
     try {
-      const page = await axiomApi.datasetsPage({ limit: 500, offset: 0, search });
+      const page = await kriyaApi.datasetsPage({ limit: 500, offset: 0, search });
       setDatasets(page.datasets);
       setDatasetTotal(page.total);
       setDatasetOffset(page.datasets.length);
@@ -2891,7 +2893,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setInventoryLoadingMore(true);
     setError("");
     try {
-      const page = await axiomApi.datasetsPage({
+      const page = await kriyaApi.datasetsPage({
         limit: 500,
         offset: datasetOffset,
         search: datasetSearch,
@@ -2941,7 +2943,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setProfileBusy(path);
     setProfile(null);
     try {
-      const report = await axiomApi.profileDataset(path, datasetScanPresets[scanPreset].limits, options);
+      const report = await kriyaApi.profileDataset(path, datasetScanPresets[scanPreset].limits, options);
       setProfile(report);
       onNotify(`Profile ready: ${report.valid_rows.toLocaleString()} valid rows.`, "success");
     } catch (cause) {
@@ -2960,7 +2962,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setManifestBusy(path);
     setManifest(null);
     try {
-      setManifest(await axiomApi.datasetManifest(path, datasetScanPresets[scanPreset].limits.max_bytes, parentHash || undefined));
+      setManifest(await kriyaApi.datasetManifest(path, datasetScanPresets[scanPreset].limits.max_bytes, parentHash || undefined));
       onNotify("Dataset provenance manifest ready.", "success");
     } catch (cause) {
       onNotify(cause instanceof Error ? cause.message : "Dataset manifest failed.", "warning");
@@ -2973,7 +2975,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setSnapshotBusy(path);
     setSnapshotError("");
     try {
-      const result = await axiomApi.createDatasetSnapshot({
+      const result = await kriyaApi.createDatasetSnapshot({
         path,
         max_bytes: datasetScanPresets[scanPreset].limits.max_bytes,
         parent_snapshot_id: snapshotParentId || undefined,
@@ -2991,7 +2993,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
   const verifySnapshot = async (snapshotId: string) => {
     setSnapshotVerifyBusy(snapshotId);
     try {
-      const result = await axiomApi.verifyDatasetSnapshot(snapshotId);
+      const result = await kriyaApi.verifyDatasetSnapshot(snapshotId);
       onNotify(
         result.valid && result.lineage_valid
           ? "Snapshot content hash and lineage verified."
@@ -3009,7 +3011,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setCleanPreviewBusy(path);
     setCleanPreview(null);
     try {
-      setCleanPreview(await axiomApi.previewDatasetCleaning(path, datasetScanPresets[scanPreset].limits));
+      setCleanPreview(await kriyaApi.previewDatasetCleaning(path, datasetScanPresets[scanPreset].limits));
       onNotify("Cleaning preview ready; no file was written.", "success");
     } catch (cause) {
       onNotify(cause instanceof Error ? cause.message : "Dataset cleaning preview failed.", "warning");
@@ -3040,7 +3042,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     }
     setQualityBusy(true);
     try {
-      const report = await axiomApi.datasetQuality({
+      const report = await kriyaApi.datasetQuality({
         paths: comparePaths,
         required_fields: fields,
         expected_types: expectedTypes,
@@ -3060,7 +3062,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
   const exportQualityReport = () => {
     if (!qualityReport) return;
     const blob = new Blob([JSON.stringify({ generated_at: new Date().toISOString(), ...qualityReport }, null, 2)], { type: "application/json" });
-    downloadBlob(blob, "axiom-dataset-quality-report.json");
+    downloadBlob(blob, "kriya-dataset-quality-report.json");
   };
 
   const exportManifest = () => {
@@ -3114,7 +3116,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
         <span className="module-icon"><Database size={17} /></span>
         <span className="module-copy"><b>{dataset.path}</b><small>JSONL · {formatBytes(dataset.size_bytes)} · local workspace</small></span>
         <div className="module-row-actions"><button type="button" className="button secondary-button" disabled={profileBusy !== null} onClick={() => void runProfile(dataset.path)}>{profileBusy === dataset.path ? "Profiling…" : "Profile"}</button><button type="button" className="button secondary-button" disabled={manifestBusy !== null} onClick={() => void runManifest(dataset.path)}>{manifestBusy === dataset.path ? "Hashing…" : "Manifest"}</button><button type="button" className="button secondary-button" disabled={cleanPreviewBusy !== null} onClick={() => void runCleaningPreview(dataset.path)}>{cleanPreviewBusy === dataset.path ? "Previewing…" : "Preview clean"}</button><button type="button" className="button secondary-button" disabled={snapshotBusy !== null} onClick={() => void runSnapshot(dataset.path)}>{snapshotBusy === dataset.path ? "Snapshotting…" : "Snapshot"}</button></div>
-      </div>)}</div> : <EmptyState icon={Database} title="No JSONL datasets found" description="Place a JSONL file under the workspace data/ directory, then refresh. You can inspect any path directly with the CLI." action={<CliReference command="axiom dataset profile ./data/train.jsonl" />} />}
+      </div>)}</div> : <EmptyState icon={Database} title="No JSONL datasets found" description="Place a JSONL file under the workspace data/ directory, then refresh. You can inspect any path directly with the CLI." action={<CliReference command="kriya dataset profile ./data/train.jsonl" />} />}
       {!inventoryBusy && datasets.length > 0 && <div className="pagination-actions">
         <small>Showing {datasets.length.toLocaleString()} of {datasetTotal.toLocaleString()} matching datasets</small>
         {datasetHasMore && <button type="button" className="button secondary-button" onClick={() => void loadMoreDatasets()} disabled={inventoryLoadingMore}>{inventoryLoadingMore ? "Loading…" : "Load more datasets"}</button>}
@@ -3139,7 +3141,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
                 </div>
               </div>;
             })}</div>
-          : <EmptyState icon={Database} title="No immutable snapshots yet" description="Create a snapshot from a JSONL dataset above. Identical content is stored once and later snapshots can reference an earlier snapshot as their parent." action={<CliReference command="axiom dataset snapshot ./data/train.jsonl" />} />}
+          : <EmptyState icon={Database} title="No immutable snapshots yet" description="Create a snapshot from a JSONL dataset above. Identical content is stored once and later snapshots can reference an earlier snapshot as their parent." action={<CliReference command="kriya dataset snapshot ./data/train.jsonl" />} />}
       {snapshotHistory && <p className="quiet-note">{snapshotHistory.total} immutable snapshot(s). Snapshot records are append-only; this page does not offer destructive deletion.</p>}
     </Surface>
     {datasets.length > 0 && <Surface title="Compare and validate" eyebrow="DATASET QUALITY">
@@ -3179,7 +3181,7 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
       <div className="dataset-quality-check passed"><b>{manifest.full_content_hashed ? "SHA-256" : manifest.status === "partial" ? "Partial SHA-256" : "Hash unavailable"}</b><small className="manifest-digest">{manifest.sha256 ?? manifest.partial_sha256 ?? "The source changed while it was being read; retry to create a stable checksum."}</small>{manifest.lineage.parent_manifest_sha256 && <small className="manifest-digest">Parent manifest SHA-256: {manifest.lineage.parent_manifest_sha256}</small>}<small>Manifest contains file metadata and checksums only, never dataset values.</small></div>
     </Surface>}
     {cleanPreview && <Surface title={`Cleaning preview: ${cleanPreview.file_name}`} eyebrow="NO-WRITE PREVIEW" action={<button type="button" className="button secondary-button" onClick={exportCleaningPreview}><ArrowDownToLine size={15} /> Export JSON</button>}>
-      <Callout tone="success" title="Preview only">No output file was created or changed. The counts simulate the existing JSONL cleaner for the scanned portion; use `axiom dataset clean` only after reviewing.</Callout>
+      <Callout tone="success" title="Preview only">No output file was created or changed. The counts simulate the existing JSONL cleaner for the scanned portion; use `kriya dataset clean` only after reviewing.</Callout>
       <div className="info-grid">
         <InfoCard icon={Database} label="Kept rows" value={cleanPreview.kept_rows.toLocaleString()} detail={`${cleanPreview.removed_rows.toLocaleString()} rows removed by current rules`} tone="success" />
         <InfoCard icon={CircleAlert} label="Rewritten rows" value={cleanPreview.rewritten_rows.toLocaleString()} detail="JSON formatting or line-ending normalization" tone={cleanPreview.rewritten_rows ? "warning" : "neutral"} />
@@ -3255,7 +3257,7 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
   const refreshSavedPlans = useCallback(async () => {
     setSavedPlansLoading(true);
     try {
-      const page = await axiomApi.experimentsPage({ limit: 100, offset: 0 });
+      const page = await kriyaApi.experimentsPage({ limit: 100, offset: 0 });
       setSavedPlans(page.experiments);
       setComparisonLeftId((current) => current || page.experiments[1]?.id || page.experiments[0]?.id || "");
       setComparisonRightId((current) => current || page.experiments[0]?.id || "");
@@ -3268,7 +3270,7 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
   }, []);
 
   useEffect(() => {
-    axiomApi.runtime().then(setHardware).catch(() => setHardware(null));
+    kriyaApi.runtime().then(setHardware).catch(() => setHardware(null));
     void refreshSavedPlans();
   }, [refreshSavedPlans]);
 
@@ -3281,7 +3283,7 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setBusy(true);
     setError("");
     try {
-      const result = await axiomApi.trainingPlan(size, method);
+      const result = await kriyaApi.trainingPlan(size, method);
       setPlan(result);
       onNotify(`Training plan ready: ${result.method}, ${result.fits_hardware === null ? "hardware fit unknown" : result.fits_hardware ? "estimated to fit" : "may not fit"}.`, result.fits_hardware === null ? "neutral" : result.fits_hardware ? "success" : "warning");
     } catch (cause) {
@@ -3301,7 +3303,7 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setSavingExperiment(true);
     setError("");
     try {
-      const result = await axiomApi.createExperiment({
+      const result = await kriyaApi.createExperiment({
         name: `${parameterBillions}B ${plan.method} plan`,
         parameter_billions: Number(parameterBillions),
         method,
@@ -3328,7 +3330,7 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setError("");
     setPlanDiff(null);
     try {
-      const result = await axiomApi.reproducibleExperiment(snapshotRecordId);
+      const result = await kriyaApi.reproducibleExperiment(snapshotRecordId);
       setSnapshot(result.snapshot);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Saved plan snapshot could not be printed.");
@@ -3343,7 +3345,7 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     setError("");
     setSnapshot(null);
     try {
-      const result = await axiomApi.diffExperiments(comparisonLeftId, comparisonRightId);
+      const result = await kriyaApi.diffExperiments(comparisonLeftId, comparisonRightId);
       setPlanDiff(result.diff);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Saved plan snapshots could not be compared.");
@@ -3364,11 +3366,11 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
 
   const downloadSavedSnapshot = () => {
     if (!snapshot) return;
-    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/vnd.axiom.training-plan+json" });
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/vnd.kriya.training-plan+json" });
     const objectUrl = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = objectUrl;
-    anchor.download = `axiom-training-plan-${snapshot.fingerprint.value.slice(0, 12)}.json`;
+    anchor.download = `kriya-training-plan-${snapshot.fingerprint.value.slice(0, 12)}.json`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -3402,14 +3404,14 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
             <div><small>Sequence length</small><b>{plan.sequence_length.toLocaleString()}</b></div>
             <div><small>Learning rate</small><b>{plan.learning_rate}</b></div>
           </div>
-          <CliReference command={`axiom train plan ${parameterBillions} --method ${plan.method}`} />
+          <CliReference command={`kriya train plan ${parameterBillions} --method ${plan.method}`} />
           <div className="experiment-save-row">
             <button type="button" className="button secondary-button" onClick={() => void saveExperiment()} disabled={savingExperiment}>
               {savingExperiment ? "Saving plan…" : savedExperimentId ? "Save another snapshot" : "Save to experiment history"}
             </button>
             {savedExperimentId && <span className="quiet-note">Saved · {savedExperimentId.slice(0, 12)}</span>}
           </div>
-        </> : <EmptyState icon={Hammer} title="No plan generated" description="Choose a model size and method to receive a reproducible hardware-aware starting point." action={<CliReference command="axiom train plan 7 --method qlora" />} />}
+        </> : <EmptyState icon={Hammer} title="No plan generated" description="Choose a model size and method to receive a reproducible hardware-aware starting point." action={<CliReference command="kriya train plan 7 --method qlora" />} />}
       </Surface>
     </div>
     <Surface title="Saved plan tools" eyebrow="REPRODUCIBLE SNAPSHOTS · FIELD-LEVEL DIFF">
@@ -3550,7 +3552,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     setLoading(true);
     setError("");
     try {
-      const page = await axiomApi.experimentsPage({
+      const page = await kriyaApi.experimentsPage({
         limit: 20,
         offset: nextOffset,
         q: query.trim() || undefined,
@@ -3569,8 +3571,8 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
   const refreshEvaluationRuns = async (nextOffset = evaluationOffset) => {
     try {
       const [page, allRuns] = await Promise.all([
-        axiomApi.evaluationRunsPage(20, nextOffset),
-        axiomApi.evaluationRunsPage(1000, 0),
+        kriyaApi.evaluationRunsPage(20, nextOffset),
+        kriyaApi.evaluationRunsPage(1000, 0),
       ]);
       setEvaluationRuns(page.runs);
       setEvaluationTotal(page.total);
@@ -3582,7 +3584,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
   };
 
   useEffect(() => {
-    axiomApi.datasets().then((items) => {
+    kriyaApi.datasets().then((items) => {
       setDatasets(items);
       setDatasetPath((current) => current || items[0]?.path || "");
     }).catch((cause: unknown) => {
@@ -3609,7 +3611,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     setSaving(true);
     setError("");
     try {
-      await axiomApi.updateExperiment(editing.id, {
+      await kriyaApi.updateExperiment(editing.id, {
         name: editName,
         notes: editNotes || null,
         tags: [...new Set(editTags.split(",").map((tag) => tag.trim()).filter(Boolean))],
@@ -3629,7 +3631,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     setSaving(true);
     setError("");
     try {
-      await axiomApi.deleteExperiment(deleting.id);
+      await kriyaApi.deleteExperiment(deleting.id);
       setDeleting(null);
       onNotify("Saved plan record deleted. No run artifacts were removed.", "success");
       await refresh(experiments.length === 1 && offset > 0 ? offset - 20 : offset);
@@ -3645,7 +3647,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     setEvaluationBusy(true);
     setError("");
     try {
-      const result = await axiomApi.createEvaluationRun({
+      const result = await kriyaApi.createEvaluationRun({
         path: datasetPath,
         prediction_field: predictionField.trim(),
         reference_field: referenceField.trim(),
@@ -3685,7 +3687,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     setError("");
     setRankingReport(null);
     try {
-      const result = await axiomApi.evaluateRanking({
+      const result = await kriyaApi.evaluateRanking({
         path: rankingDatasetPath,
         query_id_field: rankingQueryIdField.trim(),
         ranked_ids_field: rankingIdsField.trim(),
@@ -3710,7 +3712,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     setError("");
     setCalibrationReport(null);
     try {
-      const result = await axiomApi.evaluateCalibration({
+      const result = await kriyaApi.evaluateCalibration({
         path: calibrationDatasetPath,
         example_id_field: calibrationExampleIdField.trim(),
         label_field: calibrationLabelField.trim(),
@@ -3735,7 +3737,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     setError("");
     setExperimentComparison(null);
     try {
-      const result = await axiomApi.compareEvaluationExperiments({
+      const result = await kriyaApi.compareEvaluationExperiments({
         baseline_experiment_id: comparisonBaselineExperimentId,
         candidate_experiment_id: comparisonCandidateExperimentId,
         metric: comparisonMetric,
@@ -3753,7 +3755,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     setSaving(true);
     setError("");
     try {
-      await axiomApi.deleteEvaluationRun(deletingRun.id);
+      await kriyaApi.deleteEvaluationRun(deletingRun.id);
       setDeletingRun(null);
       onNotify("Evaluation report deleted from local history.", "success");
       await refreshEvaluationRuns(evaluationRuns.length === 1 && evaluationOffset > 0 ? evaluationOffset - 20 : evaluationOffset);
@@ -3766,7 +3768,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
 
   const exportEvaluationRun = (run: WorkspaceEvaluationRun) => {
     const blob = new Blob([JSON.stringify(run, null, 2)], { type: "application/json" });
-    downloadBlob(blob, `axiom-evaluation-${run.id}.json`);
+    downloadBlob(blob, `kriya-evaluation-${run.id}.json`);
   };
 
   return <FeaturePage page="evaluation" actions={<button type="button" className="button secondary-button" onClick={() => { void refresh(); void refreshEvaluationRuns(); }} disabled={loading}><RefreshCcw size={16} /> {loading ? "Refreshing" : "Refresh history"}</button>}>
@@ -3830,7 +3832,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
           <label className="field"><span className="field-label-row"><span>Equal-width confidence bins</span></span><input aria-label="Calibration bin count" type="number" min="2" max="50" step="1" value={calibrationBinCount} onChange={(event) => setCalibrationBinCount(event.target.value)} /><small>Choose 2–50 bins. Default 10.</small></label>
         </div>
         <div>
-          <p className="quiet-note">Each JSONL row contains an example ID, its true class label, and a class-to-probability object. Every probability must be finite and between 0 and 1; each vector must sum to 1 within 1e-6 and use the same class set. AXIOM reports multiclass Brier score, log loss, accuracy and top-label expected calibration error. No classifier runs, and IDs, labels and vectors are never returned.</p>
+          <p className="quiet-note">Each JSONL row contains an example ID, its true class label, and a class-to-probability object. Every probability must be finite and between 0 and 1; each vector must sum to 1 within 1e-6 and use the same class set. KRIYA reports multiclass Brier score, log loss, accuracy and top-label expected calibration error. No classifier runs, and IDs, labels and vectors are never returned.</p>
           <button type="button" className="button primary-button" onClick={() => void runCalibrationEvaluation()} disabled={calibrationEvaluationBusy || !calibrationDatasetPath || !calibrationFieldsValid || !calibrationBinsValid}>{calibrationEvaluationBusy ? "Scoring probability vectors…" : "Run calibration evaluation"}</button>
         </div>
       </div>
@@ -3853,7 +3855,7 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
         <StatusPill tone={run.comparison?.status === "regression" || run.comparison?.status === "unavailable" ? "warning" : run.baseline ? "success" : "neutral"}>{run.comparison?.status === "regression" ? "REGRESSION" : run.comparison?.status === "unavailable" ? "GATE UNAVAILABLE" : run.baseline ? "BASELINE" : run.status.toUpperCase()}</StatusPill>
         <button type="button" className="icon-button" aria-label={"Export " + run.name + " report as JSON"} onClick={() => exportEvaluationRun(run)}><ArrowDownToLine size={15} /></button>
         <button type="button" className="icon-button danger-icon-button" aria-label={"Delete " + run.name + " evaluation report"} onClick={() => setDeletingRun(run)}><Trash2 size={15} /></button>
-      </div>)}</div> : <EmptyState icon={BarChart3} title="No evaluation reports" description="Select a local JSONL file containing precomputed prediction and reference fields. AXIOM does not run model inference here." action={<CliReference command="axiom evaluation run ./data/eval.jsonl --prediction-field prediction --reference-field reference" />} />}
+      </div>)}</div> : <EmptyState icon={BarChart3} title="No evaluation reports" description="Select a local JSONL file containing precomputed prediction and reference fields. KRIYA does not run model inference here." action={<CliReference command="kriya evaluation run ./data/eval.jsonl --prediction-field prediction --reference-field reference" />} />}
       {evaluationTotal > 20 && <div className="pagination-actions"><button type="button" className="button secondary-button" disabled={evaluationOffset === 0} onClick={() => void refreshEvaluationRuns(Math.max(0, evaluationOffset - 20))}>Previous</button><small>{evaluationOffset + 1}–{Math.min(evaluationOffset + evaluationRuns.length, evaluationTotal)} of {evaluationTotal}</small><button type="button" className="button secondary-button" disabled={evaluationOffset + evaluationRuns.length >= evaluationTotal} onClick={() => void refreshEvaluationRuns(evaluationOffset + 20)}>Next</button></div>}
     </Surface>
     <Surface title="Repeated experiment comparison" eyebrow="CORPUS-MATCHED STATISTICS">
@@ -3910,10 +3912,10 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
         <StatusPill tone="neutral">PLANNED</StatusPill>
         <button type="button" className="icon-button" aria-label={"Edit " + experiment.name + " metadata"} onClick={() => beginEdit(experiment)}><Pencil size={15} /></button>
         <button type="button" className="icon-button danger-icon-button" aria-label={"Delete " + experiment.name + " plan"} onClick={() => setDeleting(experiment)}><Trash2 size={15} /></button>
-      </div>)}</div> : <EmptyState icon={CircleGauge} title="No saved experiments" description="Build a hardware-aware plan in Training, then save it here. Saved records describe plans only; they do not represent completed runs." action={<CliReference command="axiom experiment list" />} />}
+      </div>)}</div> : <EmptyState icon={CircleGauge} title="No saved experiments" description="Build a hardware-aware plan in Training, then save it here. Saved records describe plans only; they do not represent completed runs." action={<CliReference command="kriya experiment list" />} />}
       {total > 20 && <div className="pagination-actions"><button type="button" className="button secondary-button" disabled={offset === 0 || loading} onClick={() => void refresh(Math.max(0, offset - 20))}>Previous</button><small>{offset + 1}–{Math.min(offset + experiments.length, total)} of {total}</small><button type="button" className="button secondary-button" disabled={offset + experiments.length >= total || loading} onClick={() => void refresh(offset + 20)}>Next</button></div>}
     </Surface>
-    <Callout tone="info" title="Precomputed outputs only">Evaluation scores compare existing reference and prediction text. AXIOM does not execute a model, and these text metrics are not a substitute for task-specific human review. Prediction-job provenance records paths and generation settings so you can identify the run later; it cannot guarantee exact reproduction if model files, runtime versions, or hardware change.</Callout>
+    <Callout tone="info" title="Precomputed outputs only">Evaluation scores compare existing reference and prediction text. KRIYA does not execute a model, and these text metrics are not a substitute for task-specific human review. Prediction-job provenance records paths and generation settings so you can identify the run later; it cannot guarantee exact reproduction if model files, runtime versions, or hardware change.</Callout>
     {editing && <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setEditing(null); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="edit-experiment-title"><div className="dialog-head"><div><p className="eyebrow">METADATA ONLY</p><h2 id="edit-experiment-title">Edit {editing.name}</h2></div><button type="button" className="icon-button" aria-label="Close edit dialog" onClick={() => setEditing(null)} disabled={saving}><X size={16} /></button></div><p className="quiet-note">Editing does not change the saved hardware-aware plan snapshot.</p><label className="field"><span className="field-label-row"><span>Name</span></span><input value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={120} /></label><label className="field"><span className="field-label-row"><span>Notes</span></span><textarea value={editNotes} onChange={(event) => setEditNotes(event.target.value)} maxLength={1000} rows={3} /></label><label className="field"><span className="field-label-row"><span>Tags, comma separated</span></span><input value={editTags} onChange={(event) => setEditTags(event.target.value)} maxLength={1400} placeholder="baseline, review" /></label><div className="integration-form-actions"><button type="button" className="button secondary-button" onClick={() => setEditing(null)} disabled={saving}>Cancel</button><button type="button" className="button primary-button" onClick={() => void saveMetadata()} disabled={saving || !editName.trim()}>{saving ? "Saving…" : "Save metadata"}</button></div></section></div>}
     {deleting && <ConfirmationDialog titleId="delete-experiment-title" descriptionId="delete-experiment-description" eyebrow="CONFIRM DELETION" title={`Delete ${deleting.name}?`} description="This removes the saved plan record only. No model, dataset, or run artifacts are deleted." confirmLabel="Delete plan record" busyLabel="Deleting…" busy={saving} onCancel={() => setDeleting(null)} onConfirm={() => void removeExperiment()} />}
     {deletingRun && <ConfirmationDialog titleId="delete-evaluation-title" descriptionId="delete-evaluation-description" eyebrow="CONFIRM DELETION" title={`Delete ${deletingRun.name}?`} description="This removes only the saved aggregate report. The source dataset is unchanged." confirmLabel="Delete report" busyLabel="Deleting…" busy={saving} onCancel={() => setDeletingRun(null)} onConfirm={() => void removeEvaluationRun()} />}
@@ -4058,8 +4060,8 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
     setError("");
     try {
       const [page, availableTemplates] = await Promise.all([
-        axiomApi.workflowsPage({ limit: 20, q: search }),
-        axiomApi.workflowTemplates(),
+        kriyaApi.workflowsPage({ limit: 20, q: search }),
+        kriyaApi.workflowTemplates(),
       ]);
       setWorkflows(page.workflows);
       setWorkflowTotal(page.total);
@@ -4079,7 +4081,7 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
     setWorkflowLoadingMore(true);
     setError("");
     try {
-      const page = await axiomApi.workflowsPage({
+      const page = await kriyaApi.workflowsPage({
         limit: 20,
         after_workflow_id: workflowCursor,
         q: workflowSearch,
@@ -4099,7 +4101,7 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
 
   useEffect(() => {
     let active = true;
-    void axiomApi.workspaces().then((catalog) => {
+    void kriyaApi.workspaces().then((catalog) => {
       if (!active) return;
       setWorkspaceCatalog(catalog);
       setDeployTargetId(catalog.workspaces.find(
@@ -4116,7 +4118,7 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
     const timeout = window.setTimeout(() => {
       setSaving(true);
       setError("");
-      void axiomApi.updateWorkflow(workflowId, { name, nodes, edges })
+      void kriyaApi.updateWorkflow(workflowId, { name, nodes, edges })
         .then(({ workflow }) => {
           setWorkflows((current) => current.map((item) => item.id === workflow.id ? workflow : item));
           setValidation(`Autosaved · revision ${workflow.revision} · design only`);
@@ -4179,7 +4181,7 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
     setSaving(true);
     setError("");
     try {
-      const result = await axiomApi.duplicateWorkflow(workflowId);
+      const result = await kriyaApi.duplicateWorkflow(workflowId);
       setWorkflowId(result.workflow.id);
       setName(result.workflow.name);
       setNodes(result.workflow.nodes);
@@ -4292,7 +4294,7 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
     setDryRunBusy(true);
     setError("");
     try {
-      const result = await axiomApi.dryRunWorkflow(workflowId, {
+      const result = await kriyaApi.dryRunWorkflow(workflowId, {
         parameter_billions: parameters,
         method: dryRunMethod,
         seed,
@@ -4310,7 +4312,7 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
     setError("");
     setValidation("");
     try {
-      const result = await axiomApi.validateWorkflow({ name, nodes, edges });
+      const result = await kriyaApi.validateWorkflow({ name, nodes, edges });
       const warnings = (result.missing_inputs ?? []).map((item) => `${item.node_id} · ${item.port_id}: ${item.reason}`);
       setValidation(`${result.node_count} steps · ${result.connection_count} connections · no cycles${warnings.length ? ` · ${warnings.length} input warning(s)` : " · required inputs connected"}`);
       setValidationWarnings(warnings);
@@ -4332,8 +4334,8 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
     try {
       const payload = { name, nodes, edges };
       const result = workflowId
-        ? await axiomApi.updateWorkflow(workflowId, payload)
-        : await axiomApi.createWorkflow(payload);
+        ? await kriyaApi.updateWorkflow(workflowId, payload)
+        : await kriyaApi.createWorkflow(payload);
       setWorkflowId(result.workflow.id);
       setDryRun(null);
       setValidation("Saved · design only · execution is disabled");
@@ -4357,7 +4359,7 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
     setDeploymentBusy(true);
     setDeploymentError("");
     try {
-      const result = await axiomApi.deployWorkflow(workflowId, deployTargetId);
+      const result = await kriyaApi.deployWorkflow(workflowId, deployTargetId);
       onNotify(
         `Published a separate copy of “${result.workflow.name}” to ${result.deployment.target_workspace_name}. No workflow job was executed.`,
         "success",
@@ -4484,7 +4486,7 @@ function Workflows({ onNotify }: { onNotify: (message: string, tone?: Tone) => v
         <InfoCard icon={GitBranch} label="Graph steps" value={String(dryRun.node_count)} detail={`${dryRun.unresolved_inputs.length} nodes need concrete inputs`} tone="neutral" />
       </div>
       {dryRun.resource_summary.estimated_training_plan && <div className="dataset-quality-check passed"><b>Training-plan estimate · {dryRun.resource_summary.parameters_billions}B · {dryRun.resource_summary.method}</b><small>{dryRun.resource_summary.estimated_training_plan.reason}</small></div>}
-      <div className="dataset-quality-check passed"><b>Reproducibility manifest · seed {dryRun.reproducibility_manifest.seed} (not applied)</b><small>Graph SHA-256: {dryRun.reproducibility_manifest.graph_sha256} · AXIOM {dryRun.reproducibility_manifest.software.axiom} · Python {dryRun.reproducibility_manifest.software.python}</small><small>Dependency versions and detected hardware are included in the downloaded JSON. Seed remains unapplied because execution is disabled.</small></div>
+      <div className="dataset-quality-check passed"><b>Reproducibility manifest · seed {dryRun.reproducibility_manifest.seed} (not applied)</b><small>Graph SHA-256: {dryRun.reproducibility_manifest.graph_sha256} · KRIYA {dryRun.reproducibility_manifest.software.kriya} · Python {dryRun.reproducibility_manifest.software.python}</small><small>Dependency versions and detected hardware are included in the downloaded JSON. Seed remains unapplied because execution is disabled.</small></div>
       {dryRun.unresolved_inputs.map((input) => <p className="quiet-note" key={input.node_id}>{input.node_id} · {workflowNodeLabels[input.type]}: {input.reason}</p>)}
       <div className="module-list">{dryRun.steps.map((step) => <div className="module-row" key={step.node_id}><span className="module-icon"><CircleCheck size={16} /></span><span className="module-copy"><b>{step.node_id} · {workflowNodeLabels[step.type]}</b><small>Design step only · state: {step.state}</small></span><StatusPill tone="neutral">NOT RUN</StatusPill></div>)}</div>
       {dryRun.warnings.map((warning) => <p className="quiet-note" key={warning}>{warning}</p>)}
@@ -4510,7 +4512,7 @@ function WorkspaceKnowledgePanel() {
   const [searchBusy, setSearchBusy] = useState(false);
 
   async function refreshBases(preferredId?: string) {
-    const result = await axiomApi.knowledgeBases();
+    const result = await kriyaApi.knowledgeBases();
     setBases(result.knowledge_bases);
     const nextId = preferredId && result.knowledge_bases.some((item) => item.id === preferredId)
       ? preferredId
@@ -4519,7 +4521,7 @@ function WorkspaceKnowledgePanel() {
         : result.knowledge_bases[0]?.id || "";
     setSelectedBase(nextId);
     if (nextId) {
-      const page = await axiomApi.knowledgeDocuments(nextId);
+      const page = await kriyaApi.knowledgeDocuments(nextId);
       setDocuments(page.documents);
     } else {
       setDocuments([]);
@@ -4534,7 +4536,7 @@ function WorkspaceKnowledgePanel() {
     event.preventDefault();
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await axiomApi.createKnowledgeBase({ name: baseName, description });
+      const result = await kriyaApi.createKnowledgeBase({ name: baseName, description });
       setBaseName(""); setDescription("");
       await refreshBases(result.knowledge_base.id);
       setNotice("Created " + result.knowledge_base.name + ".");
@@ -4548,7 +4550,7 @@ function WorkspaceKnowledgePanel() {
     if (!selectedBase) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await axiomApi.ingestKnowledgeDocument(selectedBase, sourcePath);
+      const result = await kriyaApi.ingestKnowledgeDocument(selectedBase, sourcePath);
       setSourcePath("");
       await refreshBases(selectedBase);
       setNotice("Ingested " + result.document.file_name + "; the source file was left unchanged.");
@@ -4561,7 +4563,7 @@ function WorkspaceKnowledgePanel() {
     if (!selectedBase) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await axiomApi.removeKnowledgeDocument(selectedBase, document.id);
+      await kriyaApi.removeKnowledgeDocument(selectedBase, document.id);
       await refreshBases(selectedBase);
       setNotice("Removed the ingested copy of " + document.file_name + "; the source file was left unchanged.");
     } catch (cause) {
@@ -4576,7 +4578,7 @@ function WorkspaceKnowledgePanel() {
     setError("");
     setSearchReport(null);
     try {
-      const result = await axiomApi.searchKnowledgeBase(selectedBase, {
+      const result = await kriyaApi.searchKnowledgeBase(selectedBase, {
         query: searchQuery,
         limit: 8,
         max_documents: 64,
@@ -4595,10 +4597,10 @@ function WorkspaceKnowledgePanel() {
   async function removeBase() {
     if (!selectedBase) return;
     const current = bases.find((item) => item.id === selectedBase);
-    if (!current || !window.confirm("Remove " + current.name + " and its AXIOM-managed ingested copies? Original workspace files will remain untouched.")) return;
+    if (!current || !window.confirm("Remove " + current.name + " and its KRIYA-managed ingested copies? Original workspace files will remain untouched.")) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await axiomApi.removeKnowledgeBase(selectedBase);
+      await kriyaApi.removeKnowledgeBase(selectedBase);
       await refreshBases();
       setNotice("Removed " + current.name + "; original files were left unchanged.");
     } catch (cause) {
@@ -4607,7 +4609,7 @@ function WorkspaceKnowledgePanel() {
   }
 
   return <Surface title="Workspace knowledge bases" eyebrow="PRIVATE DOCUMENT INGESTION">
-    <p className="quiet-note">Build workspace-scoped collections from local UTF-8 documents. Source files stay in place; AXIOM stores a private, hash-verified copy inside this workspace.</p>
+    <p className="quiet-note">Build workspace-scoped collections from local UTF-8 documents. Source files stay in place; KRIYA stores a private, hash-verified copy inside this workspace.</p>
     <form className="integration-form" onSubmit={(event) => void createBase(event)}>
       <label className="field">
         <span className="field-label-row"><span>Knowledge base name</span></span>
@@ -4626,7 +4628,7 @@ function WorkspaceKnowledgePanel() {
       <select value={selectedBase} onChange={(event) => {
         const value = event.target.value;
         setSelectedBase(value);
-        if (value) void axiomApi.knowledgeDocuments(value).then((result) => setDocuments(result.documents)).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not load documents."));
+        if (value) void kriyaApi.knowledgeDocuments(value).then((result) => setDocuments(result.documents)).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not load documents."));
         else setDocuments([]);
       }}>
         <option value="">Choose a knowledge base</option>
@@ -4670,7 +4672,7 @@ function WorkspaceKnowledgePanel() {
         </form>
         {searchReport && <div className="knowledge-search-results" role="status">
           <div className="integration-form-actions">
-            <StatusPill tone="success">{searchReport.engine === "axiom-hybrid-knowledge-search" ? "HYBRID SEARCH" : "LEXICAL SEARCH"}</StatusPill>
+            <StatusPill tone="success">{searchReport.engine === "kriya-hybrid-knowledge-search" ? "HYBRID SEARCH" : "LEXICAL SEARCH"}</StatusPill>
             <span className="quiet-note">{searchReport.total_results} matching chunks · {searchReport.query.chunks_scanned} scanned · {searchReport.query.candidate_documents} documents</span>
           </div>
           {searchReport.results.map((item, index) => <article className="workflow-card" key={item.citation.document_id + ":" + item.citation.chunk_index}>
@@ -4696,7 +4698,7 @@ function WorkspaceKnowledgePanel() {
     </>}
     {error && <InlineAlert tone="warning" role="alert">{error}</InlineAlert>}
     {notice && <div className="quiet-note" role="status">{notice}</div>}
-    <p className="quiet-note">Ingested content is kept inside this workspace. It is not uploaded or added to runtime traces. Removing a knowledge base deletes only AXIOM's ingested copies, not original files.</p>
+    <p className="quiet-note">Ingested content is kept inside this workspace. It is not uploaded or added to runtime traces. Removing a knowledge base deletes only KRIYA's ingested copies, not original files.</p>
   </Surface>;
 }
 
@@ -4717,7 +4719,7 @@ function LocalRerankerPanel() {
     setError("");
     setReport(null);
     try {
-      setReport(await axiomApi.rerankLocalDocuments({
+      setReport(await kriyaApi.rerankLocalDocuments({
         model_path: modelPath.trim(), query, documents, device,
       }));
     } catch (cause) {
@@ -4731,7 +4733,7 @@ function LocalRerankerPanel() {
     setBusy(true);
     setError("");
     try {
-      await axiomApi.unloadLocalReranker();
+      await kriyaApi.unloadLocalReranker();
       setReport(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The local reranker could not be unloaded.");
@@ -4817,7 +4819,7 @@ function LocalSpeechPanel() {
     setError("");
     setTranscription(null);
     try {
-      setTranscription(await axiomApi.transcribeLocalAudio({
+      setTranscription(await kriyaApi.transcribeLocalAudio({
         model_path: whisperModel.trim(),
         audio_path: audioPath.trim(),
         language,
@@ -4837,7 +4839,7 @@ function LocalSpeechPanel() {
     setError("");
     setSynthesis(null);
     try {
-      setSynthesis(await axiomApi.synthesizeLocalSpeech({
+      setSynthesis(await kriyaApi.synthesizeLocalSpeech({
         model_path: piperModel.trim(),
         text: speechText,
         speaker_id: Number(speakerId),
@@ -4922,7 +4924,7 @@ function LocalSpeechPanel() {
       </div>
     </div>
     {error && <InlineAlert tone="warning" role="alert">{error}</InlineAlert>}
-    <p className="quiet-note">Model files must already exist under configured trusted speech model roots. AXIOM does not download models or send audio/text to cloud services. Accelerator execution is explicit and disabled by default.</p>
+    <p className="quiet-note">Model files must already exist under configured trusted speech model roots. KRIYA does not download models or send audio/text to cloud services. Accelerator execution is explicit and disabled by default.</p>
   </Surface>;
 }
 
@@ -4942,7 +4944,7 @@ function LocalVisionPanel() {
     setError("");
     setReport(null);
     try {
-      setReport(await axiomApi.analyzeLocalVision({
+      setReport(await kriyaApi.analyzeLocalVision({
         model: model.trim(),
         image_path: imagePath.trim(),
         prompt,
@@ -5008,7 +5010,7 @@ function LocalEmbeddingsPanel() {
     setError("");
     setReport(null);
     try {
-      setReport(await axiomApi.embedLocalTexts({
+      setReport(await kriyaApi.embedLocalTexts({
         model_path: modelPath.trim(),
         texts: [sourceText],
         device,
@@ -5024,7 +5026,7 @@ function LocalEmbeddingsPanel() {
     setUnloading(true);
     setError("");
     try {
-      await axiomApi.unloadLocalEmbeddings();
+      await kriyaApi.unloadLocalEmbeddings();
       setReport(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The local embedding model could not be unloaded.");
@@ -5083,7 +5085,7 @@ function Runtime() {
     setLoading(true);
     setError("");
     try {
-      setSnapshot(await axiomApi.runtime());
+      setSnapshot(await kriyaApi.runtime());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Runtime status unavailable.");
     } finally {
@@ -5096,10 +5098,10 @@ function Runtime() {
   const statusTone: Tone = hardware ? "success" : "warning";
 
   return <FeaturePage page="runtime" actions={<button type="button" className="button secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCcw size={16} /> {loading ? "Checking" : "Refresh status"}</button>}>
-    <div className="runtime-banner"><div className="runtime-state-icon"><RadioTower size={20} /></div><div><StatusPill tone={statusTone}>{loading ? "CHECKING" : hardware ? "HARDWARE READY" : "HARDWARE UNAVAILABLE"}</StatusPill><h2>Local runtime and inference</h2><p>{error || "Hardware detection is live. Run AXIOM-native inference directly, compare local execution runtimes in Engine Fabric, or use the unified LLM client to switch providers."}</p></div><code>axiom mcp serve</code></div>
+    <div className="runtime-banner"><div className="runtime-state-icon"><RadioTower size={20} /></div><div><StatusPill tone={statusTone}>{loading ? "CHECKING" : hardware ? "HARDWARE READY" : "HARDWARE UNAVAILABLE"}</StatusPill><h2>Local runtime and inference</h2><p>{error || "Hardware detection is live. Run KRIYA-native inference directly, compare local execution runtimes in Engine Fabric, or use the unified LLM client to switch providers."}</p></div><code>kriya mcp serve</code></div>
     <div className="info-grid"><InfoCard icon={Cpu} label="Processor" value={hardware?.architecture || "—"} detail={hardware ? `${hardware.cpu_cores} CPU cores` : loading ? "Checking" : "Unavailable"} tone={hardware ? "success" : "neutral"} /><InfoCard icon={HardDrive} label="System memory" value={hardware ? `${hardware.ram_gb.toFixed(1)} GB` : "—"} detail="Detected locally" tone={hardware ? "success" : "neutral"} /><InfoCard icon={Zap} label="GPU memory" value={hardware?.vram_gb === null || hardware?.vram_gb === undefined ? "Not detected" : `${hardware.vram_gb.toFixed(1)} GB`} detail={hardware?.gpu_name || "No compatible GPU reported"} tone={hardware?.cuda_available ? "success" : "warning"} /></div>
     {error && <InlineAlert tone="warning" role="alert">{error}</InlineAlert>}
-    <LocalAxiomEnginePanel />
+    <LocalKriyaEnginePanel />
     <EngineServingProfilesPanel />
     <LocalEngineFabricPanel />
     <LocalInferencePanel />
@@ -5144,9 +5146,9 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
     setServerInventoryError("");
     setPluginRegistryError("");
     const [policyResult, inventoryResult, pluginResult] = await Promise.allSettled([
-      axiomApi.mcpToolPolicy(),
-      axiomApi.mcpServerInventory(),
-      axiomApi.pluginManifestRegistry(),
+      kriyaApi.mcpToolPolicy(),
+      kriyaApi.mcpServerInventory(),
+      kriyaApi.pluginManifestRegistry(),
     ]);
     if (policyResult.status === "fulfilled") {
       const result = policyResult.value;
@@ -5197,8 +5199,8 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
     setPluginRegistryError("");
     try {
       const parsed: unknown = JSON.parse(pluginManifestDraft);
-      const result = await axiomApi.registerPluginManifest(parsed);
-      const refreshed = await axiomApi.pluginManifestRegistry();
+      const result = await kriyaApi.registerPluginManifest(parsed);
+      const refreshed = await kriyaApi.pluginManifestRegistry();
       setPluginRegistry(refreshed);
       const registered = refreshed.manifests.find((record) => record.manifest.id === result.manifest.id);
       selectPlugin(registered);
@@ -5229,13 +5231,13 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
     setPluginSaving(true);
     setPluginRegistryError("");
     try {
-      await axiomApi.grantPluginPermissions(selectedPluginId, {
+      await kriyaApi.grantPluginPermissions(selectedPluginId, {
         manifest_sha256: selected.sha256,
         tools: Object.entries(pluginGrantDraft)
           .filter(([, scopes]) => scopes.length > 0)
           .map(([name, scopes]) => ({ name, scopes: [...scopes].sort() })),
       });
-      const refreshed = await axiomApi.pluginManifestRegistry();
+      const refreshed = await kriyaApi.pluginManifestRegistry();
       setPluginRegistry(refreshed);
       const updated = refreshed.manifests.find((record) => record.manifest.id === selectedPluginId);
       selectPlugin(updated);
@@ -5252,8 +5254,8 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
     setPluginSaving(true);
     setPluginRegistryError("");
     try {
-      await axiomApi.revokePluginPermissions(selectedPluginId);
-      const refreshed = await axiomApi.pluginManifestRegistry();
+      await kriyaApi.revokePluginPermissions(selectedPluginId);
+      const refreshed = await kriyaApi.pluginManifestRegistry();
       setPluginRegistry(refreshed);
       const updated = refreshed.manifests.find((record) => record.manifest.id === selectedPluginId);
       selectPlugin(updated);
@@ -5269,7 +5271,7 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
     setInspectingServer(name);
     setServerInventoryError("");
     try {
-      const result = await axiomApi.inspectMcpServer(name);
+      const result = await kriyaApi.inspectMcpServer(name);
       setHandshakeResults((current) => ({ ...current, [name]: result }));
       if (result.connection_state_persisted && result.connection_state) {
         setServerInventory((current) => current ? {
@@ -5313,7 +5315,7 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
     setSavingServerTrust(name);
     setServerInventoryError("");
     try {
-      const result = await axiomApi.updateMcpServerTrust(name, draft);
+      const result = await kriyaApi.updateMcpServerTrust(name, draft);
       setServerInventory((current) => current ? {
         ...current,
         servers: current.servers.map((server) => server.name === name ? {
@@ -5338,7 +5340,7 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
     setInspectingSchemas(name);
     setServerInventoryError("");
     try {
-      const result = await axiomApi.inspectMcpServerSchemas(name);
+      const result = await kriyaApi.inspectMcpServerSchemas(name);
       setSchemaResults((current) => ({ ...current, [name]: result }));
       if (result.connection_state_persisted && result.connection_state) {
         setServerInventory((current) => current ? {
@@ -5375,7 +5377,7 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
     setSaving(true);
     setError("");
     try {
-      const result = await axiomApi.saveMcpToolProfile(selectedProfile, allowedTools);
+      const result = await kriyaApi.saveMcpToolProfile(selectedProfile, allowedTools);
       setPolicy((current) => current ? {
         ...current,
         profiles: current.profiles.map((profile) => profile.name === selectedProfile ? result.profile : profile),
@@ -5393,8 +5395,8 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
     setSaving(true);
     setError("");
     try {
-      const saved = await axiomApi.saveMcpToolProfile(selectedProfile, allowedTools);
-      await axiomApi.setActiveMcpProfile(selectedProfile);
+      const saved = await kriyaApi.saveMcpToolProfile(selectedProfile, allowedTools);
+      await kriyaApi.setActiveMcpProfile(selectedProfile);
       setPolicy((current) => current ? {
         ...current,
         active_profile: selectedProfile,
@@ -5419,7 +5421,7 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
         setError("A profile with that name already exists.");
         return;
       }
-      const result = await axiomApi.createMcpToolProfile(profileName);
+      const result = await kriyaApi.createMcpToolProfile(profileName);
       setNewProfileName("");
       setPolicy((current) => current ? { ...current, profiles: [...current.profiles, result.profile] } : current);
       setSelectedProfile(profileName);
@@ -5540,10 +5542,10 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
             </div>}
           </div>;
         })}
-      </div> : <EmptyState icon={Network} title="No MCP servers registered" description="Add a stdio MCP server with axiom integration add to see it here. Inventory is passive and does not start processes." /> : <div className="loading-state" role="status">Loading registered MCP servers…</div>}
+      </div> : <EmptyState icon={Network} title="No MCP servers registered" description="Add a stdio MCP server with kriya integration add to see it here. Inventory is passive and does not start processes." /> : <div className="loading-state" role="status">Loading registered MCP servers…</div>}
       <div className="surface-divider" />
-      <Callout tone="warning" title="Trusted servers only">New MCP servers are unverified by default. Save the server as Trusted before either inspection action can start its process; Blocked servers remain disabled. Each inspection uses a time limit and the MCP SDK's minimal child environment. Handshake negotiates protocol metadata; Browse schemas requests only tools/list, resources/list and resource-template list metadata. Neither action calls tools, reads resources, runs prompts, or forwards AXIOM credentials to the child.</Callout>
-      <p className="quiet-note">{serverInventory?.inspection_note || "Registered server information is read without starting external processes."} Use axiom integration trust NAME trusted before axiom integration handshake NAME from the CLI.</p>
+      <Callout tone="warning" title="Trusted servers only">New MCP servers are unverified by default. Save the server as Trusted before either inspection action can start its process; Blocked servers remain disabled. Each inspection uses a time limit and the MCP SDK's minimal child environment. Handshake negotiates protocol metadata; Browse schemas requests only tools/list, resources/list and resource-template list metadata. Neither action calls tools, reads resources, runs prompts, or forwards KRIYA credentials to the child.</Callout>
+      <p className="quiet-note">{serverInventory?.inspection_note || "Registered server information is read without starting external processes."} Use kriya integration trust NAME trusted before kriya integration handshake NAME from the CLI.</p>
     </Surface>
     <Surface title="Declarative plugin manifests" eyebrow="VERSIONED / DEFAULT DENY">
       <p className="quiet-note">Register strict JSON manifests to declare plugin identity, versions, tools, and requested scopes. Registration never grants access. Grants are pinned to the exact SHA-256 manifest fingerprint; registering a newer version marks previous grants stale and denies them.</p>
@@ -5593,7 +5595,7 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
           </>;
         })()}
       </> : <EmptyState icon={ShieldCheck} title="No plugin manifests registered" description="Paste a declarative schema-v1 manifest above. Every new plugin starts with all tool access denied." /> : <div className="loading-state" role="status">Loading plugin manifest registry…</div>}
-      <Callout tone="warning" title="Manifests are not executable plugins">{pluginRegistry?.execution_note || "AXIOM does not load plugin code, run manifest commands, or treat manifest registration as permission approval."} Permission grants are metadata for a future isolated runtime; they do not start an external process or invoke a plugin in this release.</Callout>
+      <Callout tone="warning" title="Manifests are not executable plugins">{pluginRegistry?.execution_note || "KRIYA does not load plugin code, run manifest commands, or treat manifest registration as permission approval."} Permission grants are metadata for a future isolated runtime; they do not start an external process or invoke a plugin in this release.</Callout>
     </Surface>
     <div className="two-column-grid mcp-layout">
       <Surface title="Tool permissions" eyebrow="BACKEND-ENFORCED">
@@ -5601,7 +5603,7 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
         {loading || !policy ? <div className="loading-state" role="status">Loading local MCP policy…</div> : <>
           <label className="field"><span className="field-label-row"><span>Edit profile</span><StatusPill tone={selectedProfile === activeProfile ? "success" : "neutral"}>{selectedProfile === activeProfile ? "ACTIVE" : "INACTIVE"}</StatusPill></span><select value={selectedProfile} onChange={(event) => selectProfile(event.target.value)}>{policy.profiles.map((profile) => <option key={profile.name} value={profile.name}>{profile.name}</option>)}</select></label>
           <div className="permission-list">{policy.tools.map((tool) => <label className="permission-row" key={tool.name}>
-            <span><b>{tool.name}</b><small>{tool.description}{tool.name === "axiom_dataset_clean" ? " · writes a cleaned copy" : tool.name === "axiom_supercompress" ? " · may contact an external service" : ""}</small></span>
+            <span><b>{tool.name}</b><small>{tool.description}{tool.name === "kriya_dataset_clean" ? " · writes a cleaned copy" : tool.name === "kriya_supercompress" ? " · may contact an external service" : ""}</small></span>
             <input type="checkbox" checked={allowedTools.includes(tool.name)} onChange={(event) => toggleTool(tool.name, event.target.checked)} aria-label={`Allow ${tool.name}`} />
           </label>)}</div>
           <div className="integration-form-actions"><button type="button" className="button secondary-button" onClick={() => void activateProfile()} disabled={saving || selectedProfile === activeProfile}>Use this profile</button><button type="button" className="button primary-button" onClick={() => void savePermissions()} disabled={saving}>{saving ? "Saving…" : "Save permissions"}</button></div>
@@ -5614,7 +5616,7 @@ function MCP({ onNotify }: { onNotify: (message: string, tone?: Tone) => void })
         </form>
         <div className="surface-divider" />
         <Callout tone="warning" title="Enforced by the MCP backend">Changing a checkbox only changes the selected profile after saving. The MCP tool handler reads the active profile for every call; the GUI does not execute tools.</Callout>
-        <p className="quiet-note">Use `axiom mcp permissions` to inspect grants, `axiom mcp allow &lt;tool&gt;` to grant a tool, or `axiom mcp profile use &lt;name&gt;` to select a profile.</p>
+        <p className="quiet-note">Use `kriya mcp permissions` to inspect grants, `kriya mcp allow &lt;tool&gt;` to grant a tool, or `kriya mcp profile use &lt;name&gt;` to select a profile.</p>
       </Surface>
     </div>
   </FeaturePage>;
@@ -5652,7 +5654,7 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
     try {
       const report = getFrontendErrorReport();
       const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
-      downloadBlob(blob, "axiom-frontend-error-report.json");
+      downloadBlob(blob, "kriya-frontend-error-report.json");
       onNotify("Redacted frontend error report downloaded. Review it before sharing.", "success");
     } catch {
       onNotify("Frontend error report could not be exported.", "warning");
@@ -5665,9 +5667,9 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
   const exportSoftwareBillOfMaterials = async () => {
     setSupplyChainBusy(true);
     try {
-      const report = await axiomApi.securitySoftwareBillOfMaterials();
+      const report = await kriyaApi.securitySoftwareBillOfMaterials();
       const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/spdx+json" });
-      downloadBlob(blob, "axiom-installed-environment.spdx.json");
+      downloadBlob(blob, "kriya-installed-environment.spdx.json");
       onNotify("SPDX 2.3 SBOM exported · " + report.packages.length + " package(s). No package code was executed.", "success");
     } catch (cause) {
       onNotify(cause instanceof Error ? cause.message : "Software bill of materials could not be exported.", "warning");
@@ -5678,15 +5680,15 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
 
   const scanDependencyVulnerabilities = async () => {
     const authorized = window.confirm(
-      "Run pip-audit against the active Python environment? This explicit scan may contact external package vulnerability advisory services. AXIOM will not send arbitrary environment variables or API tokens to the scanner."
+      "Run pip-audit against the active Python environment? This explicit scan may contact external package vulnerability advisory services. KRIYA will not send arbitrary environment variables or API tokens to the scanner."
     );
     if (!authorized) return;
     setSupplyChainBusy(true);
     try {
-      const report: DependencyVulnerabilityReport = await axiomApi.scanDependencyVulnerabilities(true, 90);
+      const report: DependencyVulnerabilityReport = await kriyaApi.scanDependencyVulnerabilities(true, 90);
       downloadBlob(
         new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
-        "axiom-dependency-vulnerability-report.json",
+        "kriya-dependency-vulnerability-report.json",
       );
       if (report.status !== "complete") {
         onNotify(report.message || "Dependency scanner did not produce a complete vulnerability result.", "warning");
@@ -5709,18 +5711,18 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
 
   const downloadWorkspaceBackup = async () => {
     if (!window.confirm(
-      "Create a full workspace backup? The ZIP can contain project configuration, .axiom metadata, credentials or tokens stored in workspace files, datasets, local models, and generated artifacts. Store it securely and do not share it without inspecting its contents."
+      "Create a full workspace backup? The ZIP can contain project configuration, .kriya metadata, credentials or tokens stored in workspace files, datasets, local models, and generated artifacts. Store it securely and do not share it without inspecting its contents."
     )) return;
     setWorkspaceBackupBusy(true);
     try {
-      const rememberedId = window.localStorage.getItem("axiom-active-workspace");
-      const catalog = await axiomApi.workspaces();
+      const rememberedId = window.localStorage.getItem("kriya-active-workspace");
+      const catalog = await kriyaApi.workspaces();
       const selected = catalog.workspaces.find((workspace) => workspace.id === rememberedId)
         || catalog.workspaces.find((workspace) => workspace.id === catalog.active_workspace_id);
       if (!selected) throw new Error("The active workspace could not be identified.");
       const link = document.createElement("a");
-      link.href = axiomApi.workspaceBackupUrl(selected.id);
-      link.download = "axiom-workspace-backup.zip";
+      link.href = kriyaApi.workspaceBackupUrl(selected.id);
+      link.download = "kriya-workspace-backup.zip";
       link.rel = "noopener";
       document.body.appendChild(link);
       link.click();
@@ -5735,7 +5737,7 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
 
   const restoreWorkspaceBackup = async () => {
     if (!workspaceBackupFile) {
-      onNotify("Choose an AXIOM workspace backup ZIP first.", "warning");
+      onNotify("Choose an KRIYA workspace backup ZIP first.", "warning");
       return;
     }
     const name = workspaceRestoreName.trim();
@@ -5744,16 +5746,16 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
       return;
     }
     if (!window.confirm(
-      `Restore "${workspaceBackupFile.name}" as a new workspace named "${name}"? The archive can contain credentials, project configuration, datasets and model weights. AXIOM verifies paths and checksums before registration. Your current workspace will not be overwritten.`
+      `Restore "${workspaceBackupFile.name}" as a new workspace named "${name}"? The archive can contain credentials, project configuration, datasets and model weights. KRIYA verifies paths and checksums before registration. Your current workspace will not be overwritten.`
     )) return;
     setWorkspaceRestoreBusy(true);
     setWorkspaceRestoreNotice(null);
     try {
-      const result = await axiomApi.restoreWorkspaceBackup(workspaceBackupFile, name);
+      const result = await kriyaApi.restoreWorkspaceBackup(workspaceBackupFile, name);
       const message = `Restored ${result.backup.file_count.toLocaleString()} file(s) into new workspace "${result.workspace.name}". Your current workspace remains active.`;
       setWorkspaceBackupFile(null);
       setWorkspaceRestoreNotice(message);
-      window.dispatchEvent(new CustomEvent("axiom:workspaces-changed"));
+      window.dispatchEvent(new CustomEvent("kriya:workspaces-changed"));
       onNotify(message, "success");
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Workspace backup could not be restored.";
@@ -5767,8 +5769,8 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
   const downloadBundle = async () => {
     setBundleBusy(true);
     try {
-      const blob = await axiomApi.downloadSupportBundle();
-      downloadBlob(blob, "axiom-support-bundle.zip");
+      const blob = await kriyaApi.downloadSupportBundle();
+      downloadBlob(blob, "kriya-support-bundle.zip");
       onNotify("Privacy-safe support bundle downloaded. Review it before sharing.", "success");
     } catch (cause) {
       onNotify(cause instanceof Error ? cause.message : "Could not download the support bundle.", "warning");
@@ -5780,13 +5782,13 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
   const runScan = async (announceFailures = false) => {
     setScanState("scanning");
     const [healthResult, hardwareResult, modelResult, datasetResult, workspaceDiagnosticsResult, securityAuditResult, securityEventsResult] = await Promise.allSettled([
-      axiomApi.health(),
-      axiomApi.optimizationHardware(),
-      axiomApi.models(),
-      axiomApi.datasets(),
-      axiomApi.workspaceDiagnostics(),
-      axiomApi.securityAudit(),
-      axiomApi.securityEvents(),
+      kriyaApi.health(),
+      kriyaApi.optimizationHardware(),
+      kriyaApi.models(),
+      kriyaApi.datasets(),
+      kriyaApi.workspaceDiagnostics(),
+      kriyaApi.securityAudit(),
+      kriyaApi.securityEvents(),
     ]);
     const failures: string[] = [];
     if (healthResult.status === "fulfilled") setHealth({ online: healthResult.value.status === "ok", version: healthResult.value.version });
@@ -5815,7 +5817,7 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
 
   const refreshSecurityEvents = async () => {
     try {
-      setSecurityEvents(await axiomApi.securityEvents());
+      setSecurityEvents(await kriyaApi.securityEvents());
     } catch (cause) {
       onNotify(cause instanceof Error ? cause.message : "Security event journal could not be refreshed.", "warning");
     }
@@ -5824,9 +5826,9 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
   const exportSecurityEvents = async () => {
     setSecurityEventsBusy(true);
     try {
-      const report = await axiomApi.exportSecurityEvents();
+      const report = await kriyaApi.exportSecurityEvents();
       const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
-      downloadBlob(blob, "axiom-security-events.json");
+      downloadBlob(blob, "kriya-security-events.json");
       onNotify("Redacted security event journal exported. Review it before sharing.", "success");
     } catch (cause) {
       onNotify(cause instanceof Error ? cause.message : "Security event journal could not be exported.", "warning");
@@ -5838,7 +5840,7 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
   const verifySecurityEvents = async () => {
     setSecurityEventsBusy(true);
     try {
-      const report = await axiomApi.verifySecurityEvents();
+      const report = await kriyaApi.verifySecurityEvents();
       await refreshSecurityEvents();
       onNotify(report.valid ? `Security event chain verified · ${report.event_count} events.` : "Security event chain verification failed.", report.valid ? "success" : "warning");
     } catch (cause) {
@@ -5856,7 +5858,7 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
     }
     setSecurityEventsBusy(true);
     try {
-      const result = await axiomApi.reviewSecurityEvent(eventId, label);
+      const result = await kriyaApi.reviewSecurityEvent(eventId, label);
       await refreshSecurityEvents();
       onNotify(result.already_reviewed ? "This event already has a review acknowledgement." : "Review acknowledgement recorded. The reviewer label is self-attested, not verified.", "success");
     } catch (cause) {
@@ -5877,9 +5879,9 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
     <button type="button" className="button secondary-button" onClick={() => void scanDependencyVulnerabilities()} disabled={supplyChainBusy}>{supplyChainBusy ? "Checking dependencies…" : "Scan dependencies (network)"}</button>
     <button type="button" className="button primary-button" onClick={() => void runScan(true)} disabled={scanState === "scanning"}><Wrench size={16} /> {scanState === "scanning" ? "Scanning…" : "Run diagnostics"}</button>
   </>}>
-    <div className="diagnostic-hero"><div><p className="eyebrow">WORKSPACE READINESS</p><strong>{headline}</strong><p>{systemDescription}{health?.version ? ` · AXIOM ${health.version}` : ""}</p></div><div className={`diagnostic-ring ${scanState === "failed" ? "blocked" : scanState}`}><span>{scanState === "scanning" ? "…" : connected ? "OK" : "N/A"}</span></div></div>
+    <div className="diagnostic-hero"><div><p className="eyebrow">WORKSPACE READINESS</p><strong>{headline}</strong><p>{systemDescription}{health?.version ? ` · KRIYA ${health.version}` : ""}</p></div><div className={`diagnostic-ring ${scanState === "failed" ? "blocked" : scanState}`}><span>{scanState === "scanning" ? "…" : connected ? "OK" : "N/A"}</span></div></div>
     <Surface title="Full workspace backup and restore" eyebrow="CHECKSUM-VERIFIED / NEW WORKSPACE">
-      <p className="quiet-note">Unlike a support bundle or metadata-only export, a full backup includes regular project files, .axiom registries, datasets, local model weights and generated workspace artifacts. It may therefore contain credentials or private data saved in workspace files. Excluded: virtual environments, dependency caches, symlinks and special filesystem entries. Archives are not encrypted by AXIOM; protect the ZIP with your own secure storage.</p>
+      <p className="quiet-note">Unlike a support bundle or metadata-only export, a full backup includes regular project files, .kriya registries, datasets, local model weights and generated workspace artifacts. It may therefore contain credentials or private data saved in workspace files. Excluded: virtual environments, dependency caches, symlinks and special filesystem entries. Archives are not encrypted by KRIYA; protect the ZIP with your own secure storage.</p>
       <div className="integration-form-actions">
         <button type="button" className="button secondary-button" onClick={() => void downloadWorkspaceBackup()} disabled={workspaceBackupBusy}>
           <ArrowDownToLine size={15} /> {workspaceBackupBusy ? "Preparing backup…" : "Download full workspace backup"}
@@ -5913,11 +5915,11 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
         </div>
       )}
       <Callout tone="warning" title="Restore never overwrites the current workspace">
-        AXIOM verifies the archive manifest, per-file SHA-256 checksums, sizes and safe paths, then extracts into a private staging directory. Only after the complete restore succeeds is a separate managed workspace registered. The active workspace and its files remain unchanged.
+        KRIYA verifies the archive manifest, per-file SHA-256 checksums, sizes and safe paths, then extracts into a private staging directory. Only after the complete restore succeeds is a separate managed workspace registered. The active workspace and its files remain unchanged.
       </Callout>
     </Surface>
     <div className="diag-list">
-      <DiagnosticRow icon={connected ? CircleCheck : TriangleAlert} title="AXIOM API" detail={connected ? `Health endpoint responded${health?.version ? ` · version ${health.version}` : ""}.` : scanState === "scanning" ? "Waiting for the local API response." : "Health endpoint did not respond."} state={connected ? "PASS" : scanState === "scanning" ? "CHECKING" : "FAILED"} tone={connected ? "success" : scanState === "scanning" ? "neutral" : "warning"} />
+      <DiagnosticRow icon={connected ? CircleCheck : TriangleAlert} title="KRIYA API" detail={connected ? `Health endpoint responded${health?.version ? ` · version ${health.version}` : ""}.` : scanState === "scanning" ? "Waiting for the local API response." : "Health endpoint did not respond."} state={connected ? "PASS" : scanState === "scanning" ? "CHECKING" : "FAILED"} tone={connected ? "success" : scanState === "scanning" ? "neutral" : "warning"} />
       <DiagnosticRow icon={hardware ? CircleCheck : TriangleAlert} title="Hardware detection" detail={hardware ? `${hardware.cpu_name} · ${hardware.ram_gb ?? "Unknown"} GB RAM · ${hardware.gpu_name}` : "No hardware snapshot is available."} state={hardware ? "PASS" : scanState === "scanning" ? "CHECKING" : "FAILED"} tone={hardware ? "success" : scanState === "scanning" ? "neutral" : "warning"} />
       <DiagnosticRow icon={modelCount !== null ? CircleCheck : TriangleAlert} title="Model registry" detail={modelCount === null ? "Registry endpoint unavailable." : `${modelCount} model${modelCount === 1 ? "" : "s"} registered.`} state={modelCount === null ? "FAILED" : "PASS"} tone={modelCount === null ? "warning" : "success"} />
       <DiagnosticRow icon={datasetCount !== null ? CircleCheck : TriangleAlert} title="Dataset inventory" detail={datasetCount === null ? "Dataset endpoint unavailable." : `${datasetCount} JSONL file${datasetCount === 1 ? "" : "s"} found in data/.`} state={datasetCount === null ? "FAILED" : "PASS"} tone={datasetCount === null ? "warning" : "success"} />
@@ -6019,7 +6021,7 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
     </Surface>}
     {securityAudit && <Surface title="Security posture" eyebrow="READ-ONLY / CREDENTIAL VALUES WITHHELD" action={<StatusPill tone={securityAudit.status === "pass" ? "success" : securityAudit.status === "fail" ? "danger" : "warning"}>{securityAudit.status.toUpperCase()}</StatusPill>}>
       <p className="quiet-note">{securityAudit.summary.passed} passed · {securityAudit.summary.warnings} warning(s) · {securityAudit.summary.failed} failed. API scope tokens {securityAudit.summary.api_scope_tokens_enabled ? "are configured" : "are not enabled"}. No credential values are returned.</p>
-      <p className="quiet-note">The audit checks AXIOM workspace permissions, MCP grants, API token configuration, CORS origins, and AXIOM launch defaults. It does not scan operating-system listeners or externally managed servers.</p>
+      <p className="quiet-note">The audit checks KRIYA workspace permissions, MCP grants, API token configuration, CORS origins, and KRIYA launch defaults. It does not scan operating-system listeners or externally managed servers.</p>
       <div className="diag-list">{securityAudit.checks.map((check) => {
         const tone: Tone = check.status === "pass" ? "success" : check.status === "fail" ? "danger" : check.status === "warn" ? "warning" : "neutral";
         const Icon = check.status === "pass" ? CircleCheck : check.status === "fail" ? CircleAlert : TriangleAlert;
@@ -6028,13 +6030,13 @@ function Diagnostics({ onNotify }: { onNotify: (message: string, tone?: Tone) =>
     </Surface>}
     <Surface title="Software supply chain" eyebrow="LOCAL SBOM / EXPLICIT ONLINE AUDIT">
       <p className="quiet-note">Export an SPDX 2.3 software bill of materials for installed Python distributions. This reads package metadata only, does not execute packages, and does not contact a network service.</p>
-      <p className="quiet-note">The optional dependency vulnerability scan uses pip-audit and online advisory sources only after you select Scan dependencies and confirm the network request. If pip-audit is unavailable or the scan times out, AXIOM reports that no complete vulnerability conclusion was produced; an unavailable scanner is never described as a clean scan.</p>
+      <p className="quiet-note">The optional dependency vulnerability scan uses pip-audit and online advisory sources only after you select Scan dependencies and confirm the network request. If pip-audit is unavailable or the scan times out, KRIYA reports that no complete vulnerability conclusion was produced; an unavailable scanner is never described as a clean scan.</p>
       <div className="integration-form-actions">
         <button type="button" className="button secondary-button" onClick={() => void exportSoftwareBillOfMaterials()} disabled={supplyChainBusy}><ArrowDownToLine size={15} /> Export SPDX 2.3 SBOM</button>
         <button type="button" className="button secondary-button" onClick={() => void scanDependencyVulnerabilities()} disabled={supplyChainBusy}>{supplyChainBusy ? "Checking dependencies…" : "Scan dependencies (network)"}</button>
       </div>
     </Surface>
-    {!connected && scanState !== "scanning" && <Callout tone="warning" title="Start the local API">Open the AXIOM UI launcher or start the FastAPI service, then scan again.</Callout>}
+    {!connected && scanState !== "scanning" && <Callout tone="warning" title="Start the local API">Open the KRIYA UI launcher or start the FastAPI service, then scan again.</Callout>}
   </FeaturePage>;
 }
 
@@ -6057,32 +6059,32 @@ function ModulesPage({ setPage }: { setPage: (page: Page) => void }) {
     { id: "dashboard", title: "Control center", description: "Workspace overview, recent events, and entry points to major product surfaces.", scope: "Workspace", availability: "GUI", tone: "success", icon: LayoutDashboard, page: "dashboard" },
     { id: "optimizer", title: "Agent Optimizer", description: "Questionnaire-driven workload sizing, hardware-aware recommendations, and optimization plans.", scope: "Optimization", availability: "GUI", tone: "success", icon: Zap, page: "optimizer" },
     { id: "quantizer", title: "Quantization Lab", description: "Compare quantization choices and review estimated memory fit before runtime work.", scope: "Optimization", availability: "GUI", tone: "success", icon: SlidersHorizontal, page: "quantizer" },
-    { id: "models", title: "Model registry and inspection", description: "Discover local folders, inspect metadata, register entries, manage tags/favorites, and import/export registry data.", scope: "Model engineering", availability: "GUI + CLI", tone: "success", icon: BrainCircuit, page: "models", command: "axiom model --help" },
-    { id: "datasets", title: "Dataset engineering and quality", description: "Inspect and validate JSONL, profile schema and duplicates, compare datasets, preview cleaning, and review manifests/privacy checks.", scope: "Data engineering", availability: "GUI + CLI", tone: "success", icon: Database, page: "datasets", command: "axiom dataset --help" },
-    { id: "training", title: "Training planner and experiments", description: "Estimate hardware-aware plans and manage saved plan snapshots. Training execution is not implied by a plan.", scope: "Planning", availability: "Planning + local LoRA", tone: "warning", icon: Hammer, page: "training", command: "axiom train --help" },
-    { id: "workflows", title: "Workflow builder", description: "Create and validate graph designs, use templates, inspect revisions, duplicate designs, and run planning-only dry-runs.", scope: "Orchestration", availability: "Design only", tone: "warning", icon: GitBranch, page: "workflows", command: "axiom workflow --help" },
-    { id: "evaluation", title: "Offline evaluation and regressions", description: "Score already-produced predictions, compare baselines, and review evaluation reports without model inference.", scope: "Quality gates", availability: "GUI + CLI", tone: "success", icon: CircleGauge, page: "evaluation", command: "axiom evaluation --help" },
-    { id: "runtime", title: "Runtime and local inference", description: "Run AXIOM-native Llama/Mistral/Qwen2 inference from compatible local safetensors checkpoints or use the separately configured Ollama connector.", scope: "Operations", availability: "Native inference + optional connector", tone: "success", icon: RadioTower, page: "runtime", command: "axiom engine --help" },
-    { id: "mcp", title: "MCP tools and permission profiles", description: "Inspect tool policy, named profiles, and supported local MCP surfaces. Tools remain deny-by-default until configured.", scope: "Integrations", availability: "GUI + CLI", tone: "success", icon: Network, page: "mcp", command: "axiom mcp --help" },
-    { id: "diagnostics", title: "Diagnostics and support", description: "Check API and machine connectivity and access workspace warnings and support actions that are enabled.", scope: "Operations", availability: "GUI", tone: "success", icon: Wrench, page: "diagnostics", command: "axiom doctor --help" },
+    { id: "models", title: "Model registry and inspection", description: "Discover local folders, inspect metadata, register entries, manage tags/favorites, and import/export registry data.", scope: "Model engineering", availability: "GUI + CLI", tone: "success", icon: BrainCircuit, page: "models", command: "kriya model --help" },
+    { id: "datasets", title: "Dataset engineering and quality", description: "Inspect and validate JSONL, profile schema and duplicates, compare datasets, preview cleaning, and review manifests/privacy checks.", scope: "Data engineering", availability: "GUI + CLI", tone: "success", icon: Database, page: "datasets", command: "kriya dataset --help" },
+    { id: "training", title: "Training planner and experiments", description: "Estimate hardware-aware plans and manage saved plan snapshots. Training execution is not implied by a plan.", scope: "Planning", availability: "Planning + local LoRA", tone: "warning", icon: Hammer, page: "training", command: "kriya train --help" },
+    { id: "workflows", title: "Workflow builder", description: "Create and validate graph designs, use templates, inspect revisions, duplicate designs, and run planning-only dry-runs.", scope: "Orchestration", availability: "Design only", tone: "warning", icon: GitBranch, page: "workflows", command: "kriya workflow --help" },
+    { id: "evaluation", title: "Offline evaluation and regressions", description: "Score already-produced predictions, compare baselines, and review evaluation reports without model inference.", scope: "Quality gates", availability: "GUI + CLI", tone: "success", icon: CircleGauge, page: "evaluation", command: "kriya evaluation --help" },
+    { id: "runtime", title: "Runtime and local inference", description: "Run KRIYA-native Llama/Mistral/Qwen2 inference from compatible local safetensors checkpoints or use the separately configured Ollama connector.", scope: "Operations", availability: "Native inference + optional connector", tone: "success", icon: RadioTower, page: "runtime", command: "kriya engine --help" },
+    { id: "mcp", title: "MCP tools and permission profiles", description: "Inspect tool policy, named profiles, and supported local MCP surfaces. Tools remain deny-by-default until configured.", scope: "Integrations", availability: "GUI + CLI", tone: "success", icon: Network, page: "mcp", command: "kriya mcp --help" },
+    { id: "diagnostics", title: "Diagnostics and support", description: "Check API and machine connectivity and access workspace warnings and support actions that are enabled.", scope: "Operations", availability: "GUI", tone: "success", icon: Wrench, page: "diagnostics", command: "kriya doctor --help" },
     { id: "api-playground", title: "API Playground", description: "Inspect a bounded allowlist of read-only HTTP endpoints and copy JSON responses.", scope: "Developer API", availability: "GUI · GET only", tone: "success", icon: Network, page: "api-playground" },
-    { id: "agent-profiles", title: "Agent task profiles", description: "Version descriptive task labels without changing MCP grants or execution permissions.", scope: "Agent engineering", availability: "GUI + CLI metadata", tone: "success", icon: ShieldCheck, page: "agent-profiles", command: "axiom agent-profile --help" },
-    { id: "prompt-studio", title: "Prompt Studio", description: "Manage typed prompt templates, safe rendering, and immutable revisions.", scope: "Applied AI", availability: "GUI + API + CLI", tone: "success", icon: FileCode2, page: "prompt-studio", command: "axiom prompt --help" },
+    { id: "agent-profiles", title: "Agent task profiles", description: "Version descriptive task labels without changing MCP grants or execution permissions.", scope: "Agent engineering", availability: "GUI + CLI metadata", tone: "success", icon: ShieldCheck, page: "agent-profiles", command: "kriya agent-profile --help" },
+    { id: "prompt-studio", title: "Prompt Studio", description: "Manage typed prompt templates, safe rendering, and immutable revisions.", scope: "Applied AI", availability: "GUI + API + CLI", tone: "success", icon: FileCode2, page: "prompt-studio", command: "kriya prompt --help" },
     { id: "logs", title: "Workspace event stream", description: "Filter recent workspace actions; this is not a claim of full OS or process telemetry.", scope: "Observability", availability: "GUI", tone: "success", icon: TerminalSquare, page: "logs" },
     { id: "settings", title: "Preferences and local security", description: "Manage available GUI preferences and administrator-session settings.", scope: "System", availability: "GUI", tone: "success", icon: Settings, page: "settings" },
-    { id: "tools", title: "Developer tool catalog", description: "Discover supported external developer tools and review setup plans before explicit installs.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: Wrench, command: "axiom tools --help" },
-    { id: "integrations", title: "Agent integration adapters", description: "Inspect configured local agent integration families without assuming a provider account is authenticated.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: Network, command: "axiom integration --help" },
-    { id: "headroom", title: "Headroom context proxy integration", description: "Check the optional Headroom integration or its separate status/doctor commands; AXIOM does not silently start the proxy.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: Network, command: "axiom headroom status" },
-    { id: "supercompress", title: "SuperCompress context utilities", description: "Review local context-compression commands. External endpoints or model calls require explicit configuration.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: SlidersHorizontal, command: "axiom supercompress --help" },
-    { id: "ai-features", title: "AI helper commands and policy audit", description: "Access AI planning, Hugging Face search, and model policy-audit command families.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: BrainCircuit, command: "axiom ai --help" },
-    { id: "huggingface", title: "Hugging Face access", description: "Manage CLI authentication, inspect account state, and invoke metadata/download actions only when explicitly requested.", scope: "Model providers", availability: "CLI surface", tone: "neutral", icon: Database, command: "axiom hf --help" },
-    { id: "hardware", title: "System and hardware inspection", description: "Inspect OS/CPU/RAM/GPU facts used by hardware-aware planning, with estimated fit kept distinct from benchmark results.", scope: "System information", availability: "CLI surface", tone: "neutral", icon: Cpu, command: "axiom system info" },
-    { id: "cli-optimizer", title: "CLI optimizer", description: "Run or inspect the terminal optimizer workflows and optimizer-profile commands.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: Zap, command: "axiom optimizer --help" },
-    { id: "project", title: "Project and configuration tools", description: "Initialize and validate local project structure, inspect config mappings, and review environment summaries.", scope: "CLI foundations", availability: "CLI surface", tone: "neutral", icon: FileCode2, command: "axiom project --help" },
-    { id: "session", title: "Interactive CLI session tools", description: "Inspect the local CLI session-command family; the browser deliberately does not launch shell processes.", scope: "CLI foundations", availability: "CLI surface", tone: "neutral", icon: TerminalSquare, command: "axiom session --help" },
+    { id: "tools", title: "Developer tool catalog", description: "Discover supported external developer tools and review setup plans before explicit installs.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: Wrench, command: "kriya tools --help" },
+    { id: "integrations", title: "Agent integration adapters", description: "Inspect configured local agent integration families without assuming a provider account is authenticated.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: Network, command: "kriya integration --help" },
+    { id: "headroom", title: "Headroom context proxy integration", description: "Check the optional Headroom integration or its separate status/doctor commands; KRIYA does not silently start the proxy.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: Network, command: "kriya headroom status" },
+    { id: "supercompress", title: "SuperCompress context utilities", description: "Review local context-compression commands. External endpoints or model calls require explicit configuration.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: SlidersHorizontal, command: "kriya supercompress --help" },
+    { id: "ai-features", title: "AI helper commands and policy audit", description: "Access AI planning, Hugging Face search, and model policy-audit command families.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: BrainCircuit, command: "kriya ai --help" },
+    { id: "huggingface", title: "Hugging Face access", description: "Manage CLI authentication, inspect account state, and invoke metadata/download actions only when explicitly requested.", scope: "Model providers", availability: "CLI surface", tone: "neutral", icon: Database, command: "kriya hf --help" },
+    { id: "hardware", title: "System and hardware inspection", description: "Inspect OS/CPU/RAM/GPU facts used by hardware-aware planning, with estimated fit kept distinct from benchmark results.", scope: "System information", availability: "CLI surface", tone: "neutral", icon: Cpu, command: "kriya system info" },
+    { id: "cli-optimizer", title: "CLI optimizer", description: "Run or inspect the terminal optimizer workflows and optimizer-profile commands.", scope: "CLI extensions", availability: "CLI surface", tone: "neutral", icon: Zap, command: "kriya optimizer --help" },
+    { id: "project", title: "Project and configuration tools", description: "Initialize and validate local project structure, inspect config mappings, and review environment summaries.", scope: "CLI foundations", availability: "CLI surface", tone: "neutral", icon: FileCode2, command: "kriya project --help" },
+    { id: "session", title: "Interactive CLI session tools", description: "Inspect the local CLI session-command family; the browser deliberately does not launch shell processes.", scope: "CLI foundations", availability: "CLI surface", tone: "neutral", icon: TerminalSquare, command: "kriya session --help" },
     { id: "api", title: "HTTP API reference", description: "Open the running service's OpenAPI explorer to inspect the endpoints actually exposed by this build.", scope: "Developer API", availability: "API docs", tone: "neutral", icon: Network, href: "/api/docs" },
-    { id: "roadmap", title: "Product roadmap", description: "Inspect delivery labels from ROADMAP.md, search backlog items, and check ID/status integrity.", scope: "Governance", availability: "Source audit", tone: "neutral", icon: FileCode2, page: "roadmap", command: "axiom roadmap audit --json" },
-    { id: "updates", title: "Software updates", description: "Detect the installed delivery method, check stable or beta releases, and apply verified updates.", scope: "System", availability: "GUI + CLI", tone: "success", icon: ArrowDownToLine, page: "updates", command: "axiom update --check" },
+    { id: "roadmap", title: "Product roadmap", description: "Inspect delivery labels from ROADMAP.md, search backlog items, and check ID/status integrity.", scope: "Governance", availability: "Source audit", tone: "neutral", icon: FileCode2, page: "roadmap", command: "kriya roadmap audit --json" },
+    { id: "updates", title: "Software updates", description: "Detect the installed delivery method, check stable or beta releases, and apply verified updates.", scope: "System", availability: "GUI + CLI", tone: "success", icon: ArrowDownToLine, page: "updates", command: "kriya update --check" },
   ];
   const queryTerms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = entries.filter((entry) => {
@@ -6101,7 +6103,7 @@ function ModulesPage({ setPage }: { setPage: (page: Page) => void }) {
   return <FeaturePage page="modules">
     <Surface title="Platform module directory" eyebrow="DISCOVER · OPEN · VERIFY" action={<StatusPill tone="neutral">{filtered.length} / {entries.length} modules</StatusPill>}>
       <p className="quiet-note">This directory maps product capabilities to their current entry points. “GUI” means a page exists; “CLI surface” means the current entry point is the terminal, not a fake in-browser executor. Planning-only and connection-dependent boundaries remain explicit.</p>
-      <label className="event-filter"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search modules, capabilities, or commands" aria-label="Search AXIOM modules" /></label>
+      <label className="event-filter"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search modules, capabilities, or commands" aria-label="Search KRIYA modules" /></label>
       <div className="module-list">
         {filtered.map((entry) => {
           const Icon = entry.icon;
@@ -6134,7 +6136,7 @@ function RoadmapPage() {
     setLoading(true);
     setError("");
     try {
-      setReport(await axiomApi.roadmapAudit());
+      setReport(await kriyaApi.roadmapAudit());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load the roadmap audit.");
     } finally {
@@ -6190,12 +6192,12 @@ function SoftwareUpdatesPage({ onNotify }: { onNotify: (message: string, tone?: 
     setLoading(true);
     setError("");
     try {
-      const report = await axiomApi.softwareUpdateStatus(selectedChannel);
+      const report = await kriyaApi.softwareUpdateStatus(selectedChannel);
       setStatus(report);
       if (channel === null) setChannel(report.channel);
       if (appliedVersion && report.latest_version !== appliedVersion) setAppliedVersion(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not check for AXIOM updates.");
+      setError(cause instanceof Error ? cause.message : "Could not check for KRIYA updates.");
     } finally {
       setLoading(false);
     }
@@ -6209,17 +6211,17 @@ function SoftwareUpdatesPage({ onNotify }: { onNotify: (message: string, tone?: 
     setError("");
     setMessage("");
     try {
-      const result = await axiomApi.applySoftwareUpdate(channel ?? undefined);
+      const result = await kriyaApi.applySoftwareUpdate(channel ?? undefined);
       setAppliedVersion(result.target_version);
       const scheduled = result.status === "scheduled";
       const notice = scheduled
-        ? "The verified Windows update is staged. Close AXIOM so the installer can replace the executable and verify it."
-        : "AXIOM " + result.target_version + " has been installed. Restart AXIOM and the Control Center to load it.";
+        ? "The verified Windows update is staged. Close KRIYA so the installer can replace the executable and verify it."
+        : "KRIYA " + result.target_version + " has been installed. Restart KRIYA and the Control Center to load it.";
       setMessage(notice);
       onNotify(notice, scheduled ? "warning" : "success");
       await refresh(channel ?? undefined);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The AXIOM update could not be installed.");
+      setError(cause instanceof Error ? cause.message : "The KRIYA update could not be installed.");
     } finally {
       setApplying(false);
     }
@@ -6243,7 +6245,7 @@ function SoftwareUpdatesPage({ onNotify }: { onNotify: (message: string, tone?: 
         </div>
         <div className="setting-row">
           <div><b>Release channel</b><span>Choose which release stream this installation checks. The initial selection follows the installer metadata.</span></div>
-          <select aria-label="AXIOM update channel" value={channel ?? status.channel} onChange={(event) => setChannel(event.target.value as "beta" | "stable")} disabled={applying}>
+          <select aria-label="KRIYA update channel" value={channel ?? status.channel} onChange={(event) => setChannel(event.target.value as "beta" | "stable")} disabled={applying}>
             <option value="beta">Beta (includes prereleases)</option>
             <option value="stable">Stable only</option>
           </select>
@@ -6257,13 +6259,13 @@ function SoftwareUpdatesPage({ onNotify }: { onNotify: (message: string, tone?: 
             <ArrowDownToLine size={16} /> {applying ? "Verifying and installing…" : alreadyApplied ? "Update staged — restart required" : "Install v" + status.latest_version}
           </button>
         </div> : status.update_available ? <StatusPill tone="neutral">{status.installation.channel === "source_checkout" ? "MANUAL SOURCE UPDATE" : "MANUAL PACKAGE UPDATE"}</StatusPill> : <StatusPill tone="success">UP TO DATE</StatusPill>}
-      </> : <EmptyState icon={ArrowDownToLine} title="Update information unavailable" description="Check that the local AXIOM API is running, then retry the release check." />}
+      </> : <EmptyState icon={ArrowDownToLine} title="Update information unavailable" description="Check that the local KRIYA API is running, then retry the release check." />}
     </Surface>
     <Surface title="Safe update behaviour" eyebrow="WHAT CHANGES">
       <div className="event-list">
         <div className="event-row"><span className="event-marker" /><div><b>Only the application distribution is replaced</b><small>The update follows this install type: Linux onedir or single-file release, AppImage, macOS standalone binary, staged Windows executable, source-based virtual environment, or a verified Python wheel. Debian and MSI installs stay with their package managers.</small></div></div>
-        <div className="event-row"><span className="event-marker" /><div><b>Your data remains in place</b><small>AXIOM does not replace workspaces, registered model weights, datasets, account settings, or browser-local preferences during an application update.</small></div></div>
-        <div className="event-row"><span className="event-marker" /><div><b>Install is explicit</b><small>AXIOM checks release metadata on page load and only changes the installation after you select Install. Use <code>axiom update --check</code> or <code>axiom update --auto</code> in the terminal.</small></div></div>
+        <div className="event-row"><span className="event-marker" /><div><b>Your data remains in place</b><small>KRIYA does not replace workspaces, registered model weights, datasets, account settings, or browser-local preferences during an application update.</small></div></div>
+        <div className="event-row"><span className="event-marker" /><div><b>Install is explicit</b><small>KRIYA checks release metadata on page load and only changes the installation after you select Install. Use <code>kriya update --check</code> or <code>kriya update --auto</code> in the terminal.</small></div></div>
       </div>
     </Surface>
   </FeaturePage>;
@@ -6284,7 +6286,7 @@ function LogsPage() {
     setLoading(true);
     setError("");
     try {
-      const page = await axiomApi.eventsPage({ limit: 50, offset: 0, search });
+      const page = await kriyaApi.eventsPage({ limit: 50, offset: 0, search });
       setEvents(page.events);
       setTotal(page.total);
       setHasMore(page.has_more);
@@ -6301,7 +6303,7 @@ function LogsPage() {
     setLoadingMore(true);
     setError("");
     try {
-      const page = await axiomApi.eventsPage({ limit: 50, offset: events.length, search: appliedFilter });
+      const page = await kriyaApi.eventsPage({ limit: 50, offset: events.length, search: appliedFilter });
       setEvents((current) => [...current, ...page.events]);
       setTotal(page.total);
       setHasMore(page.has_more);
@@ -6326,33 +6328,33 @@ function LogsPage() {
 }
 
 const cliGuiMappings: Array<{ command: string; description: string; page: Page; destination: string }> = [
-  { command: "axiom doctor / status", description: "Workspace readiness, diagnostics and local backend health.", page: "diagnostics", destination: "Diagnostics" },
-  { command: "axiom summary / guide / check", description: "First-run orientation, project state and suggested next steps.", page: "dashboard", destination: "Control center" },
-  { command: "axiom dataset profile / manifest / quality", description: "Bounded profiling, dataset manifests and configurable quality checks.", page: "datasets", destination: "Datasets" },
-  { command: "axiom model search / compatibility", description: "Search local model files and review hardware compatibility.", page: "models", destination: "Models" },
-  { command: "axiom engine discover / adapter compatibility / quantization estimate", description: "Trusted local model inventory, adapter checks and native memory estimates.", page: "quantizer", destination: "Quantization Lab" },
-  { command: "axiom fine-tuning status / jobs / start", description: "Inspect the fine-tuning runtime and manage supported local jobs.", page: "training", destination: "Training" },
-  { command: "axiom diagnostics support-bundle / runtime-connectors", description: "Review backend diagnostics and prepare a privacy-aware support bundle.", page: "diagnostics", destination: "Diagnostics" },
-  { command: "axiom runtime traces / connectors", description: "Inspect metadata-only runtime traces and connected runtime capabilities.", page: "runtime", destination: "Runtime" },
-  { command: "axiom api playground / openapi", description: "Inspect the allowlisted read-only API surface from the browser.", page: "api-playground", destination: "API Playground" },
-  { command: "axiom system info / tools", description: "Hardware information and developer-tool availability.", page: "diagnostics", destination: "Diagnostics" },
-  { command: "axiom init / project / config validate", description: "Project setup and safe configuration checks.", page: "dashboard", destination: "Control center" },
-  { command: "axiom model list / info / inspect / analyze", description: "Model registry, metadata, local inspection and sizing.", page: "models", destination: "Models" },
-  { command: "axiom model add / update / pull / import / export / remove", description: "Model lifecycle operations and local model files.", page: "models", destination: "Models" },
-  { command: "axiom hf login / status / logout", description: "Hugging Face access and model discovery workflows.", page: "models", destination: "Models" },
-  { command: "axiom dataset inspect / stats / validate / clean", description: "Dataset quality reports and supported cleaning operations.", page: "datasets", destination: "Datasets" },
-  { command: "axiom train plan", description: "Hardware-aware training plans and local fine-tuning.", page: "training", destination: "Training" },
-  { command: "axiom experiment list / show / update / delete", description: "Saved experiment records and evaluation history.", page: "evaluation", destination: "Evaluation" },
-  { command: "axiom workflow …", description: "Build, validate, duplicate and inspect local workflow designs.", page: "workflows", destination: "Workflows" },
-  { command: "axiom evaluation …", description: "Offline scoring, baselines and regression checks.", page: "evaluation", destination: "Evaluation" },
-  { command: "axiom engine status / models / run / unload", description: "AXIOM-native local Llama/Mistral inference and model lifecycle.", page: "runtime", destination: "Runtime" },
-  { command: "axiom infer … / supercompress …", description: "Local inference and separate compression workflows.", page: "runtime", destination: "Runtime" },
-  { command: "axiom optimize …", description: "Hardware-aware optimization and memory budgeting.", page: "optimizer", destination: "Agent Optimizer" },
-  { command: "axiom mcp permissions / profile / allow / revoke / serve", description: "Default-deny MCP profiles and tool permission decisions.", page: "mcp", destination: "MCP inspector" },
-  { command: "axiom integration list / add / remove / doctor", description: "Review configured integrations and their connection status.", page: "diagnostics", destination: "Diagnostics" },
-  { command: "axiom roadmap / module", description: "Review planned scope and discover shipped GUI modules.", page: "roadmap", destination: "Roadmap" },
-  { command: "axiom update / version", description: "Check the matching release channel and update the current AXIOM installation safely.", page: "updates", destination: "Software updates" },
-  { command: "axiom completion / version / gui", description: "CLI-native entry points that remain available for terminal users.", page: "settings", destination: "Settings" },
+  { command: "kriya doctor / status", description: "Workspace readiness, diagnostics and local backend health.", page: "diagnostics", destination: "Diagnostics" },
+  { command: "kriya summary / guide / check", description: "First-run orientation, project state and suggested next steps.", page: "dashboard", destination: "Control center" },
+  { command: "kriya dataset profile / manifest / quality", description: "Bounded profiling, dataset manifests and configurable quality checks.", page: "datasets", destination: "Datasets" },
+  { command: "kriya model search / compatibility", description: "Search local model files and review hardware compatibility.", page: "models", destination: "Models" },
+  { command: "kriya engine discover / adapter compatibility / quantization estimate", description: "Trusted local model inventory, adapter checks and native memory estimates.", page: "quantizer", destination: "Quantization Lab" },
+  { command: "kriya fine-tuning status / jobs / start", description: "Inspect the fine-tuning runtime and manage supported local jobs.", page: "training", destination: "Training" },
+  { command: "kriya diagnostics support-bundle / runtime-connectors", description: "Review backend diagnostics and prepare a privacy-aware support bundle.", page: "diagnostics", destination: "Diagnostics" },
+  { command: "kriya runtime traces / connectors", description: "Inspect metadata-only runtime traces and connected runtime capabilities.", page: "runtime", destination: "Runtime" },
+  { command: "kriya api playground / openapi", description: "Inspect the allowlisted read-only API surface from the browser.", page: "api-playground", destination: "API Playground" },
+  { command: "kriya system info / tools", description: "Hardware information and developer-tool availability.", page: "diagnostics", destination: "Diagnostics" },
+  { command: "kriya init / project / config validate", description: "Project setup and safe configuration checks.", page: "dashboard", destination: "Control center" },
+  { command: "kriya model list / info / inspect / analyze", description: "Model registry, metadata, local inspection and sizing.", page: "models", destination: "Models" },
+  { command: "kriya model add / update / pull / import / export / remove", description: "Model lifecycle operations and local model files.", page: "models", destination: "Models" },
+  { command: "kriya hf login / status / logout", description: "Hugging Face access and model discovery workflows.", page: "models", destination: "Models" },
+  { command: "kriya dataset inspect / stats / validate / clean", description: "Dataset quality reports and supported cleaning operations.", page: "datasets", destination: "Datasets" },
+  { command: "kriya train plan", description: "Hardware-aware training plans and local fine-tuning.", page: "training", destination: "Training" },
+  { command: "kriya experiment list / show / update / delete", description: "Saved experiment records and evaluation history.", page: "evaluation", destination: "Evaluation" },
+  { command: "kriya workflow …", description: "Build, validate, duplicate and inspect local workflow designs.", page: "workflows", destination: "Workflows" },
+  { command: "kriya evaluation …", description: "Offline scoring, baselines and regression checks.", page: "evaluation", destination: "Evaluation" },
+  { command: "kriya engine status / models / run / unload", description: "KRIYA-native local Llama/Mistral inference and model lifecycle.", page: "runtime", destination: "Runtime" },
+  { command: "kriya infer … / supercompress …", description: "Local inference and separate compression workflows.", page: "runtime", destination: "Runtime" },
+  { command: "kriya optimize …", description: "Hardware-aware optimization and memory budgeting.", page: "optimizer", destination: "Agent Optimizer" },
+  { command: "kriya mcp permissions / profile / allow / revoke / serve", description: "Default-deny MCP profiles and tool permission decisions.", page: "mcp", destination: "MCP inspector" },
+  { command: "kriya integration list / add / remove / doctor", description: "Review configured integrations and their connection status.", page: "diagnostics", destination: "Diagnostics" },
+  { command: "kriya roadmap / module", description: "Review planned scope and discover shipped GUI modules.", page: "roadmap", destination: "Roadmap" },
+  { command: "kriya update / version", description: "Check the matching release channel and update the current KRIYA installation safely.", page: "updates", destination: "Software updates" },
+  { command: "kriya completion / version / gui", description: "CLI-native entry points that remain available for terminal users.", page: "settings", destination: "Settings" },
 ];
 
 function SettingsPage({
@@ -6383,8 +6385,8 @@ function SettingsPage({
 
   useEffect(() => {
     const refresh = () => setFrontendErrors([...frontendErrorRecords()]);
-    window.addEventListener("axiom:frontend-error", refresh);
-    return () => window.removeEventListener("axiom:frontend-error", refresh);
+    window.addEventListener("kriya:frontend-error", refresh);
+    return () => window.removeEventListener("kriya:frontend-error", refresh);
   }, []);
 
   const update = <K extends keyof AppPreferences>(key: K, value: AppPreferences[K]) => {
@@ -6407,8 +6409,8 @@ function SettingsPage({
     setMetadataError("");
     setMetadataMessage("");
     try {
-      const blob = await axiomApi.exportWorkspaceMetadata();
-      downloadBlob(blob, "axiom-workspace-metadata.zip");
+      const blob = await kriyaApi.exportWorkspaceMetadata();
+      downloadBlob(blob, "kriya-workspace-metadata.zip");
       setMetadataMessage("Workspace metadata archive exported.");
     } catch (error) {
       setMetadataError(error instanceof Error ? error.message : "Workspace metadata export failed.");
@@ -6429,7 +6431,7 @@ function SettingsPage({
     setMetadataError("");
     setMetadataMessage("");
     try {
-      const result = await axiomApi.importWorkspaceMetadata(pendingMetadataImport.file, pendingMetadataImport.replace);
+      const result = await kriyaApi.importWorkspaceMetadata(pendingMetadataImport.file, pendingMetadataImport.replace);
       const counts = Object.entries(result.imported).map(([name, count]) => `${name.replaceAll("_", " ")}: ${count}`).join(" · ");
       setMetadataMessage(`Metadata ${result.mode} completed. ${counts}`);
       setPendingMetadataImport(null);
@@ -6444,7 +6446,7 @@ function SettingsPage({
   return <FeaturePage page="settings">
     <div className="settings-grid">
       <Surface title="Appearance" eyebrow="INTERFACE">
-        <div className="setting-row"><div><b>Theme</b><span>Choose how AXIOM appears on this device.</span></div><div className="segmented-control" role="group" aria-label="Theme"><button type="button" className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")}><Moon size={15} /> Dark</button><button type="button" className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")}><Sun size={15} /> Light</button></div></div>
+        <div className="setting-row"><div><b>Theme</b><span>Choose how KRIYA appears on this device.</span></div><div className="segmented-control" role="group" aria-label="Theme"><button type="button" className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")}><Moon size={15} /> Dark</button><button type="button" className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")}><Sun size={15} /> Light</button></div></div>
         <div className="surface-divider" />
         <div className="setting-row"><div><b>Command search</b><span>Use the keyboard shortcut to jump between workspace views.</span></div><kbd className="shortcut-key"><Command size={12} /> K</kbd></div>
       </Surface>
@@ -6459,7 +6461,7 @@ function SettingsPage({
             <label className="field settings-field">
               <span className="field-label-row"><span>Accent color</span></span>
               <select aria-label="Accent color" value={draft.accentColor} onChange={(event) => update("accentColor", event.target.value as AccentColor)}>
-                <option value="lime">AXIOM lime</option><option value="blue">Cobalt blue</option><option value="violet">Violet</option>
+                <option value="white">White</option><option value="blue">Cobalt blue</option><option value="violet">Violet</option>
               </select>
               <small>Changes interactive highlights and focus indicators across the interface.</small>
             </label>
@@ -6499,22 +6501,22 @@ function SettingsPage({
         <div className="setting-row"><div><b>Administrator password</b><span>Changing it ends the current session and returns to sign in.</span></div><button type="button" className="button secondary-button" onClick={onChangePassword}><KeyRound size={15} /> Change password</button></div>
         <div className="surface-divider" />
         <div className="setting-row"><div><b>Session timeout</b><span>The saved inactivity timeout is enforced on this browser, even when Remember me is selected.</span></div><StatusPill tone="neutral">{preferences.sessionTimeoutMinutes} MINUTES</StatusPill></div>
-        <p className="quiet-note">This protects AXIOM's local browser sign-in screen; it is not a replacement for server-side authentication when exposing an API on a network.</p>
+        <p className="quiet-note">This protects KRIYA's local browser sign-in screen; it is not a replacement for server-side authentication when exposing an API on a network.</p>
       </Surface>
       <Surface title="Data and retention" eyebrow="LOCAL / REVIEWABLE">
-        <p className="quiet-note">AXIOM keeps project metadata and generated files on your computer. Runtime request traces are bounded to 200 metadata-only records in memory; prompt and response bodies are not stored in that trace buffer.</p>
+        <p className="quiet-note">KRIYA keeps project metadata and generated files on your computer. Runtime request traces are bounded to 200 metadata-only records in memory; prompt and response bodies are not stored in that trace buffer.</p>
         <div className="setting-row"><div><b>Runtime request traces</b><span>Review trace metadata or clear the in-memory history from the Runtime page.</span></div><button type="button" className="button secondary-button" onClick={() => setPage("runtime")}>Review traces</button></div>
         <div className="surface-divider" />
         <p className="quiet-note">Deleting a registry entry or saved plan does not delete a checkpoint, dataset, or run output. Files at chosen output paths remain until you remove them yourself.</p>
-        <a href="https://github.com/manit6752025/AXIOM-AI/blob/latest/development/docs/DATA-RETENTION.md" target="_blank" rel="noreferrer">Read the data retention and deletion guide</a>
+        <a href="https://github.com/Irven-Systems/Kriya-AI/blob/latest/development/docs/DATA-RETENTION.md" target="_blank" rel="noreferrer">Read the data retention and deletion guide</a>
       </Surface>
       <Surface title="Frontend error reports" eyebrow="LOCAL / REDACTED" action={<StatusPill tone={frontendErrors.length ? "warning" : "success"}>{frontendErrors.length} RETAINED</StatusPill>}>
-        <p className="quiet-note">AXIOM retains up to 25 recent browser errors for this open tab only. Before an error is displayed or retained, credential fields, authorization values, request tokens, prompts, and data values are replaced with <code>[REDACTED]</code>. Reports are never sent automatically.</p>
+        <p className="quiet-note">KRIYA retains up to 25 recent browser errors for this open tab only. Before an error is displayed or retained, credential fields, authorization values, request tokens, prompts, and data values are replaced with <code>[REDACTED]</code>. Reports are never sent automatically.</p>
         {frontendErrors.length ? <><div className="frontend-error-list" aria-label="Redacted frontend errors">{frontendErrors.map((entry) => <div className="frontend-error-row" key={entry.id}><b>{entry.source.toUpperCase()}</b><span>{entry.message}</span><small>{formatTimestamp(entry.occurredAt)}</small></div>)}</div><button type="button" className="button secondary-button" onClick={() => clearFrontendErrorRecords()}><Trash2 size={15} /> Clear local reports</button></> : <EmptyState icon={ShieldCheck} title="No frontend errors retained" description="New browser and API errors will appear here only after redaction; nothing is transmitted automatically." />}
       </Surface>
       <Surface title="Workspace metadata transfer" eyebrow="PORTABLE PROJECT METADATA">
         <p className="quiet-note">Export or import the local model registry, workflow designs, experiment plans, evaluation reports, and agent task profiles. Imports are validated and merged by default; conflicts stop the entire import before any records are written.</p>
-        <p className="quiet-note">Archives exclude axiom.yaml, credentials, MCP permission grants, external integration commands and URLs, prediction-job history, datasets, model weights, checkpoints, and generated files. Review an archive before sharing it: registry and report metadata can still contain workspace-relative or local paths.</p>
+        <p className="quiet-note">Archives exclude kriya.yaml, credentials, MCP permission grants, external integration commands and URLs, prediction-job history, datasets, model weights, checkpoints, and generated files. Review an archive before sharing it: registry and report metadata can still contain workspace-relative or local paths.</p>
         <div className="settings-save-row">
           <button type="button" className="button primary-button" onClick={() => void exportWorkspaceMetadata()} disabled={metadataBusy}><ArrowDownToLine size={15} /> {metadataBusy ? "Working…" : "Export workspace metadata"}</button>
           <label className="button secondary-button" style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: metadataBusy ? "not-allowed" : "pointer" }}>
@@ -6539,10 +6541,10 @@ function SettingsPage({
         </label>
         {metadataError && <InlineAlert tone="danger" role="alert">{metadataError}</InlineAlert>}
         {metadataMessage && <InlineAlert tone="success" role="status">{metadataMessage}</InlineAlert>}
-        <p className="quiet-note">CLI: <code>axiom workspace metadata export</code> · <code>axiom workspace metadata import archive.zip</code></p>
+        <p className="quiet-note">CLI: <code>kriya workspace metadata export</code> · <code>kriya workspace metadata import archive.zip</code></p>
       </Surface>
       <Surface title="CLI feature map" eyebrow="COMMANDS → GUI">
-        <p className="quiet-note">Open the matching AXIOM Control Center page for each command family. Use Copy to keep the corresponding CLI command handy; terminal-only actions such as shell completion remain accessible through the CLI.</p>
+        <p className="quiet-note">Open the matching KRIYA Control Center page for each command family. Use Copy to keep the corresponding CLI command handy; terminal-only actions such as shell completion remain accessible through the CLI.</p>
         {cliGuiMappings.map((item) => <div className="setting-row cli-map-row" key={item.command}>
           <div><b>{item.command}</b><span>{item.description}</span></div>
           <button type="button" className="button secondary-button" onClick={() => setPage(item.page)}>Open {item.destination}</button>
@@ -6640,7 +6642,7 @@ function ChangePasswordDialog({ onClose, onSuccess }: { onClose: () => void; onS
   }
 
   return <AccessibleDialog titleId="password-dialog-title" descriptionId="password-dialog-description" onClose={onClose} closeDisabled={saving} initialFocusRef={closeRef}>
-      {success ? <div className="dialog-success"><div className="success-mark"><Check size={24} /></div><p className="eyebrow">SECURITY / UPDATED</p><h2 id="password-dialog-title">Password changed.</h2><p id="password-dialog-description">Returning to the AXIOM sign in screen...</p></div> : <form onSubmit={submit}>
+      {success ? <div className="dialog-success"><div className="success-mark"><Check size={24} /></div><p className="eyebrow">SECURITY / UPDATED</p><h2 id="password-dialog-title">Password changed.</h2><p id="password-dialog-description">Returning to the KRIYA sign in screen...</p></div> : <form onSubmit={submit}>
         <div className="dialog-head"><div><p className="eyebrow">SECURITY / LOCAL ADMINISTRATOR</p><h2 id="password-dialog-title">Change password</h2></div><button ref={closeRef} type="button" className="icon-button" aria-label="Close change password dialog" onClick={onClose}><X size={17} /></button></div>
         <p id="password-dialog-description" className="form-intro">Changing the password ends the current session after the update.</p>
         <Field label="Current password" htmlFor="current-password" action={<button type="button" className="field-action" aria-pressed={showCurrent} onClick={() => setShowCurrent((value) => !value)}>{showCurrent ? "Hide" : "Show"}</button>}><input id="current-password" type={showCurrent ? "text" : "password"} value={current} onChange={(event) => setCurrent(event.target.value)} autoComplete="current-password" /></Field>

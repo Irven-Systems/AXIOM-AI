@@ -1,10 +1,10 @@
-name: AXIOM production-size workspace backup stress
+name: KRIYA production-size workspace backup stress
 
 on:
   push:
     branches: [implement/roadmap]
     paths:
-      - "axiom/core/workspace_backup.py"
+      - "kriya/core/workspace_backup.py"
       - "tests/integration/test_backup_scale.py"
       - ".github/workflows/backup-scale-integration.yml"
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: axiom-backup-scale-${{ github.ref }}
+  group: kriya-backup-scale-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -22,14 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      AXIOM_RUN_BACKUP_SCALE_TESTS: "1"
+      KRIYA_RUN_BACKUP_SCALE_TESTS: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
-      - name: Install AXIOM and test dependencies
+      - name: Install KRIYA and test dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[test]"

@@ -1,4 +1,4 @@
 ---
-[AXIOM AI source repository](https://github.com/manit6752025/AXIOM-AI) ·
-[Issues](https://github.com/manit6752025/AXIOM-AI/issues) ·
-[MIT license](https://github.com/manit6752025/AXIOM-AI/blob/main/LICENSE)
+[KRIYA AI source repository](https://github.com/Irven-Systems/Kriya-AI) ·
+[Issues](https://github.com/Irven-Systems/Kriya-AI/issues) ·
+[MIT license](https://github.com/Irven-Systems/Kriya-AI/blob/main/LICENSE)

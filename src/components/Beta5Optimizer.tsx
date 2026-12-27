@@ -47,7 +47,7 @@ const TASKS: Array<{ id: Task; label: string }> = [
   { id: "creative", label: "Creative / Writing" },
   { id: "custom", label: "Custom" },
 ];
-const API_BASE: string = import.meta.env.VITE_AXIOM_API_URL ?? "";
+const API_BASE: string = import.meta.env.VITE_KRIYA_API_URL ?? "";
 export default function Beta5Optimizer() {
   const [task, setTask] = useState<Task>("general");
   const [priority, setPriority] = useState<Priority>("balanced");
@@ -88,7 +88,7 @@ export default function Beta5Optimizer() {
       setError(
         e instanceof Error
           ? e.message
-          : "Unable to reach the AXIOM optimizer API.",
+          : "Unable to reach the KRIYA optimizer API.",
       );
     } finally {
       setBusy(false);
@@ -101,7 +101,7 @@ export default function Beta5Optimizer() {
           <p className="eyebrow">BETA 6 / AGENT MODEL OPTIMIZER</p>
           <h1>Fit a model to the machine you actually have.</h1>
           <p>
-            Choose the workload, target and model. AXIOM inspects hardware,
+            Choose the workload, target and model. KRIYA inspects hardware,
             recommends quantization and reviews optional training data before a
             real benchmark.
           </p>
@@ -207,7 +207,7 @@ export default function Beta5Optimizer() {
               <Cpu size={28} />
               <h3>Waiting for analysis</h3>
               <p>
-                AXIOM will inspect CPU, RAM, GPU/VRAM, model size and optional
+                KRIYA will inspect CPU, RAM, GPU/VRAM, model size and optional
                 dataset quality.
               </p>
             </div>

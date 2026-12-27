@@ -1,15 +1,15 @@
-# AXIOM release builds
+# KRIYA release builds
 
 ## v0.3.0-beta.7 — Beta prerelease
 
-See the [beta.7 release notes](releases/v0.3.0-beta.7.md) for the feature scope, roadmap status, known boundaries, and installation guidance. The [GitHub Releases page](https://github.com/manit6752025/AXIOM-AI/releases) and [Actions workflows](https://github.com/manit6752025/AXIOM-AI/actions) are authoritative for publication status, assets, and checksums.
+See the [beta.7 release notes](releases/v0.3.0-beta.7.md) for the feature scope, roadmap status, known boundaries, and installation guidance. The [GitHub Releases page](https://github.com/Irven-Systems/Kriya-AI/releases) and [Actions workflows](https://github.com/Irven-Systems/Kriya-AI/actions) are authoritative for publication status, assets, and checksums.
 
 
 ## v0.3.0-beta.6 — Beta candidate
 
-The source metadata and installer examples target `v0.3.0-beta.6`. This is a candidate release note, not confirmation that assets have been built, tested, or published. Check the [GitHub Releases page](https://github.com/NetCore-Technologies/AXIOM-AI/releases) and [release workflow](https://github.com/NetCore-Technologies/AXIOM-AI/actions/workflows/release-assets.yml) for actual status.
+The source metadata and installer examples target `v0.3.0-beta.6`. This is a candidate release note, not confirmation that assets have been built, tested, or published. Check the [GitHub Releases page](https://github.com/Irven-Systems/Kriya-AI/releases) and [release workflow](https://github.com/Irven-Systems/Kriya-AI/actions/workflows/release-assets.yml) for actual status.
 
-AXIOM releases package the terminal CLI and its local daemon. The supported
+KRIYA releases package the terminal CLI and its local daemon. The supported
 product surface is the static landing page, the Python command line, and the
 dependency-free loopback daemon; there is no hosted workspace or browser
 control center in this release line.
@@ -34,22 +34,22 @@ architectures without a native bundle use the Python fallback described in the
 
 The release workflow can publish Windows x64 executable, MSI, batch, and
 PowerShell assets. The PowerShell installer places the executable under
-`%LOCALAPPDATA%\AXIOM` and adds that directory to the user `PATH`.
+`%LOCALAPPDATA%\KRIYA` and adds that directory to the user `PATH`.
 
 ## macOS
 
 The macOS workflow packages separate arm64 and x64 CLI DMGs and tarballs. The
-bundles contain the standalone `axiom` command and an installer helper. They
+bundles contain the standalone `kriya` command and an installer helper. They
 are not Apple Developer ID signed or notarized unless a future workflow adds
 that capability.
 
 ## PyPI
 
-The Python distribution is named `axiom-all` and installs the `axiom` command:
+The Python distribution is named `kriya-all` and installs the `kriya` command:
 
 ```bash
-python -m pip install --upgrade --pre axiom-all
-axiom version
+python -m pip install --upgrade --pre kriya-all
+kriya version
 ```
 
 The `publish-pypi.yml` workflow builds and validates a wheel and source
@@ -58,7 +58,7 @@ through the repository's `pypi` environment. It does not store a PyPI token in
 the repository. The PyPI project owner must register this exact publisher:
 
 - Owner: `NetCore-Technologies`
-- Repository: `AXIOM-AI`
+- Repository: `KRIYA-AI`
 - Workflow: `.github/workflows/publish-pypi.yml`
 - Environment: `pypi`
 
@@ -68,8 +68,8 @@ still build and validate distributions but will not upload them.
 ## Beta.8 status
 
 [Beta.8 notes](releases/v0.2.0-beta.8.md) describe the target and its known
-boundaries. The GitHub [Actions runs](https://github.com/NetCore-Technologies/AXIOM-AI/actions)
-and [Releases page](https://github.com/NetCore-Technologies/AXIOM-AI/releases)
+boundaries. The GitHub [Actions runs](https://github.com/Irven-Systems/Kriya-AI/actions)
+and [Releases page](https://github.com/Irven-Systems/Kriya-AI/releases)
 are authoritative for the exact commit, workflow result, uploaded assets, and
 checksums. A changelog entry or a local build is not release evidence by itself.
 

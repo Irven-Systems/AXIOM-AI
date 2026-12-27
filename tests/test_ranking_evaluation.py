@@ -7,9 +7,9 @@ import math
 import pytest
 from typer.testing import CliRunner
 
-from axiom.api.evaluation import RankingEvaluationInput, evaluate_ranking
-from axiom.cli.main import app
-from axiom.evaluation.ranking import evaluate_ranking_jsonl_stream
+from kriya.api.evaluation import RankingEvaluationInput, evaluate_ranking
+from kriya.cli.main import app
+from kriya.evaluation.ranking import evaluate_ranking_jsonl_stream
 
 
 def _payload() -> bytes:
@@ -208,7 +208,7 @@ def test_ranking_evaluation_cli_emits_aggregate_metrics(tmp_path, monkeypatch):
 
 
 def test_ranking_evaluation_api_uses_workspace_safe_dataset_and_returns_metrics(tmp_path, monkeypatch):
-    import axiom.api.evaluation as evaluation_api
+    import kriya.api.evaluation as evaluation_api
 
     root = tmp_path / "data"
     root.mkdir()

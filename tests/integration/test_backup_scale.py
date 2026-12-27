@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.workspace_backup import (
+from kriya.core.workspace_backup import (
     MAX_BACKUP_FILE_BYTES,
     MAX_BACKUP_TOTAL_BYTES,
     WorkspaceBackupError,
@@ -15,7 +15,7 @@ from axiom.core.workspace_backup import (
     restore_workspace_backup,
 )
 
-RUN_BACKUP_SCALE = os.environ.get("AXIOM_RUN_BACKUP_SCALE_TESTS") == "1"
+RUN_BACKUP_SCALE = os.environ.get("KRIYA_RUN_BACKUP_SCALE_TESTS") == "1"
 pytestmark = pytest.mark.skipif(
     not RUN_BACKUP_SCALE,
     reason="Full production-size backup stress runs only in the dedicated workflow.",

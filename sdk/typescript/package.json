@@ -1,7 +1,7 @@
 {
-  "name": "@axiom-ai/sdk",
+  "name": "@kriya-ai/sdk",
   "version": "1.0.0",
-  "description": "Typed TypeScript client for the versioned AXIOM local API.",
+  "description": "Typed TypeScript client for the versioned KRIYA local API.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -34,6 +34,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/manit6752025/AXIOM-AI"
+    "url": "https://github.com/Irven-Systems/Kriya-AI"
   }
 }

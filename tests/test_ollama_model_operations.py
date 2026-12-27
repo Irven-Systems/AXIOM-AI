@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from axiom.core import inference
+from kriya.core import inference
 
 
 class FakeResponse:

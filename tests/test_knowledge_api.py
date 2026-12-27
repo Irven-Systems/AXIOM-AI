@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-import axiom.api.knowledge as knowledge_api
-from axiom.api.server import create_app
+import kriya.api.knowledge as knowledge_api
+from kriya.api.server import create_app
 
 
 def _client(tmp_path, monkeypatch):
-    monkeypatch.setenv("AXIOM_WORKSPACES_HOME", str(tmp_path / ".axiom-test-home"))
-    monkeypatch.setenv("AXIOM_WORKSPACES_DIR", str(tmp_path / ".axiom-managed-workspaces"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_HOME", str(tmp_path / ".kriya-test-home"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_DIR", str(tmp_path / ".kriya-managed-workspaces"))
     monkeypatch.chdir(tmp_path)
     return TestClient(create_app())
 
@@ -104,7 +104,7 @@ def test_knowledge_api_search_returns_cited_ranked_chunks_and_applies_metadata_f
     nested = documents / "engineering"
     nested.mkdir(parents=True)
     first_text = (
-        "AXIOM local inference runtime keeps sensitive model execution on the workstation. "
+        "KRIYA local inference runtime keeps sensitive model execution on the workstation. "
         "This guide explains the local inference service."
     )
     second_text = (
@@ -127,14 +127,14 @@ def test_knowledge_api_search_returns_cited_ranked_chunks_and_applies_metadata_f
         assert ingested_second.status_code == 201
 
         response = client.post(f"/api/workspace/knowledge-bases/{base['id']}/search", json={
-            "query": "AXIOM local inference runtime",
+            "query": "KRIYA local inference runtime",
             "limit": 5,
             "formats": ["md"],
             "source_prefixes": ["documents/engineering"],
         })
         assert response.status_code == 200, response.text
         payload = response.json()
-        assert payload["engine"] == "axiom-lexical-knowledge-search"
+        assert payload["engine"] == "kriya-lexical-knowledge-search"
         assert payload["query"]["candidate_documents"] == 1
         assert payload["query"]["vector_enabled"] is False
         assert payload["results"]
@@ -143,21 +143,21 @@ def test_knowledge_api_search_returns_cited_ranked_chunks_and_applies_metadata_f
         assert citation["content_sha256"] == ingested_first.json()["document"]["content_sha256"]
         assert citation["start_char"] < citation["end_char"]
         assert citation["chunk_index"] == 1
-        assert "AXIOM" in payload["results"][0]["snippet"]
+        assert "KRIYA" in payload["results"][0]["snippet"]
         assert second_text not in response.text
         assert payload["privacy"]["source_documents_modified"] is False
 
 
 def test_knowledge_api_search_rejects_invalid_limits_and_unsafe_filters(tmp_path, monkeypatch):
-    (tmp_path / "notes.md").write_text("local AXIOM notes", encoding="utf-8")
+    (tmp_path / "notes.md").write_text("local KRIYA notes", encoding="utf-8")
     with _client(tmp_path, monkeypatch) as client:
         base = client.post("/api/workspace/knowledge-bases", json={"name": "Search"}).json()["knowledge_base"]
         client.post(f"/api/workspace/knowledge-bases/{base['id']}/documents", json={"path": "notes.md"})
         bad_limit = client.post(f"/api/workspace/knowledge-bases/{base['id']}/search", json={
-            "query": "AXIOM", "limit": 1000,
+            "query": "KRIYA", "limit": 1000,
         })
         bad_prefix = client.post(f"/api/workspace/knowledge-bases/{base['id']}/search", json={
-            "query": "AXIOM", "source_prefixes": ["../outside"],
+            "query": "KRIYA", "source_prefixes": ["../outside"],
         })
         blank = client.post(f"/api/workspace/knowledge-bases/{base['id']}/search", json={
             "query": "   ",
@@ -168,7 +168,7 @@ def test_knowledge_api_search_rejects_invalid_limits_and_unsafe_filters(tmp_path
 
 
 def test_knowledge_api_hybrid_search_invokes_local_embeddings_only_when_model_path_is_supplied(tmp_path, monkeypatch):
-    (tmp_path / "notes.md").write_text("AXIOM uses local inference", encoding="utf-8")
+    (tmp_path / "notes.md").write_text("KRIYA uses local inference", encoding="utf-8")
     with _client(tmp_path, monkeypatch) as client:
         base = client.post("/api/workspace/knowledge-bases", json={"name": "Hybrid"}).json()["knowledge_base"]
         client.post(f"/api/workspace/knowledge-bases/{base['id']}/documents", json={"path": "notes.md"})
@@ -177,10 +177,10 @@ def test_knowledge_api_hybrid_search_invokes_local_embeddings_only_when_model_pa
         monkeypatch.setattr(knowledge_api, "resolve_local_model_directory", lambda value, label: model_path)
         def fake_search(store, base_id, query, **kwargs):
             captured.update(base_id=base_id, query=query, **kwargs)
-            return {"schema_version": 1, "engine": "axiom-hybrid-knowledge-search", "results": []}
+            return {"schema_version": 1, "engine": "kriya-hybrid-knowledge-search", "results": []}
         monkeypatch.setattr(knowledge_api, "search_knowledge_base", fake_search)
         response = client.post(f"/api/workspace/knowledge-bases/{base['id']}/search", json={
-            "query": "AXIOM local inference", "embedding_model_path": str(tmp_path / "models" / "encoder"),
+            "query": "KRIYA local inference", "embedding_model_path": str(tmp_path / "models" / "encoder"),
             "vector_weight": 0.7, "device": "cpu",
         })
         assert response.status_code == 200, response.text

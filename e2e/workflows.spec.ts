@@ -160,7 +160,7 @@ test("workflow autosave and dry-run stay planning-only", async ({ page }) => {
             seed_applied: false,
             execution_status: "not_executable",
             software: {
-              axiom: "0.3.0",
+              kriya: "0.3.0",
               python: "3.12.0",
               platform: "Test",
               architecture: "x86_64",

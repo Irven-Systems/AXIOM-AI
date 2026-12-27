@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from axiom.api.server import create_app
-from axiom.core import model_studio as studio
+from kriya.api.server import create_app
+from kriya.core import model_studio as studio
 
 
 def test_model_studio_cancel_endpoint_returns_cancelling_job(monkeypatch):

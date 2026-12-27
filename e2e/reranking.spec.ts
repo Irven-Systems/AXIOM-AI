@@ -11,7 +11,7 @@ test("Runtime locally reranks bounded candidates and displays score metadata onl
     payload = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({ json: {
       schema_version: 1,
-      engine: "axiom-local-cross-encoder",
+      engine: "kriya-local-cross-encoder",
       model: { name: "tiny-reranker", score_mode: "sigmoid" },
       device: "cpu",
       request: { document_count: 2, batch_size: 8, max_length: 256, query_characters: 5, total_document_characters: 20 },
@@ -31,7 +31,7 @@ test("Runtime locally reranks bounded candidates and displays score metadata onl
   await page.goto("/?page=runtime");
   await expect(page.getByRole("heading", { name: "Local cross-encoder reranking", exact: true })).toBeVisible();
   await page.getByLabel("Local reranker model path").fill("models/tiny-reranker");
-  await page.getByLabel("Query").fill("AXIOM");
+  await page.getByLabel("Query").fill("KRIYA");
   await page.getByLabel("Candidate documents (one per line)").fill("First secret document\nSecond secret document");
   await page.getByRole("button", { name: "Rerank candidates locally" }).click();
 
@@ -42,7 +42,7 @@ test("Runtime locally reranks bounded candidates and displays score metadata onl
   expect(resultPanel).not.toContain("Second secret document");
   expect(payload).toMatchObject({
     model_path: "models/tiny-reranker",
-    query: "AXIOM",
+    query: "KRIYA",
     documents: ["First secret document", "Second secret document"],
   });
 });

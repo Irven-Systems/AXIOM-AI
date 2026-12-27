@@ -61,17 +61,17 @@
 ## Unreleased — CLI exit-code contract
 
 - Documented exit statuses for success, operational/validation errors, usage or unsafe-output rejections, and cooperative cancellation.
-- Centralized AXIOM's numeric exit-code constants and added regressions for JSON failure envelopes, Click usage failures, support-bundle safety rejections, and Ctrl+C cancellation.
+- Centralized KRIYA's numeric exit-code constants and added regressions for JSON failure envelopes, Click usage failures, support-bundle safety rejections, and Ctrl+C cancellation.
 
 ## Unreleased — reproducible training-plan snapshots
 
 - Added canonical saved-plan JSON printing with stable SHA-256 fingerprints and field-level comparisons across planning inputs, captured hardware, planner provenance, and estimates.
-- Added `axiom experiment print` / `axiom experiment diff`, matching read-only workspace API endpoints, and Training-page saved-plan tools. New snapshots record planner and AXIOM versions; legacy provenance remains explicitly unknown.
+- Added `kriya experiment print` / `kriya experiment diff`, matching read-only workspace API endpoints, and Training-page saved-plan tools. New snapshots record planner and KRIYA versions; legacy provenance remains explicitly unknown.
 
 ## Unreleased — workspace metadata transfer
 
 - Added a versioned allowlisted workspace metadata ZIP for models, workflows, experiments, evaluations, and agent task profiles, with validated merge/replace import, checksums, size limits, conflict detection, and atomic rollback.
-- Added `axiom workspace metadata export/import`, workspace API endpoints, and Settings-page archive upload/download. Credentials, MCP grants, integrations, job history, datasets, and model weights remain outside the archive.
+- Added `kriya workspace metadata export/import`, workspace API endpoints, and Settings-page archive upload/download. Credentials, MCP grants, integrations, job history, datasets, and model weights remain outside the archive.
 
 ## 0.3.0-beta.6 — Beta candidate
 
@@ -85,7 +85,7 @@
 ### Release status
 - Source metadata is aligned to 0.3.0-beta.6. This entry describes the intended candidate scope, not proof that every feature or platform has passed validation.
 - Publish only after the release workflow, platform installer smoke tests, interactive GUI checks, full test suite, and package/tag version checks succeed.
-- The npm package is @netcore-technologies/axiom-cli; its version is tracked separately from the private axiom-ui development package.
+- The npm package is @netcore-technologies/kriya-cli; its version is tracked separately from the private kriya-ui development package.
 
 ## Unreleased — safer configuration guidance
 
@@ -95,7 +95,7 @@
 
 ## Unreleased — environment, compatibility, and retention
 
-- Allow `AXIOM_GUI_PORT` to set the default local Control Center port; explicit `--port` remains authoritative and invalid values fail clearly.
+- Allow `KRIYA_GUI_PORT` to set the default local Control Center port; explicit `--port` remains authoritative and invalid values fail clearly.
 - Add a dependency-free compatibility report for Python, Node.js, and validated OS targets, run in cross-platform CI.
 - Add a data-retention guide and a Settings shortcut to review and clear the in-memory runtime trace buffer.
 - Update delivery status for native engine discovery, runtime benchmarking, trace lifecycle, connector discovery, API Playground, and release smoke coverage after the existing end-to-end checks passed.
@@ -116,7 +116,7 @@
 - Added a read-only prediction validation plan that composes dataset prompt-truncation and base/adapter engine checks into one actionability result before explicit approval.
 - Added a default-deny paired-example tool for saved offline evaluation comparisons; it revalidates report manifests and source snapshots, diagnoses raw exact-match transitions or ranks per-row token-F1 changes, supports deterministic hash-priority samples, returns row numbers by default, and requires per-call approval for bounded text excerpts.
 - Added a job-linked training/evaluation overlap preflight that derives the training dataset and text field from a completed job and returns saved base/adapter paths; it reports the current-file snapshot and unverified artifact limitations.
-- Added `axiom_training_job_wait`, a bounded wait for local LoRA job outcomes that reuses the status permission; stale recovery verifies process identity and preserves newer job state.
+- Added `kriya_training_job_wait`, a bounded wait for local LoRA job outcomes that reuses the status permission; stale recovery verifies process identity and preserves newer job state.
 - Added a separately default-deny training/evaluation overlap preflight using the trainer's bounded text parser; it returns normalized exact-match counts and row numbers without text and never claims that no match proves held-out data.
 - Added a persisted, bounded training-loss trace to local LoRA job status for post-run agent diagnosis; the response labels it as training-only, not validation or quality evidence.
 - Added a separately default-deny prediction-job comparison that verifies two completed artifacts and reports bounded exact-match transition counts and row-number samples without returning row text.
@@ -128,26 +128,26 @@
 - Persisted bounded prediction-job provenance in saved evaluation reports so job settings remain attributable after an MCP restart; MCP history returns an allowlisted view and omits the artifact fingerprint.
 - Added a separately default-deny MCP dataset preflight that estimates native prompt clipping before a prediction job without loading weights, returning row values, or writing files; unsupported tokenizer paths report inconclusive.
 - Added separately default-deny MCP start/status/cancel tools for cancellable local JSONL prediction jobs that publish evaluation-ready artifacts only after complete success.
-- Add a separately default-deny MCP generation tool for one bounded AXIOM-native local prompt, with workspace-trusted model/adapter paths and no prompt/response persistence.
+- Add a separately default-deny MCP generation tool for one bounded KRIYA-native local prompt, with workspace-trusted model/adapter paths and no prompt/response persistence.
 - Add separate default-deny MCP start/status/cancel tools for local LoRA jobs, workspace-scoped redacted job summaries, cooperative cancellation through training boundaries, and a finalization state shared by the API and Control Center.
 - Add native LoRA adapter compatibility preflight to the Runtime GUI and API: inspect target modules and tensor shapes without loading full base weights, and report CPU/CUDA/ROCm/MPS availability separately.
-- Added cooperative cancellation for native inference streams: browser disconnects are monitored asynchronously, cancellation reaches the AXIOM decoder, and tests cover cancellation before prompt prefill and between tokens.
+- Added cooperative cancellation for native inference streams: browser disconnects are monitored asynchronously, cancellation reaches the KRIYA decoder, and tests cover cancellation before prompt prefill and between tokens.
 - Added explicit workspace-root resolution with environment override and nearest-project discovery, plus bounded read-only workspace diagnostics and safe support bundles exposed through CLI and API.
-- Added metadata-only discovery of trusted native model/LoRA directories, newline-delimited token streaming with Stop/partial-output retention in the GUI, and `axiom engine discover [--json]` / `axiom engine run --stream` in the CLI.
+- Added metadata-only discovery of trusted native model/LoRA directories, newline-delimited token streaming with Stop/partial-output retention in the GUI, and `kriya engine discover [--json]` / `kriya engine run --stream` in the CLI.
 - Added versioned `--json` output for model/integration inventory, Hugging Face metadata inspection, local model inspection/search, and dataset inspect/validate/stats; dataset commands now share one JSON schema and preserve validation exit codes.
-- Added schema-versioned JSON output to `axiom dataset clean`, including per-category removal counts and source-preservation semantics; added model registry export/import/remove/favorite commands with duplicate-batch checks and live-registry overwrite protection.
-- Exposed architecture, license, repeatable tags, content SHA-256 and validated metadata updates through `axiom model add/update`; failed metadata edits leave the existing record unchanged.
-- Added native GGUF installation from Model Studio and the CLI's `install-gguf --native` target, plus direct AXIOM-owned GGUF parsing/dequantization for supported single-file and complete split-shard dense Llama/Mistral/Qwen2/Qwen3 checkpoints. Source quantization remains input storage only; the runtime uses floating-point tensors and does not claim low-bit memory/speed benefits.
+- Added schema-versioned JSON output to `kriya dataset clean`, including per-category removal counts and source-preservation semantics; added model registry export/import/remove/favorite commands with duplicate-batch checks and live-registry overwrite protection.
+- Exposed architecture, license, repeatable tags, content SHA-256 and validated metadata updates through `kriya model add/update`; failed metadata edits leave the existing record unchanged.
+- Added native GGUF installation from Model Studio and the CLI's `install-gguf --native` target, plus direct KRIYA-owned GGUF parsing/dequantization for supported single-file and complete split-shard dense Llama/Mistral/Qwen2/Qwen3 checkpoints. Source quantization remains input storage only; the runtime uses floating-point tensors and does not claim low-bit memory/speed benefits.
 
-- Added AXIOM-owned Llama/Mistral inference execution with custom RMSNorm, RoPE, grouped-query attention, KV cache, supported LoRA deltas, sampling and autoregressive decode over local safetensors; the inference path does not call Transformers model.generate or Ollama.
-- Constrained direct AXIOM Engine model/adapter paths to configured trusted roots (including post-resolution symlink checks), replaced path-derived API names with names from validated directories, and added explicit model unload/resource cleanup.
+- Added KRIYA-owned Llama/Mistral inference execution with custom RMSNorm, RoPE, grouped-query attention, KV cache, supported LoRA deltas, sampling and autoregressive decode over local safetensors; the inference path does not call Transformers model.generate or Ollama.
+- Constrained direct KRIYA Engine model/adapter paths to configured trusted roots (including post-resolution symlink checks), replaced path-derived API names with names from validated directories, and added explicit model unload/resource cleanup.
 - Added a bounded in-memory runtime trace history with request IDs for local generation and benchmarking, safe error codes, metadata-only JSON export, and explicit clear controls; prompts and generated responses are not recorded.
 - Added measured local Ollama inference benchmarking to the existing Runtime page and loopback API, with warm-ups, bounded measured iterations/concurrency, request latency percentiles, token-throughput coverage, and no benchmark-result persistence.
 - Added server-side model registry search, exact format/tag filters, favorites-only selection, numeric parameter sorting, filtered pagination, and browser-local saved filter presets in the existing Models page.
 - Added a model-specific hardware-fit report in the existing Models page: metadata-derived weight/runtime memory ranges, RAM/VRAM budget screening, format-family guidance, and explicit warnings when quantization or GPU-memory evidence is missing.
 - Added the Community and Adoption Strategy covering reproducible benchmarks, hardware calibration, optional integrations, real-world validation, and contributor outreach.
-- Added AXIOM Engine, an AXIOM-owned direct local causal-LM runtime with Control Center and CLI access, bounded generation, and optional local PEFT adapter loading.
-- Added AXIOM's own small-batch PyTorch LoRA training loop, masked padding labels, finite-loss checks, gradient clipping, adapter artifact verification, and dependency version diagnostics.
+- Added KRIYA Engine, an KRIYA-owned direct local causal-LM runtime with Control Center and CLI access, bounded generation, and optional local PEFT adapter loading.
+- Added KRIYA's own small-batch PyTorch LoRA training loop, masked padding labels, finite-loss checks, gradient clipping, adapter artifact verification, and dependency version diagnostics.
 
 ### Fixed
 
@@ -168,7 +168,7 @@
 
 ### Scope
 
-- AXIOM owns the engine orchestration and training loop; the pretrained base weights are user-supplied local model files and remain subject to their original licences.
+- KRIYA owns the engine orchestration and training loop; the pretrained base weights are user-supplied local model files and remain subject to their original licences.
 
 ## 0.3.0-beta.4
 
@@ -176,11 +176,11 @@
 
 - Added bounded native stop sequences across Runtime GUI, API and CLI; split-token stop matching is held back in streaming output, stop text is excluded from the final response, and finish reason distinguishes EOS, stop string, token limit and cancellation.
 - Added measured native prefill latency, cached decode time, time-to-first-token and completion tokens/second to Runtime results, with API typing, UI display and tiny-checkpoint/E2E assertions.
-- Exposed temperature, top-p, top-k, repetition penalty and optional seed in the native Runtime form; typed API streaming carries every setting into AXIOM's decoder and reports effective sampling metadata.
+- Exposed temperature, top-p, top-k, repetition penalty and optional seed in the native Runtime form; typed API streaming carries every setting into KRIYA's decoder and reports effective sampling metadata.
 - Added a searchable Control Center Module Explorer across GUI pages, CLI command families, and API surfaces.
-- Added workspace diagnostics with machine-readable CLI output using `axiom doctor --json`.
-- Added a roadmap audit command, `axiom roadmap audit --json`, and GUI roadmap integrity reporting.
-- Added privacy-minimized support archive generation with `axiom support-bundle`.
+- Added workspace diagnostics with machine-readable CLI output using `kriya doctor --json`.
+- Added a roadmap audit command, `kriya roadmap audit --json`, and GUI roadmap integrity reporting.
+- Added privacy-minimized support archive generation with `kriya support-bundle`.
 - Expanded the read-only API Playground with a fixed GET-only allowlist, request timeouts, bounded reads, and capped response previews.
 - Expanded saved workflow design tooling with templates, revision history, duplication, validation, and dry-run resource estimates.
 
@@ -205,11 +205,11 @@
 - Read-only daemon routes for the local workspace: `/api/models`, `/api/files`,
   `/api/model/inspect`, `/api/dataset/inspect`, `/api/train/plan`,
   `/api/ai/plan`, and `/api/headroom`.
-- The daemon serves the bundled web UI at `/ui/` when `axiom/webui` is present.
+- The daemon serves the bundled web UI at `/ui/` when `kriya/webui` is present.
 - Quantization Lab comparison table showing FP16, INT8, and INT4 weight sizes
   against detected VRAM or RAM. Sizes are rough estimates, not benchmarks.
 - Automatic PyPI publishing on version tags, with a check that the tag,
-  `pyproject.toml`, and `axiom/version.py` agree before anything is uploaded.
+  `pyproject.toml`, and `kriya/version.py` agree before anything is uploaded.
 
 ### Changed
 
@@ -238,7 +238,7 @@ assets, workflows, or hosted pages have passed live verification.
 
 ### Documentation and product contract
 
-- Rewrote the first-minute CLI path around `axiom`, `guide`, `summary`, the
+- Rewrote the first-minute CLI path around `kriya`, `guide`, `summary`, the
   model and dataset checks, hardware planning, and `tools doctor`.
 - Documented the loopback-only daemon, operating-system port selection, and
   explicit network opt-in.
@@ -248,7 +248,7 @@ assets, workflows, or hosted pages have passed live verification.
   inference, telemetry, and hosted-workspace work.
 - Kept Linux bundle and Python fallback installation behavior explicit.
 - Documented Headroom as an optional external context-compression proxy that
-  AXIOM may explain or discover but never bundles or starts.
+  KRIYA may explain or discover but never bundles or starts.
 - Added an explicit Headroom status and passthrough path that never installs
   or starts the external proxy during discovery.
 - Hardened Linux release installation with pinned tags, user-scoped paths,
@@ -256,7 +256,7 @@ assets, workflows, or hosted pages have passed live verification.
 
 ## 0.2.0-beta.7
 
-See the [published beta.7 release](https://github.com/NetCore-Technologies/AXIOM-AI/releases/tag/v0.2.0-beta.7)
+See the [published beta.7 release](https://github.com/Irven-Systems/Kriya-AI/releases/tag/v0.2.0-beta.7)
 for the assets and commit associated with that earlier prerelease.
 
 ## 0.2.0-beta.6

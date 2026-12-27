@@ -1,6 +1,6 @@
 # Structured local inference
 
-AXIOM can ask an installed local Ollama model for a JSON value constrained by a caller-supplied JSON Schema. Structured output stays on the existing `127.0.0.1:11434` adapter. It does not introduce a cloud provider, download a model, execute tools, or evaluate schema code.
+KRIYA can ask an installed local Ollama model for a JSON value constrained by a caller-supplied JSON Schema. Structured output stays on the existing `127.0.0.1:11434` adapter. It does not introduce a cloud provider, download a model, execute tools, or evaluate schema code.
 
 ## Safety and output bounds
 
@@ -11,7 +11,7 @@ AXIOM can ask an installed local Ollama model for a JSON value constrained by a 
 - At most 64 object properties and 256 array items are accepted. Strings are limited to 16,384 characters.
 - Enum lists are limited to 32 values; enum and const JSON values are limited to 8 KiB.
 - Structured generation is capped at 512 requested output tokens. The accepted response is capped at 65,536 characters.
-- Output must be one strict JSON value. Duplicate object keys, non-finite numbers, malformed JSON, incorrect types, unknown properties, and constraint violations are rejected. AXIOM returns no accepted structured object unless validation succeeds.
+- Output must be one strict JSON value. Duplicate object keys, non-finite numbers, malformed JSON, incorrect types, unknown properties, and constraint violations are rejected. KRIYA returns no accepted structured object unless validation succeeds.
 - Up to eight concise validation errors are returned internally; API callers receive a generic model-output failure to avoid exposing raw generated output in error messages.
 - The normal runtime trace records only metadata and safe error codes, never the schema, prompt, or generated text.
 
@@ -41,10 +41,10 @@ Save as `response.schema.json`:
 
 ## CLI
 
-Use a regular local UTF-8 JSON file. AXIOM rejects symlinked, non-regular, oversized, malformed, or unsupported schema files.
+Use a regular local UTF-8 JSON file. KRIYA rejects symlinked, non-regular, oversized, malformed, or unsupported schema files.
 
 ```bash
-axiom --no-banner infer run qwen2.5:0.5b \
+kriya --no-banner infer run qwen2.5:0.5b \
   --prompt "Explain why local-first inference is useful." \
   --schema-file ./response.schema.json \
   --num-predict 256 \
@@ -84,6 +84,6 @@ Invalid request/schema values return HTTP 422. A model response that is not vali
 
 ## Control Center
 
-Open **Runtime → Local model inference**. Expand **Structured JSON output · optional**, paste a supported schema, and run the prompt. When the schema field is empty, the existing streaming free-text generation path remains unchanged. When a schema is supplied, AXIOM uses a bounded non-streaming structured call and displays the parsed object only after validation, together with a **SCHEMA VALIDATED** indicator.
+Open **Runtime → Local model inference**. Expand **Structured JSON output · optional**, paste a supported schema, and run the prompt. When the schema field is empty, the existing streaming free-text generation path remains unchanged. When a schema is supplied, KRIYA uses a bounded non-streaming structured call and displays the parsed object only after validation, together with a **SCHEMA VALIDATED** indicator.
 
 See [Local inference](../Local-Inference.md) for runtime setup and privacy boundaries, and [API reference](../API.md) for the local API contract.

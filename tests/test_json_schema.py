@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from axiom.core.json_schema import (
+from kriya.core.json_schema import (
     JsonSchemaError,
     MAX_OUTPUT_CHARS,
     MAX_SCHEMA_BYTES,
@@ -42,7 +42,7 @@ def test_schema_subset_normalizes_to_supported_draft_and_default_deny_objects():
 
 def test_valid_json_instance_satisfies_nested_object_array_and_scalar_contracts():
     schema = _schema()
-    value = {"name": "AXIOM", "count": 3, "enabled": True, "tags": ["local", "private"]}
+    value = {"name": "KRIYA", "count": 3, "enabled": True, "tags": ["local", "private"]}
     validate_json_instance(value, schema)
     assert parse_and_validate_json_output(json.dumps(value), schema) == value
 
@@ -98,7 +98,7 @@ def test_large_integer_values_are_validated_without_float_overflow():
 def test_object_validation_rejects_non_string_python_keys_cleanly():
     with pytest.raises(JsonSchemaError, match="property names must be strings"):
         validate_json_instance(
-            {"name": "AXIOM", 1: "unexpected"},
+            {"name": "KRIYA", 1: "unexpected"},
             {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]},
         )
 
@@ -116,10 +116,10 @@ def test_schema_rejects_oversized_input_and_excessive_nesting():
 
 
 @pytest.mark.parametrize("output, message", [
-    ('{"name":"AXIOM","name":"duplicate","count":3}', "duplicate property"),
-    ('{"name":"AXIOM","count":NaN}', "non-finite"),
+    ('{"name":"KRIYA","name":"duplicate","count":3}', "duplicate property"),
+    ('{"name":"KRIYA","count":NaN}', "non-finite"),
     ("not JSON", "invalid JSON"),
-    ('{"name":"AXIOM","count":true}', "expected integer"),
+    ('{"name":"KRIYA","count":true}', "expected integer"),
 ])
 def test_output_parser_rejects_duplicate_non_finite_invalid_or_wrong_type_values(output, message):
     with pytest.raises(JsonSchemaError, match=message):

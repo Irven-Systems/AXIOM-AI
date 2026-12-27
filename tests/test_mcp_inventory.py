@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from axiom.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
-from axiom.core import mcp_inventory
+from kriya.core.integrations import AgentIntegration, IntegrationRegistry, IntegrationType
+from kriya.core import mcp_inventory
 
 
 def _add_server(command: str = 'python -u -m example.server --config "private path.json"') -> None:
@@ -22,7 +22,7 @@ def _add_server(command: str = 'python -u -m example.server --config "private pa
 
 
 def test_mcp_inventory_api_routes_are_registered_with_expected_methods():
-    from axiom.api.mcp_inventory import router
+    from kriya.api.mcp_inventory import router
 
     routes = {
         route.path: route.methods
@@ -37,7 +37,7 @@ def test_mcp_inventory_api_routes_are_registered_with_expected_methods():
 
 def test_mcp_inventory_api_maps_missing_server_to_not_found(monkeypatch):
     from fastapi import HTTPException
-    from axiom.api import mcp_inventory as api_module
+    from kriya.api import mcp_inventory as api_module
 
     async def missing(_name: str):
         raise mcp_inventory.McpInventoryError("not found", code="not_found")
@@ -51,7 +51,7 @@ def test_mcp_inventory_api_maps_missing_server_to_not_found(monkeypatch):
 
 def test_mcp_schema_api_maps_unknown_server_to_not_found(monkeypatch):
     from fastapi import HTTPException
-    from axiom.api import mcp_inventory as api_module
+    from kriya.api import mcp_inventory as api_module
 
     async def missing(_name: str):
         raise mcp_inventory.McpInventoryError("not found", code="not_found")
@@ -169,7 +169,7 @@ def test_successful_handshake_persists_connection_state(tmp_path, monkeypatch):
 
 def test_api_returns_not_found_for_trust_update_without_registry_entry(tmp_path, monkeypatch):
     from fastapi import HTTPException
-    from axiom.api import mcp_inventory as api_module
+    from kriya.api import mcp_inventory as api_module
 
     monkeypatch.chdir(tmp_path)
     with pytest.raises(HTTPException) as response:
@@ -182,7 +182,7 @@ def test_api_returns_not_found_for_trust_update_without_registry_entry(tmp_path,
 
 
 def test_api_can_update_server_trust_and_owner_metadata(tmp_path, monkeypatch):
-    from axiom.api import mcp_inventory as api_module
+    from kriya.api import mcp_inventory as api_module
 
     monkeypatch.chdir(tmp_path)
     IntegrationRegistry().add(AgentIntegration("Local MCP", IntegrationType.MCP, command="python -m local"))
@@ -226,7 +226,7 @@ def test_api_can_update_server_trust_and_owner_metadata(tmp_path, monkeypatch):
 
 def test_api_refuses_handshake_and_schema_inspection_for_unverified_or_blocked_servers(tmp_path, monkeypatch):
     from fastapi import HTTPException
-    from axiom.api import mcp_inventory as api_module
+    from kriya.api import mcp_inventory as api_module
 
     monkeypatch.chdir(tmp_path)
     IntegrationRegistry().add(
@@ -272,12 +272,12 @@ def test_inventory_is_passive_bounded_and_only_lists_mcp_servers(tmp_path, monke
 
 
 def test_windows_command_parser_preserves_quoted_paths_and_backslashes():
-    command = '"C:\\Program Files\\AXIOM\\python.exe" -m sample.server --config "D:\\model data\\config.json"'
+    command = '"C:\\Program Files\\KRIYA\\python.exe" -m sample.server --config "D:\\model data\\config.json"'
 
     parts = mcp_inventory._command_parts(command, windows=True)
 
     assert parts == [
-        "C:\\Program Files\\AXIOM\\python.exe",
+        "C:\\Program Files\\KRIYA\\python.exe",
         "-m",
         "sample.server",
         "--config",
@@ -291,7 +291,7 @@ def test_inventory_does_not_create_metadata_when_registry_is_missing(tmp_path, m
     result = mcp_inventory.list_mcp_servers()
 
     assert result["total"] == 0
-    assert not (tmp_path / ".axiom").exists()
+    assert not (tmp_path / ".kriya").exists()
 
 
 def test_inventory_redacts_command_arguments_and_marks_invalid_commands(tmp_path, monkeypatch):
@@ -436,7 +436,7 @@ def test_handshake_negotiates_with_real_mcp_stdio_server(tmp_path, monkeypatch):
     server_script = tmp_path / "mcp_probe.py"
     server_script.write_text(
         "from mcp.server import MCPServer\n"
-        "server = MCPServer('AXIOM Inventory Probe')\n"
+        "server = MCPServer('KRIYA Inventory Probe')\n"
         "if __name__ == '__main__':\n"
         "    server.run()\n",
         encoding="utf-8",
@@ -456,7 +456,7 @@ def test_handshake_negotiates_with_real_mcp_stdio_server(tmp_path, monkeypatch):
 
     assert result["status"] == "ok", result
     assert result["transport"] == "stdio"
-    assert result["server_name"] == "AXIOM Inventory Probe"
+    assert result["server_name"] == "KRIYA Inventory Probe"
     assert result["protocol_version"]
     assert result["tool_execution_performed"] is False
     assert result["schemas_enumerated"] is False
@@ -681,7 +681,7 @@ def test_schema_browse_negotiates_real_stdio_tool_resource_and_template_metadata
     server_script.write_text(
         "from pathlib import Path\n"
         "from mcp.server import MCPServer\n"
-        "server = MCPServer('AXIOM Schema Probe')\n"
+        "server = MCPServer('KRIYA Schema Probe')\n"
         f"marker = Path({str(marker)!r})\n"
         "@server.tool()\n"
         "def search_catalog(query: str) -> dict:\n"
@@ -716,7 +716,7 @@ def test_schema_browse_negotiates_real_stdio_tool_resource_and_template_metadata
     )
 
     assert result["status"] == "ok", result
-    assert result["server_name"] == "AXIOM Schema Probe"
+    assert result["server_name"] == "KRIYA Schema Probe"
     assert [tool["name"] for tool in result["tools"]] == ["search_catalog"]
     assert result["tools"][0]["input_schema"]["properties"]["query"]["type"] == "string"
     assert [resource["name"] for resource in result["resources"]] == ["catalog_items"]

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from axiom.core import engine_fabric
+from kriya.core import engine_fabric
 
 
 def test_model_inventory_parses_ollama_and_openai_shapes():
@@ -65,7 +65,7 @@ def test_dispatch_to_ollama_uses_native_chat_options(monkeypatch):
 
 
 def test_native_engine_dispatches_via_trusted_alias_and_never_external_http(monkeypatch):
-    from axiom.core import llm_client
+    from kriya.core import llm_client
 
     captured = {}
     monkeypatch.setattr(
@@ -82,17 +82,17 @@ def test_native_engine_dispatches_via_trusted_alias_and_never_external_http(monk
 
     monkeypatch.setattr(llm_client, "chat", fake_chat)
     result = engine_fabric.run_engine_backend_chat(
-        "axiom-native", "local-model", [{"role": "user", "content": "Hi"}],
+        "kriya-native", "local-model", [{"role": "user", "content": "Hi"}],
         max_new_tokens=32, top_p=0.8, top_k=12, min_p=0.24, repetition_penalty=1.1,
         seed=10, stop_sequences=["END"],
     )
-    assert captured["provider"] == "axiom-local"
+    assert captured["provider"] == "kriya-local"
     assert captured["model"] == "local-model"
     assert captured["top_p"] == 0.8 and captured["top_k"] == 12
     assert captured["min_p"] == 0.24
     assert captured["repetition_penalty"] == 1.1 and captured["seed"] == 10
     assert captured["stop_sequences"] == ("END",)
-    assert result["backend_id"] == "axiom-native"
+    assert result["backend_id"] == "kriya-native"
     assert result["execution"] == "in_process_native"
     assert result["response"] == "native response"
     assert result["eval_count"] == 3
@@ -100,7 +100,7 @@ def test_native_engine_dispatches_via_trusted_alias_and_never_external_http(monk
 
 
 def test_native_backend_advertises_supported_model_aliases(monkeypatch):
-    from axiom.core import engine, llm_client
+    from kriya.core import engine, llm_client
 
     monkeypatch.setattr(engine, "runtime_status", lambda: {"ready": True, "setup_note": None})
     monkeypatch.setattr(llm_client, "_native_models", lambda: [
@@ -187,7 +187,7 @@ def test_benchmark_preflight_rejects_unknown_model_before_generation(monkeypatch
 
 
 def test_benchmark_adapter_requirements_declare_runtime_model_and_budgets():
-    native = engine_fabric.benchmark_adapter_requirements("axiom-native")
+    native = engine_fabric.benchmark_adapter_requirements("kriya-native")
     ollama = engine_fabric.benchmark_adapter_requirements("ollama")
     cpp = engine_fabric.benchmark_adapter_requirements("llama-cpp")
     assert native["runtime"]["kind"] == "in_process"
@@ -225,7 +225,7 @@ def test_auto_router_fails_over_only_between_ready_exact_model_matches(monkeypat
     report = {
         "profile": "balanced",
         "backends": [
-            {"id": "axiom-native", "name": "AXIOM Native Engine", "status": "ready", "supports_chat": True, "models": []},
+            {"id": "kriya-native", "name": "KRIYA Native Engine", "status": "ready", "supports_chat": True, "models": []},
             {"id": "llama-cpp", "name": "llama.cpp server", "status": "ready", "supports_chat": True, "models": ["tiny-local"]},
             {"id": "ollama", "name": "Ollama", "status": "ready", "supports_chat": True, "models": ["tiny-local"]},
             {"id": "vllm", "name": "vLLM", "status": "ready", "supports_chat": True, "models": ["other-model"]},
@@ -366,7 +366,7 @@ def test_min_p_is_rejected_for_backends_that_do_not_support_it(monkeypatch):
             "llama-cpp", "tiny-local", [{"role": "user", "content": "hello"}], min_p=0.2,
         )
     except ValueError as exc:
-        assert "AXIOM Native Engine and Ollama" in str(exc)
+        assert "KRIYA Native Engine and Ollama" in str(exc)
     else:
         raise AssertionError("nonzero min-p must not be silently dropped for external backends")
 
@@ -403,7 +403,7 @@ def test_auto_router_can_select_native_engine_before_external_services(monkeypat
     report = {
         "profile": "balanced",
         "backends": [
-            {"id": "axiom-native", "name": "AXIOM Native Engine", "status": "ready", "supports_chat": True, "models": ["qwen-tiny"]},
+            {"id": "kriya-native", "name": "KRIYA Native Engine", "status": "ready", "supports_chat": True, "models": ["qwen-tiny"]},
             {"id": "llama-cpp", "name": "llama.cpp server", "status": "ready", "supports_chat": True, "models": ["qwen-tiny"]},
         ],
     }
@@ -414,11 +414,11 @@ def test_auto_router_can_select_native_engine_before_external_services(monkeypat
         calls.append((backend_id, kwargs))
         return {
             "schema_version": 1, "backend_id": backend_id,
-            "backend_name": "AXIOM Native Engine" if backend_id == "axiom-native" else "llama.cpp server",
+            "backend_name": "KRIYA Native Engine" if backend_id == "kriya-native" else "llama.cpp server",
             "model": model, "response": "native wins by profile", "done": True,
             "prompt_eval_count": 2, "eval_count": 4, "total_duration_ms": 9.5,
             "generated_at": "2026-10-24T00:00:00+00:00",
-            "execution": "in_process_native" if backend_id == "axiom-native" else "local_loopback",
+            "execution": "in_process_native" if backend_id == "kriya-native" else "local_loopback",
             "privacy": {"prompt_returned": False, "response_persisted": False, "cloud_provider_used": False},
         }
 
@@ -426,9 +426,9 @@ def test_auto_router_can_select_native_engine_before_external_services(monkeypat
     result = engine_fabric.run_engine_fabric_chat(
         "balanced", "qwen-tiny", [{"role": "user", "content": "Hello"}],
     )
-    assert [item[0] for item in calls] == ["axiom-native"]
+    assert [item[0] for item in calls] == ["kriya-native"]
     assert "request_timeout" not in calls[0][1]
-    assert result["backend_id"] == "axiom-native"
+    assert result["backend_id"] == "kriya-native"
     assert result["routing"]["attempts"][0]["outcome"] == "selected"
 
 
@@ -440,20 +440,20 @@ def test_native_benchmark_uses_the_common_bounded_benchmark_contract(monkeypatch
         return {"response": "do not return", "eval_count": 5, "total_duration_ms": 2}
 
     monkeypatch.setattr(engine_fabric, "run_engine_backend_chat", fake_chat)
-    monkeypatch.setattr(engine_fabric, "discover_engine_backends", lambda profile="balanced": {"backends": [{"id": "axiom-native", "status": "ready", "supports_chat": True, "models": ["qwen-tiny"]}]})
+    monkeypatch.setattr(engine_fabric, "discover_engine_backends", lambda profile="balanced": {"backends": [{"id": "kriya-native", "status": "ready", "supports_chat": True, "models": ["qwen-tiny"]}]})
     result = engine_fabric.run_engine_backend_benchmark(
-        "axiom-native", "qwen-tiny", "representative prompt",
+        "kriya-native", "qwen-tiny", "representative prompt",
         warmup_runs=0, iterations=2, max_new_tokens=8,
     )
-    assert len(calls) == 2 and all(item[0] == "axiom-native" for item in calls)
-    assert result["backend_name"] == "AXIOM Native Engine"
+    assert len(calls) == 2 and all(item[0] == "kriya-native" for item in calls)
+    assert result["backend_name"] == "KRIYA Native Engine"
     assert result["measurements"]["completion_tokens_known"] == 2
     assert "do not return" not in str(result)
     assert "representative prompt" not in str(result)
 
 
 def test_generation_capabilities_describe_runtime_dialects_without_overclaiming():
-    native = engine_fabric._generation_capabilities("axiom-native")
+    native = engine_fabric._generation_capabilities("kriya-native")
     assert native["transport"] == "in_process"
     assert native["extension_sampling_controls"] == []
     assert native["parameter_mapping"]["repetition_penalty"] == "repetition_penalty"
@@ -489,11 +489,11 @@ def test_discovered_backends_publish_sampling_contract(monkeypatch):
         }
     monkeypatch.setattr(engine_fabric, "_probe_backend", fake_probe)
     monkeypatch.setattr(engine_fabric, "_native_backend", lambda: {
-        "id": "axiom-native", "name": "AXIOM Native Engine", "kind": "native", "endpoint": None,
+        "id": "kriya-native", "name": "KRIYA Native Engine", "kind": "native", "endpoint": None,
         "supports_chat": True, "formats": ["safetensors"], "strengths": [], "tradeoffs": [],
         "best_for": ["balanced"], "status": "ready", "installed": True, "reachable": True,
         "models": ["tiny"], "model_count": 1, "error": None, "scope": "in_process_native_engine",
-        "generation": engine_fabric._generation_capabilities("axiom-native"),
+        "generation": engine_fabric._generation_capabilities("kriya-native"),
     })
     report = engine_fabric.discover_engine_backends()
     assert all("generation" in backend for backend in report["backends"])

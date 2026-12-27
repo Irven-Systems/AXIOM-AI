@@ -39,7 +39,7 @@ test("Runtime starts, tracks, and cancels a bounded native prediction job", asyn
   };
 
   await page.route("**/api/engine/status", (route) => route.fulfill({ json: {
-    engine: "axiom-native-engine",
+    engine: "kriya-native-engine",
     ready: true,
     packages: { torch: true, safetensors: true },
     versions: { torch: "2.6.0", safetensors: "0.5.0" },
@@ -192,8 +192,8 @@ test("Runtime starts, tracks, and cancels a bounded native prediction job", asyn
   await ensureAuthenticated(page);
   await page.goto("/?page=runtime");
 
-  const engine = page.getByRole("region", { name: "AXIOM local engine" });
-  await expect(engine.getByRole("heading", { name: "AXIOM Local Engine" })).toBeVisible();
+  const engine = page.getByRole("region", { name: "KRIYA local engine" });
+  await expect(engine.getByRole("heading", { name: "KRIYA Local Engine" })).toBeVisible();
   await expect(engine.getByRole("region", { name: "Prediction jobs" })).toBeVisible();
 
   await engine.getByLabel("Select discovered native model").selectOption(model.path);

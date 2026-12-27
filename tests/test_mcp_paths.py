@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core import mcp_paths
+from kriya.core import mcp_paths
 
 
 def _select_path_mode(monkeypatch: pytest.MonkeyPatch, *, fallback: bool) -> None:

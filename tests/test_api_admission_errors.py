@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from axiom.api.server import create_app
-from axiom.core.request_admission import (
+from kriya.api.server import create_app
+from kriya.core.request_admission import (
     RequestAdmissionCancelled,
     RequestAdmissionQueueFull,
     RequestAdmissionTimeout,

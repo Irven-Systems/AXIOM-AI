@@ -7,9 +7,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-import axiom.cli.main as cli_main
-from axiom.api import workspace
-from axiom.models import runtime_matrix
+import kriya.cli.main as cli_main
+from kriya.api import workspace
+from kriya.models import runtime_matrix
 
 
 def _reset_cache(monkeypatch) -> None:

@@ -1,4 +1,4 @@
-name: AXIOM real accelerator validation
+name: KRIYA real accelerator validation
 
 on:
   workflow_dispatch:
@@ -17,13 +17,13 @@ on:
         description: JSON array of labels for the provisioned hardware runner
         required: true
         type: string
-        default: '["self-hosted","linux","x64","axiom-cuda"]'
+        default: '["self-hosted","linux","x64","kriya-cuda"]'
 
 permissions:
   contents: read
 
 concurrency:
-  group: axiom-accelerator-${{ inputs.device }}
+  group: kriya-accelerator-${{ inputs.device }}
   cancel-in-progress: false
 
 jobs:
@@ -32,11 +32,11 @@ jobs:
     runs-on: ${{ fromJSON(inputs.runner_labels) }}
     timeout-minutes: 30
     env:
-      AXIOM_ACCELERATOR_DEVICE: ${{ inputs.device }}
+      KRIYA_ACCELERATOR_DEVICE: ${{ inputs.device }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v7
-      - name: Install AXIOM test dependencies without replacing the hardware PyTorch build
+      - name: Install KRIYA test dependencies without replacing the hardware PyTorch build
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[test]" "safetensors>=0.4" "tokenizers>=0.19" "gguf>=0.10.0" "jinja2>=3.1"
@@ -48,7 +48,7 @@ jobs:
           import torch
 
           assert sys.version_info[:2] == (3, 11), "Runner must use its pre-provisioned Python 3.11 environment."
-          device = os.environ["AXIOM_ACCELERATOR_DEVICE"]
+          device = os.environ["KRIYA_ACCELERATOR_DEVICE"]
           if device == "cuda":
               assert torch.version.cuda is not None and torch.cuda.is_available()
           elif device == "rocm":

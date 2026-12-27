@@ -3,9 +3,9 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from axiom.api import inference
-from axiom.core.inference import InferenceRuntimeError
-from axiom.core.runtime_traces import clear_runtime_traces, list_runtime_traces
+from kriya.api import inference
+from kriya.core.inference import InferenceRuntimeError
+from kriya.core.runtime_traces import clear_runtime_traces, list_runtime_traces
 
 
 def _client() -> TestClient:
@@ -46,7 +46,7 @@ def test_structured_inference_passes_schema_and_returns_validated_json(monkeypat
         observed.update(model=model, prompt=prompt, **kwargs)
         return {
             "model": model,
-            "response": '{"name":"AXIOM","count":3}',
+            "response": '{"name":"KRIYA","count":3}',
             "done": True,
             "prompt_eval_count": 12,
             "eval_count": 8,
@@ -59,7 +59,7 @@ def test_structured_inference_passes_schema_and_returns_validated_json(monkeypat
 
     assert response.status_code == 200, response.text
     result = response.json()
-    assert result["structured_output"] == {"name": "AXIOM", "count": 3}
+    assert result["structured_output"] == {"name": "KRIYA", "count": 3}
     assert result["structured_output_validated"] is True
     assert result["request_id"] == response.headers["X-Request-ID"]
     assert observed["response_format"]["type"] == "object"
@@ -109,7 +109,7 @@ def test_structured_inference_rejects_model_output_that_does_not_match_schema(mo
     monkeypatch.setattr(
         inference, "run_local_inference",
         lambda model, _prompt, **_kwargs: {
-            "model": model, "response": '{"name":"AXIOM","count":true}',
+            "model": model, "response": '{"name":"KRIYA","count":true}',
             "done": True, "prompt_eval_count": 4, "eval_count": 5,
             "total_duration_ms": 10, "generated_at": "2026-11-21T00:00:00Z",
         },

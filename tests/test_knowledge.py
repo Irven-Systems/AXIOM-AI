@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.knowledge import KnowledgeBaseStore, KnowledgeStoreError
+from kriya.core.knowledge import KnowledgeBaseStore, KnowledgeStoreError
 
 
 def _workspace(tmp_path: Path) -> tuple[Path, Path]:
@@ -35,7 +35,7 @@ def test_knowledge_base_ingests_supported_text_privately_and_verifies_integrity(
     assert listing["knowledge_bases"][0]["document_count"] == 1
     docs = store.list_documents(base["id"])
     assert docs["documents"] == [document]
-    index = (workspace / ".axiom" / "knowledge" / "index.json").read_text(encoding="utf-8")
+    index = (workspace / ".kriya" / "knowledge" / "index.json").read_text(encoding="utf-8")
     assert "Private note" not in index
     assert "Private design documents" not in index
     assert str(workspace) not in index
@@ -48,7 +48,7 @@ def test_private_document_lookup_rejects_symlinked_storage_entries(tmp_path):
     store = KnowledgeBaseStore(workspace)
     base = store.create_base("Private")
     document = store.ingest_document(base["id"], "documents/guide.md")
-    stored = workspace / ".axiom" / "knowledge" / "documents" / f"{document['id']}.txt"
+    stored = workspace / ".kriya" / "knowledge" / "documents" / f"{document['id']}.txt"
     stored.unlink()
     try:
         stored.symlink_to(external)
@@ -150,7 +150,7 @@ def test_knowledge_document_and_base_removal_preserve_source_files(tmp_path):
     document = store.ingest_document(base["id"], "documents/guide.md")
     removed_doc = store.remove_document(base["id"], document["id"])
     assert removed_doc["id"] == document["id"]
-    assert not (workspace / ".axiom" / "knowledge" / "documents" / f"{document['id']}.txt").exists()
+    assert not (workspace / ".kriya" / "knowledge" / "documents" / f"{document['id']}.txt").exists()
     assert store.list_documents(base["id"])["documents"] == []
     base_two = store.create_base("Remove base")
     document_two = store.ingest_document(base_two["id"], "documents/guide.md")
@@ -158,4 +158,4 @@ def test_knowledge_document_and_base_removal_preserve_source_files(tmp_path):
     assert removed_base["document_count"] == 1
     assert store.get_base(base_two["id"]) is None
     assert source.exists()
-    assert not (workspace / ".axiom" / "knowledge" / "documents" / f"{document_two['id']}.txt").exists()
+    assert not (workspace / ".kriya" / "knowledge" / "documents" / f"{document_two['id']}.txt").exists()

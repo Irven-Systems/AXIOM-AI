@@ -3,11 +3,11 @@ from __future__ import annotations
 import math
 import pytest
 
-from axiom.core.embeddings import split_text_into_chunks, validate_embedding_inputs
+from kriya.core.embeddings import split_text_into_chunks, validate_embedding_inputs
 
 
 def test_embedding_chunks_preserve_offsets_and_overlap():
-    text = ("AXIOM local embeddings preserve source offsets. " * 20).strip()
+    text = ("KRIYA local embeddings preserve source offsets. " * 20).strip()
     chunks = split_text_into_chunks([text], chunk_size_chars=300, chunk_overlap_chars=40)
     assert len(chunks) > 1
     assert all(item["text"] == text[item["start_char"]:item["end_char"]] for item in chunks)
@@ -42,19 +42,19 @@ def test_embedding_input_validation_enforces_bounds():
 
 
 def test_embeddings_execute_a_real_local_safetensors_checkpoint_on_cpu(tiny_local_transformer_checkpoints):
-    from axiom.core.embeddings import embed_local_texts, unload_local_embeddings
+    from kriya.core.embeddings import embed_local_texts, unload_local_embeddings
 
     checkpoint = tiny_local_transformer_checkpoints["embedding"]
     try:
         report = embed_local_texts(
             str(checkpoint),
-            ["AXIOM local runtime embeddings preserve semantic document vectors."],
+            ["KRIYA local runtime embeddings preserve semantic document vectors."],
             batch_size=1,
             max_length=32,
             device="cpu",
             normalize=True,
         )
-        assert report["engine"] == "axiom-local-embeddings"
+        assert report["engine"] == "kriya-local-embeddings"
         assert report["model"]["name"] == checkpoint.name
         assert report["model"]["dimension"] == 16
         assert report["device"] == "cpu"

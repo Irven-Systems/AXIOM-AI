@@ -1,6 +1,6 @@
 import json
 
-from axiom.datasets.quality import compare_dataset_schemas, validate_dataset_profile
+from kriya.datasets.quality import compare_dataset_schemas, validate_dataset_profile
 
 
 def test_dataset_quality_comparison_detects_missing_fields_and_type_conflicts():
@@ -54,7 +54,7 @@ def test_dataset_quality_required_fields_and_number_types():
 def test_dataset_quality_api_compares_schemas_without_returning_values(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()
@@ -115,7 +115,7 @@ def test_dataset_quality_api_compares_schemas_without_returning_values(tmp_path,
 def test_dataset_quality_api_exposes_only_aggregate_diagnostics(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()

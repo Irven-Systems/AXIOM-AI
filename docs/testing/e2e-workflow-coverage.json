@@ -110,7 +110,7 @@
       "id": "runtime",
       "label": "Runtime",
       "specs": [
-        "e2e/axiom-engine.spec.ts",
+        "e2e/kriya-engine.spec.ts",
         "e2e/inference.spec.ts",
         "e2e/engine-fabric.spec.ts",
         "e2e/embeddings.spec.ts",
@@ -243,6 +243,17 @@
         "settings and retention",
         "global command palette navigation/security actions",
         "accessible destructive confirmations"
+      ]
+    },
+    {
+      "id": "updates",
+      "label": "Software updates",
+      "specs": [
+        "e2e/software-updates.spec.ts"
+      ],
+      "journeys": [
+        "install-source detection and confirmed verified updates",
+        "manual update path for custom source checkouts"
       ]
     }
   ]

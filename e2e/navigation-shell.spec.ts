@@ -57,8 +57,8 @@ test("an open Control Center tab reloads the rebuilt UI without clearing browser
   }));
   await ensureAuthenticated(page);
   await page.evaluate(() => {
-    localStorage.setItem("axiom-refresh-test-local", "keep-local");
-    sessionStorage.setItem("axiom-refresh-test-session", "keep-session");
+    localStorage.setItem("kriya-refresh-test-local", "keep-local");
+    sessionStorage.setItem("kriya-refresh-test-session", "keep-session");
   });
 
   const originalOrigin = await page.evaluate(() => location.origin);
@@ -72,8 +72,8 @@ test("an open Control Center tab reloads the rebuilt UI without clearing browser
 
   await expect.poll(() => page.evaluate(() => ({
     origin: location.origin,
-    local: localStorage.getItem("axiom-refresh-test-local"),
-    session: sessionStorage.getItem("axiom-refresh-test-session"),
+    local: localStorage.getItem("kriya-refresh-test-local"),
+    session: sessionStorage.getItem("kriya-refresh-test-session"),
   }))).toEqual({
     origin: originalOrigin,
     local: "keep-local",

@@ -1,28 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity, Play, Plus, RefreshCcw, ShieldCheck, Trash2 } from "lucide-react";
 import {
-  axiomApi,
-  type AxiomEngineServingProfile,
-  type AxiomEngineServingReadiness,
+  kriyaApi,
+  type KriyaEngineServingProfile,
+  type KriyaEngineServingReadiness,
 } from "../api/client";
 
 export default function EngineServingProfilesPanel() {
-  const [profiles, setProfiles] = useState<AxiomEngineServingProfile[]>([]);
+  const [profiles, setProfiles] = useState<KriyaEngineServingProfile[]>([]);
   const [models, setModels] = useState<Array<{ path: string; name: string; model_type: string }>>([]);
   const [adapters, setAdapters] = useState<Array<{ path: string; name: string }>>([]);
   const [name, setName] = useState("Local serving");
   const [modelPath, setModelPath] = useState("");
   const [adapterPath, setAdapterPath] = useState("");
-  const [device, setDevice] = useState<AxiomEngineServingProfile["device_preference"]>("auto");
-  const [memoryMode, setMemoryMode] = useState<AxiomEngineServingProfile["memory_mode"]>("auto");
-  const [precision, setPrecision] = useState<AxiomEngineServingProfile["precision"]>("auto");
+  const [device, setDevice] = useState<KriyaEngineServingProfile["device_preference"]>("auto");
+  const [memoryMode, setMemoryMode] = useState<KriyaEngineServingProfile["memory_mode"]>("auto");
+  const [precision, setPrecision] = useState<KriyaEngineServingProfile["precision"]>("auto");
   const [contextLength, setContextLength] = useState("4096");
   const [maxTokens, setMaxTokens] = useState("256");
   const [timeout, setTimeout] = useState("300");
   const [maxQueuedRequests, setMaxQueuedRequests] = useState("2");
   const [prompt, setPrompt] = useState("");
   const [selectedId, setSelectedId] = useState("");
-  const [readiness, setReadiness] = useState<Record<string, AxiomEngineServingReadiness>>({});
+  const [readiness, setReadiness] = useState<Record<string, KriyaEngineServingReadiness>>({});
   const [output, setOutput] = useState("");
   const [admission, setAdmission] = useState<{
     queue_position: number;
@@ -40,8 +40,8 @@ export default function EngineServingProfilesPanel() {
     setError("");
     try {
       const [profileReport, assets] = await Promise.all([
-        axiomApi.axiomEngineServingProfiles(),
-        axiomApi.axiomEngineModels(),
+        kriyaApi.kriyaEngineServingProfiles(),
+        kriyaApi.kriyaEngineModels(),
       ]);
       setProfiles(profileReport.profiles);
       setModels(assets.models);
@@ -72,7 +72,7 @@ export default function EngineServingProfilesPanel() {
     setError("");
     setOutput("");
     try {
-      const result = await axiomApi.createAxiomEngineServingProfile({
+      const result = await kriyaApi.createKriyaEngineServingProfile({
         name: name.trim(),
         model_path: modelPath,
         adapter_path: adapterPath || null,
@@ -100,11 +100,11 @@ export default function EngineServingProfilesPanel() {
     }
   };
 
-  const probe = async (profile: AxiomEngineServingProfile) => {
+  const probe = async (profile: KriyaEngineServingProfile) => {
     setBusy("probe:" + profile.id);
     setError("");
     try {
-      const report = await axiomApi.probeAxiomEngineServingProfile(profile.id);
+      const report = await kriyaApi.probeKriyaEngineServingProfile(profile.id);
       setReadiness((current) => ({ ...current, [profile.id]: report }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Serving profile readiness probe failed.");
@@ -122,7 +122,7 @@ export default function EngineServingProfilesPanel() {
     setOutput("");
     setAdmission(null);
     try {
-      const report = await axiomApi.generateAxiomEngineServingProfile(
+      const report = await kriyaApi.generateKriyaEngineServingProfile(
         selectedProfile.id,
         { prompt },
         controller.signal,
@@ -141,11 +141,11 @@ export default function EngineServingProfilesPanel() {
     }
   };
 
-  const remove = async (profile: AxiomEngineServingProfile) => {
+  const remove = async (profile: KriyaEngineServingProfile) => {
     setBusy("delete:" + profile.id);
     setError("");
     try {
-      await axiomApi.deleteAxiomEngineServingProfile(profile.id);
+      await kriyaApi.deleteKriyaEngineServingProfile(profile.id);
       setProfiles((current) => current.filter((item) => item.id !== profile.id));
       setReadiness((current) => {
         const next = { ...current };

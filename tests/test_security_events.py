@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core import security_events
-from axiom.core.security_events import SecurityEventError, SecurityEventStore
+from kriya.core import security_events
+from kriya.core.security_events import SecurityEventError, SecurityEventStore
 
 
 def test_security_event_store_records_allowlisted_events_and_verifies_chain(tmp_path: Path):
@@ -82,7 +82,7 @@ def test_security_event_review_requires_safe_self_attested_label(tmp_path: Path)
 def test_security_event_store_detects_modified_or_removed_records(tmp_path: Path):
     store = SecurityEventStore(tmp_path)
     store.record("mcp.profile.created")
-    path = tmp_path / ".axiom" / "security-events.json"
+    path = tmp_path / ".kriya" / "security-events.json"
     document = json.loads(path.read_text(encoding="utf-8"))
     document["events"][0]["summary"] = "Modified by attacker"
     path.write_text(json.dumps(document), encoding="utf-8")
@@ -129,7 +129,7 @@ def test_security_event_store_rejects_symlinked_journal_and_directory(tmp_path: 
     (outside / "security-events.json").write_text("{}", encoding="utf-8")
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    (workspace / ".axiom").symlink_to(outside, target_is_directory=True)
+    (workspace / ".kriya").symlink_to(outside, target_is_directory=True)
 
     with pytest.raises(SecurityEventError, match="symbolic link"):
         SecurityEventStore(workspace).record("mcp.profile.created")
@@ -152,14 +152,14 @@ def test_tool_decisions_store_only_redacted_argument_names_and_verify_chain(tmp_
     store = SecurityEventStore(tmp_path)
 
     denied = store.record_tool_decision(
-        "axiom_engine_generate",
+        "kriya_engine_generate",
         "default",
         False,
         ["prompt", "model_path", "api_token"],
         "not_granted",
     )
     allowed = store.record_tool_decision(
-        "axiom_info",
+        "kriya_info",
         "read_only",
         True,
         [],
@@ -190,7 +190,7 @@ def test_tool_decisions_store_only_redacted_argument_names_and_verify_chain(tmp_
 def test_legacy_security_journal_upgrades_to_v2_on_first_tool_decision(tmp_path: Path):
     store = SecurityEventStore(tmp_path)
     legacy = store.record("mcp.permissions.saved")
-    path = tmp_path / ".axiom" / "security-events.json"
+    path = tmp_path / ".kriya" / "security-events.json"
     document = json.loads(path.read_text(encoding="utf-8"))
     document["schema_version"] = 1
     path.write_text(json.dumps(document), encoding="utf-8")
@@ -198,7 +198,7 @@ def test_legacy_security_journal_upgrades_to_v2_on_first_tool_decision(tmp_path:
         path.chmod(0o600)
 
     decision = store.record_tool_decision(
-        "axiom_info", "default", False, [], "not_granted"
+        "kriya_info", "default", False, [], "not_granted"
     )
     upgraded = json.loads(path.read_text(encoding="utf-8"))
 
@@ -212,11 +212,11 @@ def test_legacy_security_journal_upgrades_to_v2_on_first_tool_decision(tmp_path:
     ("tool_name", "profile_name", "allowed", "argument_names", "reason"),
     [
         ("bad tool", "default", False, [], "not_granted"),
-        ("axiom_info", "../default", False, [], "not_granted"),
-        ("axiom_info", "default", 1, [], "not_granted"),
-        ("axiom_info", "default", False, ["api-token"], "not_granted"),
-        ("axiom_info", "default", False, ["prompt", "prompt"], "not_granted"),
-        ("axiom_info", "default", False, [], "custom reason"),
+        ("kriya_info", "../default", False, [], "not_granted"),
+        ("kriya_info", "default", 1, [], "not_granted"),
+        ("kriya_info", "default", False, ["api-token"], "not_granted"),
+        ("kriya_info", "default", False, ["prompt", "prompt"], "not_granted"),
+        ("kriya_info", "default", False, [], "custom reason"),
     ],
 )
 def test_tool_decision_rejects_untrusted_metadata(
@@ -238,7 +238,7 @@ def test_security_event_read_operations_do_not_create_workspace_metadata(tmp_pat
     assert page["events"] == []
     assert exported["events"] == []
     assert verified["valid"] is True
-    assert not (tmp_path / ".axiom").exists()
+    assert not (tmp_path / ".kriya").exists()
 
 
 def test_security_event_pagination_returns_newest_first_without_skipping_reviews(tmp_path: Path):
@@ -264,7 +264,7 @@ def test_security_event_pagination_returns_newest_first_without_skipping_reviews
 def test_security_event_store_rejects_symlinked_lock_file(tmp_path: Path):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    metadata = workspace / ".axiom"
+    metadata = workspace / ".kriya"
     metadata.mkdir()
     target = tmp_path / "outside-lock"
     target.write_text("preserve", encoding="utf-8")

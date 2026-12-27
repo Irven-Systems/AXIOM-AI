@@ -44,7 +44,7 @@ test("Training page submits a bounded local LoRA job and displays its real statu
     return route.fulfill({ json: { jobs: [] } });
   });
   await page.route(/\/api\/fine-tuning\/jobs\/[A-Za-z0-9_-]+(?:\?.*)?$/, route => route.fulfill({ json: queuedJob }));
-  // AXIOM_FINE_TUNING_FALLBACK_POST_ROUTE
+  // KRIYA_FINE_TUNING_FALLBACK_POST_ROUTE
   // Allow API path-prefix changes while asserting the full job payload below.
   await page.route(/.*/, async (route) => {
     const request = route.request();

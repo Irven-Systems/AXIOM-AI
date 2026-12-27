@@ -24,8 +24,8 @@ test("Diagnostics downloads and restores a full workspace into a new isolated wo
   await page.addInitScript(() => {
     const originalClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {
-      if (this.download === "axiom-workspace-backup.zip") {
-        (window as Window & { __axiomBackupHref?: string }).__axiomBackupHref = this.href;
+      if (this.download === "kriya-workspace-backup.zip") {
+        (window as Window & { __kriyaBackupHref?: string }).__kriyaBackupHref = this.href;
       }
       originalClick.call(this);
     };
@@ -109,15 +109,15 @@ test("Diagnostics downloads and restores a full workspace into a new isolated wo
       status: 200,
       contentType: "application/zip",
       headers: {
-        "Content-Disposition": 'attachment; filename="axiom-workspace-backup.zip"',
+        "Content-Disposition": 'attachment; filename="kriya-workspace-backup.zip"',
         "Cache-Control": "no-store",
       },
-      body: Buffer.from("AXIOM test ZIP fixture"),
+      body: Buffer.from("KRIYA test ZIP fixture"),
     });
   });
 
   await ensureAuthenticated(page);
-  await page.evaluate((workspaceId) => localStorage.setItem("axiom-active-workspace", workspaceId), defaultWorkspace.id);
+  await page.evaluate((workspaceId) => localStorage.setItem("kriya-active-workspace", workspaceId), defaultWorkspace.id);
   await page.goto("/?page=diagnostics");
   await expect(page.getByRole("heading", { name: "Full workspace backup and restore" })).toBeVisible();
 
@@ -125,9 +125,9 @@ test("Diagnostics downloads and restores a full workspace into a new isolated wo
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full workspace backup" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("axiom-workspace-backup.zip");
+  expect(download.suggestedFilename()).toBe("kriya-workspace-backup.zip");
   const backupHref = await page.evaluate(() =>
-    (window as Window & { __axiomBackupHref?: string }).__axiomBackupHref ?? null
+    (window as Window & { __kriyaBackupHref?: string }).__kriyaBackupHref ?? null
   );
   expect(backupHref).not.toBeNull();
   expect(new URL(backupHref!).pathname).toBe(`/api/workspaces/${defaultWorkspace.id}/backup`);
@@ -135,7 +135,7 @@ test("Diagnostics downloads and restores a full workspace into a new isolated wo
   await page.getByLabel("Backup archive (.zip)").setInputFiles({
     name: "project-backup.zip",
     mimeType: "application/zip",
-    buffer: Buffer.from("AXIOM uploaded test ZIP"),
+    buffer: Buffer.from("KRIYA uploaded test ZIP"),
   });
   await page.getByLabel("Name for restored workspace").fill("Restored workspace");
   page.once("dialog", (dialog) => {
@@ -149,7 +149,7 @@ test("Diagnostics downloads and restores a full workspace into a new isolated wo
   await expect(page.locator(".workspace-restore-result")).toHaveText(
     'Restored 3 file(s) into new workspace "Restored workspace". Your current workspace remains active.',
   );
-  expect(await page.evaluate(() => localStorage.getItem("axiom-active-workspace"))).toBe(defaultWorkspace.id);
+  expect(await page.evaluate(() => localStorage.getItem("kriya-active-workspace"))).toBe(defaultWorkspace.id);
 
   await page.getByRole("button", { name: /Switch workspace. Current workspace: Original workspace/ }).click();
   await expect(page.getByRole("menuitemradio", { name: /Restored workspace/ })).toBeVisible();

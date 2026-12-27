@@ -1,4 +1,4 @@
-"""High-signal contract tests for AXIOM's terminal-first product surface.
+"""High-signal contract tests for KRIYA's terminal-first product surface.
 
 These tests deliberately exercise only local behavior.  They do not start a
 real daemon process, call a vendor service, or install a developer tool.
@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-import axiom.cli.main as cli_main
-import axiom.daemon as daemon
+import kriya.cli.main as cli_main
+import kriya.daemon as daemon
 
 LOCAL_ACTIONS = daemon.LOCAL_ACTIONS
 serve_in_thread = daemon.serve_in_thread
@@ -55,7 +55,7 @@ def test_daemon_allocates_distinct_free_loopback_ports_and_reports_health():
 
         assert status == 200
         assert payload == {
-            "name": "AXIOM",
+            "name": "KRIYA",
             "status": "ok",
             "version": payload["version"],
         }
@@ -98,7 +98,7 @@ def test_bare_command_lists_every_action_before_starting_the_daemon(
     compact_output = re.sub(r"[^a-z0-9]+", "", normalized_output.lower())
     assert startup_calls == [False]
     assert daemon_calls == [{}]
-    assert "AXIOM inspects models" in normalized_output
+    assert "KRIYA inspects models" in normalized_output
     assert "Local daemon" in normalized_output
 
     for action in LOCAL_ACTIONS:

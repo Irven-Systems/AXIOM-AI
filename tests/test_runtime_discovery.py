@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from axiom.core import runtime_discovery
+from kriya.core import runtime_discovery
 
 
 def test_runtime_discovery_is_passive_and_does_not_reveal_executable_paths(monkeypatch) -> None:

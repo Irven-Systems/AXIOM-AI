@@ -7,10 +7,10 @@ test("Diagnostics exports a local SPDX SBOM and gates online vulnerability scans
     spdxVersion: "SPDX-2.3",
     dataLicense: "CC0-1.0",
     SPDXID: "SPDXRef-DOCUMENT",
-    name: "AXIOM installed Python environment",
-    documentNamespace: "https://spdx.org/spdxdocs/axiom-test",
+    name: "KRIYA installed Python environment",
+    documentNamespace: "https://spdx.org/spdxdocs/kriya-test",
     creationInfo: {
-      creators: ["Tool: AXIOM-AI"],
+      creators: ["Tool: KRIYA-AI"],
       created: "2026-11-21T00:00:00Z",
       comment: "metadata only",
     },
@@ -39,8 +39,8 @@ test("Diagnostics exports a local SPDX SBOM and gates online vulnerability scans
     annotations: [{
       annotationDate: "2026-11-22T00:00:00Z",
       annotationType: "OTHER",
-      annotator: "Tool: AXIOM-AI",
-      comment: "AXIOM inventory: schema_version=1; package_count=1; relationship_count=1; content_sha256=" + "a".repeat(64) + "; network_access_performed=false; host_paths_collected=false.",
+      annotator: "Tool: KRIYA-AI",
+      comment: "KRIYA inventory: schema_version=1; package_count=1; relationship_count=1; content_sha256=" + "a".repeat(64) + "; network_access_performed=false; host_paths_collected=false.",
     }],
   };
   const vulnerabilityReport = {
@@ -161,7 +161,7 @@ test("Diagnostics exports a local SPDX SBOM and gates online vulnerability scans
   const sbomDownload = page.waitForEvent("download");
   await supplyChain.getByRole("button", { name: "Export SPDX 2.3 SBOM" }).click();
   const sbomFile = await sbomDownload;
-  expect(sbomFile.suggestedFilename()).toBe("axiom-installed-environment.spdx.json");
+  expect(sbomFile.suggestedFilename()).toBe("kriya-installed-environment.spdx.json");
   const sbomPath = await sbomFile.path();
   expect(sbomPath).not.toBeNull();
   const exportedSbom = JSON.parse(await readFile(sbomPath as string, "utf8"));
@@ -184,7 +184,7 @@ test("Diagnostics exports a local SPDX SBOM and gates online vulnerability scans
   const acceptedDialog = await acceptedDialogPromise;
   expect(acceptedDialog.type()).toBe("confirm");
   const auditFile = await auditDownload;
-  expect(auditFile.suggestedFilename()).toBe("axiom-dependency-vulnerability-report.json");
+  expect(auditFile.suggestedFilename()).toBe("kriya-dependency-vulnerability-report.json");
   expect(auditRequest).toEqual({ allow_network: true, timeout_seconds: 90 });
   expect(auditCalls).toBe(1);
   const auditPath = await auditFile.path();

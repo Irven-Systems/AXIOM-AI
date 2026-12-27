@@ -1,14 +1,14 @@
-/** Structured errors returned by the AXIOM HTTP API. */
-export class AxiomError extends Error {
+/** Structured errors returned by the KRIYA HTTP API. */
+export class KriyaError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = new.target.name;
   }
 }
 
-export class AxiomConfigurationError extends AxiomError {}
+export class KriyaConfigurationError extends KriyaError {}
 
-export class AxiomNetworkError extends AxiomError {
+export class KriyaNetworkError extends KriyaError {
   readonly requestId: string | null;
 
   constructor(message: string, requestId: string | null = null, options?: ErrorOptions) {
@@ -17,19 +17,19 @@ export class AxiomNetworkError extends AxiomError {
   }
 }
 
-export interface AxiomErrorDetails {
+export interface KriyaErrorDetails {
   code?: string;
   message?: string;
   details?: unknown;
 }
 
-export interface AxiomErrorEnvelope {
+export interface KriyaErrorEnvelope {
   request_id?: string;
-  error?: AxiomErrorDetails;
+  error?: KriyaErrorDetails;
   detail?: string;
 }
 
-export class AxiomAPIError extends AxiomError {
+export class KriyaAPIError extends KriyaError {
   readonly statusCode: number;
   readonly code: string | null;
   readonly requestId: string | null;

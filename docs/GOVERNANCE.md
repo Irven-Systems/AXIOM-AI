@@ -1,14 +1,14 @@
-# AXIOM Governance
+# KRIYA Governance
 
 ## NetCore Technologies
 
 **Build AI. Own AI.**
 
-This document describes how AXIOM is maintained and how project decisions are made.
+This document describes how KRIYA is maintained and how project decisions are made.
 
 ## 1. Project ownership
 
-AXIOM is an open-source project maintained under **NetCore Technologies**.
+KRIYA is an open-source project maintained under **NetCore Technologies**.
 
 Maintainers are responsible for:
 
@@ -38,7 +38,7 @@ Maintainer access should be earned through sustained, high-quality contribution 
 
 ## 3. Decision making
 
-AXIOM prefers decisions based on:
+KRIYA prefers decisions based on:
 
 1. Technical evidence
 2. Reproducible results
@@ -80,7 +80,7 @@ Security, release and project-integrity decisions may require immediate maintain
 
 ## 6. Releases
 
-Maintainers control official AXIOM releases.
+Maintainers control official KRIYA releases.
 
 Release decisions consider:
 
@@ -108,15 +108,15 @@ Where possible, contributors should provide:
 
 Security issues should be handled privately according to:
 
-https://github.com/manit6752025/AXIOM-AI/blob/main/SECURITY.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/SECURITY.md
 
 Do not use public issues to disclose exploitable vulnerabilities or secrets.
 
 ## 9. Code of Conduct
 
-Everyone participating in AXIOM is expected to follow:
+Everyone participating in KRIYA is expected to follow:
 
-https://github.com/manit6752025/AXIOM-AI/blob/main/CODE_OF_CONDUCT.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/CODE_OF_CONDUCT.md
 
 ## 10. Changes to governance
 
@@ -128,7 +128,7 @@ Governance changes should be proposed transparently and reviewed by maintainers.
 
 <div align="center">
 
-**AXIOM — Build AI. Own AI.**
+**KRIYA — Build AI. Own AI.**
 
 *NetCore Technologies*
 

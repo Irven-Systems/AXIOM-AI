@@ -17,7 +17,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "python -m uvicorn axiom.api.server:create_app --factory --host 127.0.0.1 --port 33855",
+      command: "python -m uvicorn kriya.api.server:create_app --factory --host 127.0.0.1 --port 33855",
       url: "http://127.0.0.1:33855/api/health",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,

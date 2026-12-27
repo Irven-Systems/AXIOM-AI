@@ -8,7 +8,7 @@ export default defineConfig([
       "node_modules/**",
       "dist/**",
       "coverage/**",
-      "axiom/webui/**",
+      "kriya/webui/**",
     ],
   },
   {

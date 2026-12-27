@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free static acceptance checks for an AXIOM checkout.
+"""Dependency-free static acceptance checks for an KRIYA checkout.
 
 This complements (rather than replaces) pytest, ESLint, the production build, and
 Playwright tests. It never imports the application or contacts external services.
@@ -72,9 +72,9 @@ def inspect(root: Path) -> dict[str, Any]:
     failures: list[str] = []
     warnings: list[str] = []
     required = [
-        "pyproject.toml", "axiom/version.py", "ROADMAP.md", "src/App.tsx",
+        "pyproject.toml", "kriya/version.py", "ROADMAP.md", "src/App.tsx",
         "src/api/client.ts", "src/components/ApiPlayground.tsx", "src/components/RuntimeConnectorPanel.tsx", "src/components/AgentProfiles.tsx", "src/styles.css",
-        "axiom/api/server.py", "axiom/api/diagnostics.py", "axiom/api/runtime_discovery.py", "axiom/api/agent_profiles.py", "axiom/core/runtime_discovery.py", "axiom/core/agent_profiles.py", "axiom/cli/agent_profiles.py", "scripts/release_smoke.py",
+        "kriya/api/server.py", "kriya/api/diagnostics.py", "kriya/api/runtime_discovery.py", "kriya/api/agent_profiles.py", "kriya/core/runtime_discovery.py", "kriya/core/agent_profiles.py", "kriya/cli/agent_profiles.py", "scripts/release_smoke.py",
         "tests/test_release_smoke.py", "e2e/helpers/auth.ts", "e2e/modules.spec.ts", "e2e/workflows.spec.ts", "e2e/evaluation.spec.ts",
         "tests/test_runtime_discovery.py", "tests/test_runtime_discovery_api.py", "tests/test_agent_profiles.py", "tests/test_agent_profiles_api.py", "tests/test_agent_profiles_cli.py", "e2e/api-playground.spec.ts", "e2e/runtime-connectors.spec.ts", "e2e/agent-profiles.spec.ts",
         "docs/Runtime-Discovery.md", "docs/Agent-Profiles.md", "docs/Api-Playground.md", ".github/workflows/quality-gates.yml",
@@ -92,7 +92,7 @@ def inspect(root: Path) -> dict[str, Any]:
         failures.append(f"Could not read project metadata: {type(exc).__name__}")
         project_version = "unknown"
 
-    version_source = (root / "axiom/version.py").read_text(encoding="utf-8")
+    version_source = (root / "kriya/version.py").read_text(encoding="utf-8")
     version_match = re.search(r'^__version__\s*=\s*["\']([^"\']+)', version_source, re.MULTILINE)
     runtime_version = version_match.group(1) if version_match else "unknown"
     if project_version != runtime_version:
@@ -128,12 +128,12 @@ def inspect(root: Path) -> dict[str, Any]:
         failures.append("Runtime connector discovery is not wired through the client and GUI.")
     if not all(token in client for token in ("agentProfiles", "createAgentProfile", "updateAgentProfile", "deleteAgentProfile")):
         failures.append("Agent profile operations are missing from the typed API client.")
-    if "AgentProfiles" not in app_source or "register_agent_profiles(app)" not in (root / "axiom/cli/main.py").read_text(encoding="utf-8"):
+    if "AgentProfiles" not in app_source or "register_agent_profiles(app)" not in (root / "kriya/cli/main.py").read_text(encoding="utf-8"):
         failures.append("Agent profiles are not wired to both the GUI and CLI entry point.")
-    server_source = (root / "axiom/api/server.py").read_text(encoding="utf-8")
+    server_source = (root / "kriya/api/server.py").read_text(encoding="utf-8")
     if "agent_profiles_router" not in server_source:
         failures.append("Agent profile API router is not registered.")
-    runtime_api = (root / "axiom/api/runtime_discovery.py").read_text(encoding="utf-8")
+    runtime_api = (root / "kriya/api/runtime_discovery.py").read_text(encoding="utf-8")
     if '@router.get("/runtime-connectors")' not in runtime_api or "discover_runtime_connectors" not in runtime_api:
         failures.append("Runtime connector discovery endpoint is not registered.")
     if "runtime_discovery_router" not in server_source:
@@ -174,14 +174,14 @@ def inspect(root: Path) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path.cwd(), help="AXIOM repository root")
+    parser.add_argument("--root", type=Path, default=Path.cwd(), help="KRIYA repository root")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of text")
     args = parser.parse_args()
     report = inspect(args.root.resolve())
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
-        print(f"AXIOM release smoke: {report['status'].upper()}")
+        print(f"KRIYA release smoke: {report['status'].upper()}")
         if "project_version" in report:
             print(f"Version: {report['project_version']} (runtime {report['runtime_version']})")
             print(f"Roadmap deliverables detected: {report['roadmap_deliverables']}")

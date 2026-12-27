@@ -41,18 +41,18 @@ function RequirementList({
   ] as const;
 
   return (
-    <div className="axiom-password-requirements">
+    <div className="kriya-password-requirements">
       {items.map(([key, label]) => {
         const valid = requirements[key];
 
         return (
           <div
             key={key}
-            className={`axiom-password-requirement ${
+            className={`kriya-password-requirement ${
               valid ? "valid" : ""
             }`}
           >
-            <span className="axiom-requirement-light">
+            <span className="kriya-requirement-light">
               {valid ? "✓" : ""}
             </span>
 
@@ -78,7 +78,7 @@ function PasswordField({
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="axiom-password-field">
+    <div className="kriya-password-field">
       <input
         type={visible ? "text" : "password"}
         value={value}
@@ -89,7 +89,7 @@ function PasswordField({
 
       <button
         type="button"
-        className="axiom-password-toggle"
+        className="kriya-password-toggle"
         onClick={() => setVisible((current) => !current)}
       >
         {visible ? "HIDE" : "SHOW"}
@@ -100,13 +100,8 @@ function PasswordField({
 
 function Brand() {
   return (
-    <div className="axiom-auth-brand">
-      <img className="axiom-auth-mark" src="./axiom-mark.svg" alt="" aria-hidden="true" width={42} height={42} />
-
-      <div>
-        <strong>AXIOM</strong>
-        <span>AI ENGINEERING PLATFORM</span>
-      </div>
+    <div className="kriya-auth-brand">
+      <img className="kriya-auth-logo" src="./kriya-logo.svg" alt="Kriya" width={160} height={44} />
     </div>
   );
 }
@@ -152,20 +147,20 @@ function FirstBoot({
 
   if (complete) {
     return (
-      <div className="axiom-auth-screen">
-        <div className="axiom-auth-success">
-          <div className="axiom-success-orb">
+      <div className="kriya-auth-screen">
+        <div className="kriya-auth-success">
+          <div className="kriya-success-orb">
             ✓
           </div>
 
-          <span className="axiom-auth-kicker">
+          <span className="kriya-auth-kicker">
             FIRST BOOT COMPLETE
           </span>
 
           <h1>Administrator created.</h1>
 
           <p>
-            Your AXIOM Control Center is ready.
+            Your KRIYA Control Center is ready.
           </p>
         </div>
       </div>
@@ -173,12 +168,12 @@ function FirstBoot({
   }
 
   return (
-    <div className="axiom-auth-screen">
-      <div className="axiom-auth-layout">
-        <div className="axiom-auth-copy">
+    <div className="kriya-auth-screen">
+      <div className="kriya-auth-layout">
+        <div className="kriya-auth-copy">
           <Brand />
 
-          <span className="axiom-auth-kicker">
+          <span className="kriya-auth-kicker">
             FIRST BOOT • 01 / 03
           </span>
 
@@ -189,10 +184,10 @@ function FirstBoot({
 
           <p>
             Create the local administrator account that protects
-            this AXIOM workspace.
+            this KRIYA workspace.
           </p>
 
-          <div className="axiom-auth-points">
+          <div className="kriya-auth-points">
             <div>
               <span>01</span>
               <p>Local administrator access</p>
@@ -205,16 +200,16 @@ function FirstBoot({
 
             <div>
               <span>03</span>
-              <p>Ready for AXIOM platform services</p>
+              <p>Ready for KRIYA platform services</p>
             </div>
           </div>
         </div>
 
         <form
-          className="axiom-auth-card"
+          className="kriya-auth-card"
           onSubmit={submit}
         >
-          <div className="axiom-card-kicker">
+          <div className="kriya-card-kicker">
             ADMINISTRATOR
           </div>
 
@@ -222,7 +217,7 @@ function FirstBoot({
 
           <p>
             This account will be used to access your local
-            AXIOM Control Center.
+            KRIYA Control Center.
           </p>
 
           <label>
@@ -262,7 +257,7 @@ function FirstBoot({
 
           {confirm.length > 0 && (
             <div
-              className={`axiom-password-match ${
+              className={`kriya-password-match ${
                 matches ? "valid" : ""
               }`}
             >
@@ -273,14 +268,14 @@ function FirstBoot({
           )}
 
           {error && (
-            <div className="axiom-auth-error">
+            <div className="kriya-auth-error">
               {error}
             </div>
           )}
 
           <button
             type="submit"
-            className="axiom-auth-primary"
+            className="kriya-auth-primary"
             disabled={
               !username.trim() ||
               !Object.values(requirements).every(Boolean) ||
@@ -290,7 +285,7 @@ function FirstBoot({
             Create Administrator
           </button>
 
-          <small className="axiom-auth-security">
+          <small className="kriya-auth-security">
             Local administrator setup
           </small>
         </form>
@@ -338,24 +333,24 @@ function Login({
   }
 
   return (
-    <div className="axiom-auth-screen axiom-login-screen">
-      <div className="axiom-login-glow axiom-login-glow-red" />
-      <div className="axiom-login-glow axiom-login-glow-blue" />
+    <div className="kriya-auth-screen kriya-login-screen">
+      <div className="kriya-login-glow kriya-login-glow-red" />
+      <div className="kriya-login-glow kriya-login-glow-blue" />
 
       <form
-        className="axiom-login-card"
+        className="kriya-login-card"
         onSubmit={submit}
       >
         <Brand />
 
-        <span className="axiom-auth-kicker">
-          AXIOM CONTROL CENTER
+        <span className="kriya-auth-kicker">
+          KRIYA CONTROL CENTER
         </span>
 
         <h1>Welcome back.</h1>
 
         <p>
-          Authenticate to continue to your local AXIOM workspace.
+          Authenticate to continue to your local KRIYA workspace.
         </p>
 
         <label>
@@ -380,21 +375,21 @@ function Login({
         </label>
 
         {error && (
-          <div className="axiom-auth-error">
+          <div className="kriya-auth-error">
             {error}
           </div>
         )}
 
         <button
           type="submit"
-          className="axiom-auth-primary"
+          className="kriya-auth-primary"
           disabled={loggingIn}
         >
           {loggingIn ? "Authenticating..." : "Sign in"}
         </button>
 
-        <small className="axiom-auth-security">
-          Local AXIOM authentication
+        <small className="kriya-auth-security">
+          Local KRIYA authentication
         </small>
       </form>
     </div>
@@ -448,9 +443,9 @@ function ChangePassword({
 
   if (success) {
     return (
-      <div className="axiom-modal-backdrop">
-        <div className="axiom-password-success">
-          <div className="axiom-success-orb">
+      <div className="kriya-modal-backdrop">
+        <div className="kriya-password-success">
+          <div className="kriya-success-orb">
             ✓
           </div>
 
@@ -459,7 +454,7 @@ function ChangePassword({
           <h2>Password changed.</h2>
 
           <p>
-            Returning you to the AXIOM sign-in screen.
+            Returning you to the KRIYA sign-in screen.
           </p>
         </div>
       </div>
@@ -468,7 +463,7 @@ function ChangePassword({
 
   return (
     <div
-      className="axiom-modal-backdrop"
+      className="kriya-modal-backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -476,10 +471,10 @@ function ChangePassword({
       }}
     >
       <form
-        className="axiom-change-password"
+        className="kriya-change-password"
         onSubmit={submit}
       >
-        <div className="axiom-modal-header">
+        <div className="kriya-modal-header">
           <div>
             <span>SECURITY</span>
             <h2>Change password</h2>
@@ -488,7 +483,7 @@ function ChangePassword({
           <button
             type="button"
             onClick={onClose}
-            className="axiom-modal-close"
+            className="kriya-modal-close"
           >
             ×
           </button>
@@ -530,7 +525,7 @@ function ChangePassword({
 
         {confirm.length > 0 && (
           <div
-            className={`axiom-password-match ${
+            className={`kriya-password-match ${
               next === confirm ? "valid" : ""
             }`}
           >
@@ -541,14 +536,14 @@ function ChangePassword({
         )}
 
         {error && (
-          <div className="axiom-auth-error">
+          <div className="kriya-auth-error">
             {error}
           </div>
         )}
 
         <button
           type="submit"
-          className="axiom-auth-primary"
+          className="kriya-auth-primary"
           disabled={!complete}
         >
           Change password
@@ -645,30 +640,30 @@ export function AuthScreens({
 
   return (
     <>
-      <div className="axiom-auth-user-area">
+      <div className="kriya-auth-user-area">
         <button
-          className="axiom-user-trigger"
+          className="kriya-user-trigger"
           onClick={() =>
             setMenuOpen((current) => !current)
           }
         >
-          <span className="axiom-user-avatar">
+          <span className="kriya-user-avatar">
             {getAdministratorName()
               .charAt(0)
               .toUpperCase()}
           </span>
 
-          <span className="axiom-user-name">
+          <span className="kriya-user-name">
             {getAdministratorName()}
           </span>
 
-          <span className="axiom-user-chevron">
+          <span className="kriya-user-chevron">
             {menuOpen ? "⌃" : "⌄"}
           </span>
         </button>
 
         {menuOpen && (
-          <div className="axiom-user-menu">
+          <div className="kriya-user-menu">
             <button
               onClick={() => {
                 setChangeOpen(true);

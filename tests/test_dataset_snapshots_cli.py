@@ -5,7 +5,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 
 def test_dataset_snapshot_cli_creates_lists_and_verifies_immutable_history(tmp_path: Path, monkeypatch):

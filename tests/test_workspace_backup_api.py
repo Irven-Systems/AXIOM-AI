@@ -6,24 +6,24 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from axiom.core.workspaces import WorkspaceRegistry
+from kriya.core.workspaces import WorkspaceRegistry
 
 
 def _client(tmp_path: Path, monkeypatch):
     default = tmp_path / "project"
     default.mkdir()
     monkeypatch.chdir(default)
-    monkeypatch.setenv("AXIOM_WORKSPACES_HOME", str(tmp_path / "catalog"))
-    monkeypatch.setenv("AXIOM_WORKSPACES_DIR", str(tmp_path / "managed"))
-    from axiom.api.server import create_app
+    monkeypatch.setenv("KRIYA_WORKSPACES_HOME", str(tmp_path / "catalog"))
+    monkeypatch.setenv("KRIYA_WORKSPACES_DIR", str(tmp_path / "managed"))
+    from kriya.api.server import create_app
     return TestClient(create_app()), default
 
 
 def test_workspace_backup_api_downloads_and_restores_as_separate_workspace(tmp_path: Path, monkeypatch):
     client, default = _client(tmp_path, monkeypatch)
     (default / "README.md").write_text("original workspace", encoding="utf-8")
-    (default / ".axiom").mkdir()
-    (default / ".axiom" / "models.json").write_text("[]\n", encoding="utf-8")
+    (default / ".kriya").mkdir()
+    (default / ".kriya" / "models.json").write_text("[]\n", encoding="utf-8")
     (default / "data").mkdir()
     (default / "data" / "private.jsonl").write_text('{"row":"private"}\n', encoding="utf-8")
 
@@ -36,8 +36,8 @@ def test_workspace_backup_api_downloads_and_restores_as_separate_workspace(tmp_p
     assert downloaded.headers["content-type"].startswith("application/zip")
     assert downloaded.headers["cache-control"] == "no-store"
     assert int(downloaded.headers["content-length"]) == len(downloaded.content)
-    assert int(downloaded.headers["x-axiom-backup-files"]) == 3
-    assert len(downloaded.headers["x-axiom-backup-manifest-sha256"]) == 64
+    assert int(downloaded.headers["x-kriya-backup-files"]) == 3
+    assert len(downloaded.headers["x-kriya-backup-manifest-sha256"]) == 64
 
     restored = client.post(
         "/api/workspaces/backup/restore?name=Restored%20workspace",
@@ -54,7 +54,7 @@ def test_workspace_backup_api_downloads_and_restores_as_separate_workspace(tmp_p
     registry = WorkspaceRegistry()
     restored_root = registry.resolve(restored_id).root
     assert (restored_root / "README.md").read_text(encoding="utf-8") == "original workspace"
-    assert (restored_root / ".axiom" / "models.json").read_text(encoding="utf-8") == "[]\n"
+    assert (restored_root / ".kriya" / "models.json").read_text(encoding="utf-8") == "[]\n"
     assert (restored_root / "data" / "private.jsonl").read_text(encoding="utf-8") == '{"row":"private"}\n'
     assert (default / "README.md").read_text(encoding="utf-8") == "original workspace"
     assert client.get("/api/workspaces").json()["active_workspace_id"] == original_id

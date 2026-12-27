@@ -1,8 +1,8 @@
-/** JSON values accepted and returned by the AXIOM API. */
+/** JSON values accepted and returned by the KRIYA API. */
 export type JSONPrimitive = string | number | boolean | null;
 export type JSONValue = JSONPrimitive | JSONValue[] | { [key: string]: JSONValue };
 
-export interface AxiomPredictionJobSummary {
+export interface KriyaPredictionJobSummary {
   id: string;
   status: string;
   created_at?: string;
@@ -19,7 +19,7 @@ export interface AxiomPredictionJobSummary {
   [key: string]: unknown;
 }
 
-export interface AxiomPredictionJobStartRequest {
+export interface KriyaPredictionJobStartRequest {
   model_path: string;
   dataset_path: string;
   output_path: string;
@@ -34,33 +34,33 @@ export interface AxiomPredictionJobStartRequest {
   precision?: "auto" | "fp32" | "fp16" | "bf16";
 }
 
-export interface AxiomPredictionJobPage {
+export interface KriyaPredictionJobPage {
   schema_version: 1;
-  jobs: AxiomPredictionJobSummary[];
+  jobs: KriyaPredictionJobSummary[];
   limit: number;
   scope?: Record<string, unknown>;
 }
 
-export interface AxiomPredictionJobStatusResult {
+export interface KriyaPredictionJobStatusResult {
   schema_version: 1;
-  job: AxiomPredictionJobSummary;
+  job: KriyaPredictionJobSummary;
 }
 
-export interface AxiomPredictionJobStartResult {
+export interface KriyaPredictionJobStartResult {
   schema_version: 1;
-  job: AxiomPredictionJobSummary;
+  job: KriyaPredictionJobSummary;
   limits?: Record<string, number>;
   scope?: Record<string, unknown>;
 }
 
-export interface AxiomPredictionJobCancelResult {
+export interface KriyaPredictionJobCancelResult {
   schema_version: 1;
-  job: AxiomPredictionJobSummary;
+  job: KriyaPredictionJobSummary;
   cancellation_accepted: boolean;
   note?: string;
 }
 
-export interface AxiomPredictionJobResumeScope {
+export interface KriyaPredictionJobResumeScope {
   dataset_fingerprint_verified: true;
   model_and_adapter_fingerprints_verified: true;
   checkpoint_identity_and_digest_verified: true;
@@ -71,16 +71,16 @@ export interface AxiomPredictionJobResumeScope {
   generation_resumed_after_restart: true;
 }
 
-export interface AxiomPredictionJobResumeResult {
+export interface KriyaPredictionJobResumeResult {
   schema_version: 1;
-  job: AxiomPredictionJobSummary;
-  scope: AxiomPredictionJobResumeScope;
+  job: KriyaPredictionJobSummary;
+  scope: KriyaPredictionJobResumeScope;
 }
 
-export interface AxiomClientOptions {
-  /** API origin. Defaults to the local AXIOM daemon. */
+export interface KriyaClientOptions {
+  /** API origin. Defaults to the local KRIYA daemon. */
   baseUrl?: string;
-  /** Optional AXIOM read or write bearer token. */
+  /** Optional KRIYA read or write bearer token. */
   token?: string;
   /** Optional workspace routing selector. */
   workspaceId?: string;
@@ -92,26 +92,26 @@ export interface AxiomClientOptions {
   fetchImpl?: typeof fetch;
 }
 
-export interface AxiomRequestOptions {
+export interface KriyaRequestOptions {
   params?: Record<string, string | number | boolean | null | undefined>;
   headers?: Record<string, string>;
   timeoutMs?: number;
   signal?: AbortSignal;
 }
 
-export interface AxiomHealth {
+export interface KriyaHealth {
   status: string;
   version: string;
 }
 
-export interface AxiomAPIContractMetadata {
+export interface KriyaAPIContractMetadata {
   api_contract_version: 1;
   application_version: string;
   openapi_url: string;
   compatibility_policy: string;
 }
 
-export interface AxiomWorkspaceSummary {
+export interface KriyaWorkspaceSummary {
   id: string;
   name: string;
   created_at: string;
@@ -121,15 +121,15 @@ export interface AxiomWorkspaceSummary {
   managed?: boolean;
 }
 
-export interface AxiomWorkspaceCatalog {
+export interface KriyaWorkspaceCatalog {
   schema_version: 1;
   active_workspace_id: string;
   default_workspace_id: string;
-  workspaces: AxiomWorkspaceSummary[];
+  workspaces: KriyaWorkspaceSummary[];
   scope_note: string;
 }
 
-export interface AxiomWorkspaceBackupReport {
+export interface KriyaWorkspaceBackupReport {
   schema_version: 1;
   backup_id: string;
   workspace_label: string;
@@ -147,20 +147,20 @@ export interface AxiomWorkspaceBackupReport {
   scope_note: string;
 }
 
-export interface AxiomWorkspaceBackupRestoreResult {
+export interface KriyaWorkspaceBackupRestoreResult {
   schema_version: 1;
-  workspace: AxiomWorkspaceSummary;
-  backup: AxiomWorkspaceBackupReport;
+  workspace: KriyaWorkspaceSummary;
+  backup: KriyaWorkspaceBackupReport;
   scope_note: string;
 }
 
-export interface AxiomTelemetryHistorySettings {
+export interface KriyaTelemetryHistorySettings {
   enabled: boolean;
   max_samples: number;
   max_age_days: number;
 }
 
-export interface AxiomResourceTelemetryMetrics {
+export interface KriyaResourceTelemetryMetrics {
   sampled_at: string;
   sample_type: "point_in_time";
   cpu: {
@@ -193,18 +193,18 @@ export interface AxiomResourceTelemetryMetrics {
   };
 }
 
-export interface AxiomResourceTelemetryRecord {
+export interface KriyaResourceTelemetryRecord {
   id: string;
   sampled_at: string;
   fingerprint: string;
-  metrics: AxiomResourceTelemetryMetrics;
+  metrics: KriyaResourceTelemetryMetrics;
 }
 
-export interface AxiomTelemetryHistory {
+export interface KriyaTelemetryHistory {
   schema_version: 1;
-  settings: AxiomTelemetryHistorySettings;
+  settings: KriyaTelemetryHistorySettings;
   total: number;
-  samples: AxiomResourceTelemetryRecord[];
+  samples: KriyaResourceTelemetryRecord[];
   privacy: {
     process_ids_included: false;
     model_names_or_paths_included: false;
@@ -216,11 +216,11 @@ export interface AxiomTelemetryHistory {
   };
 }
 
-export interface AxiomEngineStatus {
+export interface KriyaEngineStatus {
   [key: string]: unknown;
 }
 
-export interface AxiomEngineTelemetry {
+export interface KriyaEngineTelemetry {
   sampled_at: string;
   sample_type: "point_in_time";
   cpu: Record<string, number | null>;
@@ -231,7 +231,7 @@ export interface AxiomEngineTelemetry {
   [key: string]: unknown;
 }
 
-export interface AxiomKnowledgeBase {
+export interface KriyaKnowledgeBase {
   id: string;
   name: string;
   description: string;
@@ -240,7 +240,7 @@ export interface AxiomKnowledgeBase {
   [key: string]: unknown;
 }
 
-export interface AxiomPluginManifestRegistry {
+export interface KriyaPluginManifestRegistry {
   store_schema_version: 1;
   manifests: Array<{
     manifest: {

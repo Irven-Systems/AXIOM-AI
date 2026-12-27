@@ -1,6 +1,6 @@
-# AXIOM Feature Implementation Plan
+# KRIYA Feature Implementation Plan
 
-<!-- AXIOM-FEATURE-PLAN-UPDATE:START -->
+<!-- KRIYA-FEATURE-PLAN-UPDATE:START -->
 ## Beta implementation and acceptance criteria
 
 The existing release has a dataset profiling foundation and model, optimisation,
@@ -49,7 +49,7 @@ baseline regression gates, and exports value-free reports in the GUI and CLI.
 Remaining priorities include workflow execution, runtime benchmark adapters,
 model compatibility, measured quantization comparison, an API playground,
 telemetry, and security diagnostics.
-<!-- AXIOM-FEATURE-PLAN-UPDATE:END -->
+<!-- KRIYA-FEATURE-PLAN-UPDATE:END -->
 
 1. Training workflow graph builder, versions, templates, and validation.
 2. MCP agent profiles with per-tool scopes and auditable decisions.

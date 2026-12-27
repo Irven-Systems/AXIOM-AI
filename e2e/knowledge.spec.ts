@@ -82,13 +82,13 @@ test("Runtime creates a workspace knowledge base and ingests a local document", 
     searchPayload = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({ json: {
       schema_version: 1,
-      engine: "axiom-hybrid-knowledge-search",
+      engine: "kriya-hybrid-knowledge-search",
       knowledge_base: base,
       query: { character_count: 5, candidate_documents: 1, chunks_scanned: 1, result_limit: 8,
         chunk_size_chars: 1200, chunk_overlap_chars: 160, vector_enabled: true, vector_weight: 0.65,
         formats: [], source_prefixes: ["documents"], document_ids: [] },
       results: [{
-        score: 0.91, lexical_score: 0.82, vector_score: 0.97, snippet: "AXIOM local retrieval excerpt.",
+        score: 0.91, lexical_score: 0.82, vector_score: 0.97, snippet: "KRIYA local retrieval excerpt.",
         citation: { document_id: document.id, file_name: document.file_name, source_path: document.source_path,
           format: "md", content_sha256: document.content_sha256, chunk_index: 1, start_char: 0,
           end_char: 22, character_count: 22 },
@@ -99,18 +99,18 @@ test("Runtime creates a workspace knowledge base and ingests a local document", 
       scope_note: "Local search with source offsets.",
     } });
   });
-  await page.getByLabel("Search query").fill("AXIOM");
+  await page.getByLabel("Search query").fill("KRIYA");
   await page.getByLabel("Source path prefix (optional)").fill("documents");
   await page.getByLabel("Local embedding model path (optional hybrid search)").fill("models/local-encoder");
   await page.getByLabel("Vector score weight").fill("0.65");
   await page.getByRole("button", { name: "Search knowledge base" }).click();
   await expect(page.getByText("HYBRID SEARCH", { exact: true })).toBeVisible();
-  await expect(page.getByText("AXIOM local retrieval excerpt.", { exact: true })).toBeVisible();
+  await expect(page.getByText("KRIYA local retrieval excerpt.", { exact: true })).toBeVisible();
   const searchResults = page.locator(".knowledge-search-results");
   await expect(searchResults.getByText("documents/guide.md", { exact: false })).toBeVisible();
   await expect(searchResults.getByText("SHA-256 " + document.content_sha256, { exact: false })).toBeVisible();
   expect(searchPayload).toMatchObject({
-    query: "AXIOM",
+    query: "KRIYA",
     source_prefixes: ["documents"],
     embedding_model_path: "models/local-encoder",
     vector_weight: 0.65,

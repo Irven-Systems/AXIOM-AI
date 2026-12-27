@@ -7,9 +7,9 @@ cd "$ROOT_DIR"
 npm ci
 npm run build
 
-rm -rf axiom/webui
-mkdir -p axiom/webui
-cp -R dist/. axiom/webui/
+rm -rf kriya/webui
+mkdir -p kriya/webui
+cp -R dist/. kriya/webui/
 
-test -f axiom/webui/index.html
-echo "Web UI bundled into axiom/webui"
+test -f kriya/webui/index.html
+echo "Web UI bundled into kriya/webui"

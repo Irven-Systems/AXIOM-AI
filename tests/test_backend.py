@@ -11,23 +11,23 @@ from typing import ClassVar, Self
 
 import pytest
 
-from axiom.core.hardware import HardwareInfo, estimate_model_fit
-from axiom.core.integrations import (
+from kriya.core.hardware import HardwareInfo, estimate_model_fit
+from kriya.core.integrations import (
     AgentIntegration,
     IntegrationRegistry,
     IntegrationType,
 )
-from axiom.core.project import create_project
-from axiom.core.tool_permissions import TOOL_DESCRIPTIONS, ToolPermissionStore
-from axiom.datasets.cleaner import clean_jsonl
-from axiom.datasets.inspector import inspect_dataset
-from axiom.mcp import server as mcp_module
-from axiom.mcp.server import mcp
-from axiom.models.inspector import inspect_model
-from axiom.models.registry import Model, ModelRegistry
-from axiom.runtime import supercompress
-from axiom.runtime.supercompress import CompressionResult, compress_context
-from axiom.training.planner import create_training_plan
+from kriya.core.project import create_project
+from kriya.core.tool_permissions import TOOL_DESCRIPTIONS, ToolPermissionStore
+from kriya.datasets.cleaner import clean_jsonl
+from kriya.datasets.inspector import inspect_dataset
+from kriya.mcp import server as mcp_module
+from kriya.mcp.server import mcp
+from kriya.models.inspector import inspect_model
+from kriya.models.registry import Model, ModelRegistry
+from kriya.runtime import supercompress
+from kriya.runtime.supercompress import CompressionResult, compress_context
+from kriya.training.planner import create_training_plan
 
 
 def _call_tool(name: str, arguments: dict) -> tuple[dict, object]:
@@ -46,12 +46,14 @@ def test_mcp_evaluation_tools_expose_privacy_safe_slices(tmp_path: Path, monkeyp
     monkeypatch.chdir(tmp_path)
     data_dir = tmp_path / "data"
     data_dir.mkdir()
-    (data_dir / "sliced.jsonl").write_text(
-        '{"prediction":"same","reference":"same","cohort":"cohort-alpha"}\n'
-        '{"prediction":"wrong","reference":"right","cohort":"cohort-alpha"}\n'
-        '{"prediction":"ok","reference":"ok","cohort":"cohort-beta"}\n',
-        encoding="utf-8",
-    )
+    rows = [
+        '{"prediction":"same","reference":"same","cohort":"cohort-alpha"}'
+        for _ in range(6)
+    ] + [
+        '{"prediction":"wrong","reference":"right","cohort":"cohort-beta"}'
+        for _ in range(6)
+    ]
+    (data_dir / "sliced.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
     permission_store = ToolPermissionStore(tmp_path / "mcp-permissions")
     permission_store.save_profile("default", list(TOOL_DESCRIPTIONS))
     monkeypatch.setattr(mcp_module, "ToolPermissionStore", lambda: permission_store)
@@ -63,7 +65,7 @@ def test_mcp_evaluation_tools_expose_privacy_safe_slices(tmp_path: Path, monkeyp
         "slice_field": "cohort",
         "max_slices": 2,
     }
-    preflight, _ = _call_tool("axiom_evaluation_preflight", arguments)
+    preflight, _ = _call_tool("kriya_evaluation_preflight", arguments)
     assert preflight["assessment"] == "complete_scan"
     assert preflight["fields"]["slice"] == "cohort"
     assert preflight["slices"]["enabled"] is True
@@ -71,7 +73,7 @@ def test_mcp_evaluation_tools_expose_privacy_safe_slices(tmp_path: Path, monkeyp
     assert preflight["scope"]["evaluation_saved"] is False
     assert "cohort-alpha" not in json.dumps(preflight)
 
-    saved, _ = _call_tool("axiom_evaluation_run", arguments)
+    saved, _ = _call_tool("kriya_evaluation_run", arguments)
     report = saved["run"]["report"]
     assert report["fields"]["slice"] == "cohort"
     assert report["slices"]["enabled"] is True
@@ -80,73 +82,79 @@ def test_mcp_evaluation_tools_expose_privacy_safe_slices(tmp_path: Path, monkeyp
     assert "cohort-alpha" not in json.dumps(saved)
     assert "cohort-beta" not in json.dumps(saved)
 
-    invalid = asyncio.run(mcp.call_tool("axiom_evaluation_run", {
-        **arguments,
-        "max_slices": 101,
-    }))
-    assert invalid.is_error
+    try:
+        invalid = asyncio.run(mcp.call_tool("kriya_evaluation_run", {
+            **arguments,
+            "max_slices": 101,
+        }))
+    except Exception as exc:
+        assert "Maximum evaluation slices must be between 1 and 100." in str(
+            getattr(exc, "__cause__", exc)
+        )
+    else:
+        assert invalid.is_error
 
 
 def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     tools = asyncio.run(mcp.list_tools())
     tool_names = {tool.name for tool in tools}
     assert tool_names == {
-        "axiom_dataset_clean",
-        "axiom_dataset_clean_preview",
-        "axiom_dataset_inspect",
-        "axiom_engine_generate",
-        "axiom_engine_preflight",
-        "axiom_evaluation_compare",
-        "axiom_evaluation_compare_examples",
-        "axiom_evaluation_examples",
-        "axiom_evaluation_history",
-        "axiom_evaluation_preflight",
-        "axiom_evaluation_run",
-        "axiom_info",
-        "axiom_model_info",
-        "axiom_model_list",
-        "axiom_prediction_job_cancel",
-        "axiom_prediction_job_resume",
-        "axiom_prediction_job_compare",
-        "axiom_prediction_job_compare_examples",
-        "axiom_prediction_job_evaluate",
-        "axiom_prediction_job_examples",
-        "axiom_prediction_job_preflight",
-        "axiom_prediction_job_validation_preflight",
-        "axiom_prediction_job_start",
-        "axiom_prediction_job_status",
-        "axiom_prediction_job_wait",
-        "axiom_supercompress",
-        "axiom_supercompress_status",
-        "axiom_system_info",
-        "axiom_training_eval_overlap_preflight",
-        "axiom_training_job_cancel",
-        "axiom_training_job_eval_overlap_preflight",
-        "axiom_training_job_prediction_compare",
-        "axiom_training_job_start",
-        "axiom_training_job_status",
-        "axiom_training_job_validation_preflight",
-        "axiom_training_job_wait",
-        "axiom_training_plan",
-        "axiom_training_preflight",
-        "axiom_workspace_assets",
-        "axiom_workspace_context",
-        "axiom_workflow_compare",
-        "axiom_workflow_dry_run",
-        "axiom_workflow_read",
-        "axiom_workflow_save",
+        "kriya_dataset_clean",
+        "kriya_dataset_clean_preview",
+        "kriya_dataset_inspect",
+        "kriya_engine_generate",
+        "kriya_engine_preflight",
+        "kriya_evaluation_compare",
+        "kriya_evaluation_compare_examples",
+        "kriya_evaluation_examples",
+        "kriya_evaluation_history",
+        "kriya_evaluation_preflight",
+        "kriya_evaluation_run",
+        "kriya_info",
+        "kriya_model_info",
+        "kriya_model_list",
+        "kriya_prediction_job_cancel",
+        "kriya_prediction_job_resume",
+        "kriya_prediction_job_compare",
+        "kriya_prediction_job_compare_examples",
+        "kriya_prediction_job_evaluate",
+        "kriya_prediction_job_examples",
+        "kriya_prediction_job_preflight",
+        "kriya_prediction_job_validation_preflight",
+        "kriya_prediction_job_start",
+        "kriya_prediction_job_status",
+        "kriya_prediction_job_wait",
+        "kriya_supercompress",
+        "kriya_supercompress_status",
+        "kriya_system_info",
+        "kriya_training_eval_overlap_preflight",
+        "kriya_training_job_cancel",
+        "kriya_training_job_eval_overlap_preflight",
+        "kriya_training_job_prediction_compare",
+        "kriya_training_job_start",
+        "kriya_training_job_status",
+        "kriya_training_job_validation_preflight",
+        "kriya_training_job_wait",
+        "kriya_training_plan",
+        "kriya_training_preflight",
+        "kriya_workspace_assets",
+        "kriya_workspace_context",
+        "kriya_workflow_compare",
+        "kriya_workflow_dry_run",
+        "kriya_workflow_read",
+        "kriya_workflow_save",
     }
 
     monkeypatch.chdir(tmp_path)
     permission_store = ToolPermissionStore(tmp_path / "mcp-permissions")
     permission_store.save_profile("default", list(TOOL_DESCRIPTIONS))
     monkeypatch.setattr(mcp_module, "ToolPermissionStore", lambda: permission_store)
-    info, _ = _call_tool("axiom_info", {})
-    assert info["name"] == "AXIOM"
+    info, _ = _call_tool("kriya_info", {})
+    assert info["name"] == "KRIYA"
 
-    models, _ = _call_tool("axiom_model_list", {})
+    models, _ = _call_tool("kriya_model_list", {})
     assert models == []
-    if (tmp_path / ".axiom").exists():
+    if (tmp_path / ".kriya").exists():
         raise AssertionError(None)
 
     model_path = tmp_path / "model"
@@ -168,7 +176,7 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
     (model_path / "weights.safetensors").write_bytes(b"weights")
 
     model_info, _ = _call_tool(
-        "axiom_model_info",
+        "kriya_model_info",
         {"path": str(model_path)},
     )
     assert model_info["format"] == "Safetensors"
@@ -181,7 +189,7 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
         encoding="utf-8",
     )
     inspected, _ = _call_tool(
-        "axiom_dataset_inspect",
+        "kriya_dataset_inspect",
         {"path": "records.jsonl"},
     )
     assert inspected["profile"]["valid_rows"] == 2
@@ -192,7 +200,7 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
     cleaned_path = tmp_path / "cleaned.jsonl"
     cleaned, _ = _call_tool(
-        "axiom_dataset_clean",
+        "kriya_dataset_clean",
         {"path": "records.jsonl", "output": "cleaned.jsonl"},
     )
     assert cleaned["kept"] == 1
@@ -214,11 +222,11 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
     )
     monkeypatch.setattr(mcp_module, "detect_hardware", lambda: hardware)
 
-    system_info, _ = _call_tool("axiom_system_info", {})
+    system_info, _ = _call_tool("kriya_system_info", {})
     assert system_info["gpu"] == "Test GPU"
 
     plan, _ = _call_tool(
-        "axiom_training_plan",
+        "kriya_training_plan",
         {"parameters_billions": 3, "method": " LORA "},
     )
     assert plan["method"] == "lora"
@@ -229,7 +237,7 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
         "SUPERCOMPRESS_API_BASE",
         "https://user:password@example.test:443/base?token=do-not-leak",
     )
-    status, _ = _call_tool("axiom_supercompress_status", {})
+    status, _ = _call_tool("kriya_supercompress_status", {})
     assert status == {
         "configured": True,
         "endpoint": "https://example.test:443/base",
@@ -251,7 +259,7 @@ def test_mcp_schema_and_all_handlers(tmp_path: Path, monkeypatch: pytest.MonkeyP
         lambda *args, **kwargs: expected_result,
     )
     compressed, _ = _call_tool(
-        "axiom_supercompress",
+        "kriya_supercompress",
         {"context": "long", "query": "question"},
     )
     assert compressed["compressed_text"] == "short"
@@ -346,7 +354,7 @@ def test_model_inspection_does_not_treat_weight_bytes_as_parameter_count(tmp_pat
 
 
 def test_model_analysis_accounts_for_grouped_query_attention():
-    from axiom.models.analysis import analyze_config
+    from kriya.models.analysis import analyze_config
 
     config = {
         "hidden_size": 128,
@@ -391,7 +399,7 @@ def test_project_name_cannot_escape_parent(tmp_path: Path):
 
     project = create_project("safe-project", tmp_path)
     assert project == tmp_path / "safe-project"
-    if not ((project / "axiom.yaml").is_file()):
+    if not ((project / "kriya.yaml").is_file()):
         raise AssertionError(None)
 
 
@@ -450,7 +458,7 @@ def test_integration_registry_is_atomic_and_case_insensitive(tmp_path: Path):
         AgentIntegration(
             name="Local MCP",
             type=IntegrationType.MCP,
-            command="axiom-mcp",
+            command="kriya-mcp",
         )
     )
 

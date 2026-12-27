@@ -16,10 +16,10 @@ test("Runtime only sends an explicit, bounded local vision request after user su
         local_loopback_only: true,
         network_used: false,
         image_returned: false,
-        image_persisted_by_axiom: false,
-        prompt_persisted_by_axiom: false,
+        image_persisted_by_kriya: false,
+        prompt_persisted_by_kriya: false,
         model_downloaded: false,
-        model_weights_loaded_by_axiom: false,
+        model_weights_loaded_by_kriya: false,
       },
       scope_note: "Sent only to the local Ollama loopback service.",
     } });

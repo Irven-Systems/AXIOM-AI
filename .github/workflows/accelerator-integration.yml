@@ -1,4 +1,4 @@
-name: AXIOM physical accelerator integration
+name: KRIYA physical accelerator integration
 
 on:
   workflow_dispatch:
@@ -18,20 +18,20 @@ permissions:
   contents: read
 
 concurrency:
-  group: axiom-accelerator-integration-${{ inputs.device }}
+  group: kriya-accelerator-integration-${{ inputs.device }}
   cancel-in-progress: false
 
 jobs:
   cuda-github-hosted-t4:
     name: Real CUDA safetensors and LoRA forward execution (hosted Tesla T4)
     if: inputs.device == 'cuda-github-hosted-t4'
-    runs-on: axiom-cuda-t4
+    runs-on: kriya-cuda-t4
     timeout-minutes: 35
     env:
-      AXIOM_ACCELERATOR_DEVICE: cuda
+      KRIYA_ACCELERATOR_DEVICE: cuda
     steps:
       - uses: actions/checkout@v7
-      - name: Install AXIOM and native inference dependencies
+      - name: Install KRIYA and native inference dependencies
         run: python -m pip install --upgrade pip "setuptools>=84.1.0" && python -m pip install -e ".[test]" "safetensors>=0.4" "tokenizers>=0.19" "gguf>=0.10.0" "jinja2>=3.1"
       - name: Require a real NVIDIA Tesla T4
         run: |
@@ -54,13 +54,13 @@ jobs:
   cuda:
     name: Real CUDA safetensors and LoRA forward execution
     if: inputs.device == 'cuda'
-    runs-on: [self-hosted, Linux, X64, axiom-cuda]
+    runs-on: [self-hosted, Linux, X64, kriya-cuda]
     timeout-minutes: 35
     env:
-      AXIOM_ACCELERATOR_DEVICE: cuda
+      KRIYA_ACCELERATOR_DEVICE: cuda
     steps:
       - uses: actions/checkout@v7
-      - name: Install AXIOM and native inference dependencies
+      - name: Install KRIYA and native inference dependencies
         run: python -m pip install --upgrade pip "setuptools>=84.1.0" && python -m pip install -e ".[test]" "safetensors>=0.4" "tokenizers>=0.19" "gguf>=0.10.0" "jinja2>=3.1"
       - name: Require an actual CUDA device
         run: |
@@ -78,13 +78,13 @@ jobs:
   rocm:
     name: Real ROCm safetensors and LoRA forward execution
     if: inputs.device == 'rocm'
-    runs-on: [self-hosted, Linux, X64, axiom-rocm]
+    runs-on: [self-hosted, Linux, X64, kriya-rocm]
     timeout-minutes: 35
     env:
-      AXIOM_ACCELERATOR_DEVICE: rocm
+      KRIYA_ACCELERATOR_DEVICE: rocm
     steps:
       - uses: actions/checkout@v7
-      - name: Install AXIOM and ROCm-enabled native inference dependencies
+      - name: Install KRIYA and ROCm-enabled native inference dependencies
         run: python -m pip install --upgrade pip "setuptools>=84.1.0" && python -m pip install -e ".[test]" "safetensors>=0.4" "tokenizers>=0.19" "gguf>=0.10.0" "jinja2>=3.1"
       - name: Require an actual ROCm device
         run: |
@@ -102,13 +102,13 @@ jobs:
   mps:
     name: Real Apple MPS safetensors and LoRA forward execution
     if: inputs.device == 'mps'
-    runs-on: [self-hosted, macOS, ARM64, axiom-mps]
+    runs-on: [self-hosted, macOS, ARM64, kriya-mps]
     timeout-minutes: 35
     env:
-      AXIOM_ACCELERATOR_DEVICE: mps
+      KRIYA_ACCELERATOR_DEVICE: mps
     steps:
       - uses: actions/checkout@v7
-      - name: Install AXIOM and native inference dependencies
+      - name: Install KRIYA and native inference dependencies
         run: python -m pip install --upgrade pip "setuptools>=84.1.0" && python -m pip install -e ".[test]" "safetensors>=0.4" "tokenizers>=0.19" "gguf>=0.10.0" "jinja2>=3.1"
       - name: Require a Metal-capable Apple GPU
         run: |
@@ -126,13 +126,13 @@ jobs:
   xpu:
     name: Real Intel XPU safetensors and LoRA forward execution
     if: inputs.device == 'xpu'
-    runs-on: [self-hosted, Linux, X64, axiom-xpu]
+    runs-on: [self-hosted, Linux, X64, kriya-xpu]
     timeout-minutes: 35
     env:
-      AXIOM_ACCELERATOR_DEVICE: xpu
+      KRIYA_ACCELERATOR_DEVICE: xpu
     steps:
       - uses: actions/checkout@v7
-      - name: Install AXIOM and Intel XPU-enabled native inference dependencies
+      - name: Install KRIYA and Intel XPU-enabled native inference dependencies
         run: python -m pip install --upgrade pip "setuptools>=84.1.0" && python -m pip install -e ".[test]" "safetensors>=0.4" "tokenizers>=0.19" "gguf>=0.10.0" "jinja2>=3.1"
       - name: Require an actual Intel XPU device
         run: |

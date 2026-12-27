@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from axiom.core import benchmark_profiles
-from axiom.core.benchmark_profiles import (
+from kriya.core import benchmark_profiles
+from kriya.core.benchmark_profiles import (
     BenchmarkProfileError,
     BenchmarkProfileStore,
 )
@@ -29,7 +29,7 @@ def _report(elapsed: float = 100.0) -> dict:
     metrics["aggregate_tokens_per_second"] = 19
     return {
         "schema_version": 1,
-        "engine": "axiom-native-engine",
+        "engine": "kriya-native-engine",
         "model": "qwen-test",
         "architecture": "qwen3",
         "model_type": "qwen3",
@@ -84,13 +84,13 @@ def _hardware(gpu_name="Test GPU"):
 
 
 def _patch_environment(monkeypatch: pytest.MonkeyPatch, model_root: Path, gpu_name="Test GPU"):
-    from axiom.core import engine
+    from kriya.core import engine
 
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(model_root))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(model_root))
     engine.refresh_local_engine_asset_index()
     monkeypatch.setattr(benchmark_profiles, "_hardware_record", lambda: _hardware(gpu_name))
     monkeypatch.setattr(benchmark_profiles, "_software_record", lambda: {
-        "axiom_version": "0.3.0-test",
+        "kriya_version": "0.3.0-test",
         "python_version": "3.11.9",
         "torch_version": "2.6.0",
     })
@@ -101,7 +101,7 @@ def test_profile_store_records_reproducible_provenance_without_prompt_or_model_p
     model = tmp_path / "model"
     model.mkdir()
     (model / "config.json").write_text('{"model_type":"qwen3"}', encoding="utf-8")
-    store = BenchmarkProfileStore(tmp_path / ".axiom")
+    store = BenchmarkProfileStore(tmp_path / ".kriya")
 
     record = store.create(
         "Qwen CPU baseline",
@@ -118,7 +118,7 @@ def test_profile_store_records_reproducible_provenance_without_prompt_or_model_p
     assert record["hardware"]["gpu_name"] == "Test GPU"
     assert record["software"]["torch_version"] == "2.6.0"
     assert record["model_config_sha256"] == benchmark_profiles._model_config_fingerprint(model)
-    raw = (tmp_path / ".axiom" / "benchmark-profiles.json").read_text(encoding="utf-8")
+    raw = (tmp_path / ".kriya" / "benchmark-profiles.json").read_text(encoding="utf-8")
     assert "A private representative prompt" not in raw
     assert str(model) not in raw
     assert record["prompt_sha256"]
@@ -129,7 +129,7 @@ def test_profile_store_records_reproducible_provenance_without_prompt_or_model_p
         "credentials_included": False,
     }
     if os.name != "nt":
-        assert stat.S_IMODE((tmp_path / ".axiom" / "benchmark-profiles.json").stat().st_mode) == 0o600
+        assert stat.S_IMODE((tmp_path / ".kriya" / "benchmark-profiles.json").stat().st_mode) == 0o600
 
 
 def test_profiles_compare_metrics_only_when_hardware_software_model_and_workload_match(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -137,7 +137,7 @@ def test_profiles_compare_metrics_only_when_hardware_software_model_and_workload
     model = tmp_path / "model"
     model.mkdir()
     (model / "config.json").write_text('{"model_type":"qwen3"}', encoding="utf-8")
-    from axiom.core import engine
+    from kriya.core import engine
 
     roots = engine._allowed_model_roots()
     matching_roots = [
@@ -156,7 +156,7 @@ def test_profiles_compare_metrics_only_when_hardware_software_model_and_workload
         f"model resolver returned no directory: model={str(model)!r}; "
         f"roots={tuple(map(str, roots))!r}; matching_roots={matching_roots!r}"
     )
-    store = BenchmarkProfileStore(tmp_path / ".axiom")
+    store = BenchmarkProfileStore(tmp_path / ".kriya")
     first = store.create("Baseline A", _report(100), "same prompt", model)
     second = store.create("Baseline B", _report(90), "same prompt", model)
 
@@ -175,7 +175,7 @@ def test_profiles_compare_metrics_only_when_hardware_software_model_and_workload
 
 def test_profile_store_rejects_duplicate_names_and_invalid_profile_inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _patch_environment(monkeypatch, tmp_path)
-    store = BenchmarkProfileStore(tmp_path / ".axiom")
+    store = BenchmarkProfileStore(tmp_path / ".kriya")
     store.create("First", _report(), "prompt", tmp_path)
     with pytest.raises(BenchmarkProfileError, match="already exists"):
         store.create("first", _report(), "prompt", tmp_path)
@@ -185,15 +185,15 @@ def test_profile_store_rejects_duplicate_names_and_invalid_profile_inputs(tmp_pa
         store.create("Second", _report(), "   ", tmp_path)
     invalid_engine_report = _report()
     invalid_engine_report["engine"] = "other"
-    with pytest.raises(BenchmarkProfileError, match="Only AXIOM Native Engine"):
+    with pytest.raises(BenchmarkProfileError, match="Only KRIYA Native Engine"):
         store.create("Third", invalid_engine_report, "prompt", tmp_path)
 
 
 def test_profile_store_rejects_tampering_unknown_fields_and_future_schema(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _patch_environment(monkeypatch, tmp_path)
-    store = BenchmarkProfileStore(tmp_path / ".axiom")
+    store = BenchmarkProfileStore(tmp_path / ".kriya")
     record = store.create("Trusted", _report(), "prompt", tmp_path)
-    path = tmp_path / ".axiom" / "benchmark-profiles.json"
+    path = tmp_path / ".kriya" / "benchmark-profiles.json"
     document = json.loads(path.read_text(encoding="utf-8"))
     document["profiles"][0]["name"] = "tampered"
     path.write_text(json.dumps(document), encoding="utf-8")
@@ -206,7 +206,7 @@ def test_profile_store_rejects_tampering_unknown_fields_and_future_schema(tmp_pa
 
 
 def test_profile_store_rejects_symlinked_store_paths(tmp_path: Path):
-    root = tmp_path / ".axiom"
+    root = tmp_path / ".kriya"
     root.mkdir()
     real = tmp_path / "real.json"
     real.write_text('{"schema_version":1,"profiles":[]}', encoding="utf-8")
@@ -217,7 +217,7 @@ def test_profile_store_rejects_symlinked_store_paths(tmp_path: Path):
 
 def test_profile_comparison_requires_two_distinct_existing_ids(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _patch_environment(monkeypatch, tmp_path)
-    store = BenchmarkProfileStore(tmp_path / ".axiom")
+    store = BenchmarkProfileStore(tmp_path / ".kriya")
     first = store.create("One", _report(), "prompt", tmp_path)
     with pytest.raises(BenchmarkProfileError, match="Two distinct"):
         store.compare(first["id"], first["id"])
@@ -227,7 +227,7 @@ def test_profile_comparison_requires_two_distinct_existing_ids(tmp_path: Path, m
 
 def test_profile_store_rejects_invalid_sampling_and_untrusted_model_directory_symlinks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _patch_environment(monkeypatch, tmp_path)
-    store = BenchmarkProfileStore(tmp_path / ".axiom")
+    store = BenchmarkProfileStore(tmp_path / ".kriya")
     bad = _report()
     bad["sampling"]["top_p"] = 1.5
     with pytest.raises(BenchmarkProfileError, match="sampling"):
@@ -240,7 +240,7 @@ def test_profile_store_rejects_invalid_sampling_and_untrusted_model_directory_sy
         link.symlink_to(model, target_is_directory=True)
     except (OSError, NotImplementedError):
         pytest.skip("Symlink creation is not permitted in this test environment.")
-    from axiom.core import engine
+    from kriya.core import engine
 
     with os.scandir(tmp_path) as entries:
         link_entry = next(entry for entry in entries if entry.name == link.name)
@@ -260,7 +260,7 @@ def test_profile_store_rejects_invalid_sampling_and_untrusted_model_directory_sy
 
 def test_missing_model_configuration_fingerprint_prevents_controlled_comparison(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _patch_environment(monkeypatch, tmp_path)
-    store = BenchmarkProfileStore(tmp_path / ".axiom")
+    store = BenchmarkProfileStore(tmp_path / ".kriya")
     model = tmp_path / "model"
     model.mkdir()
     first = store.create("No metadata A", _report(100), "same prompt", model)
@@ -296,7 +296,7 @@ def test_model_config_fingerprint_opens_fixed_metadata_without_following_symlink
 
 def test_profile_store_rejects_model_directory_with_symlinked_ancestor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _patch_environment(monkeypatch, tmp_path)
-    store = BenchmarkProfileStore(tmp_path / ".axiom")
+    store = BenchmarkProfileStore(tmp_path / ".kriya")
     real_parent = tmp_path / "real-parent"
     real_parent.mkdir()
     model = real_parent / "model"
@@ -306,7 +306,7 @@ def test_profile_store_rejects_model_directory_with_symlinked_ancestor(tmp_path:
         link_parent.symlink_to(real_parent, target_is_directory=True)
     except (OSError, NotImplementedError):
         pytest.skip("Symlink creation is not permitted in this test environment.")
-    from axiom.core import engine
+    from kriya.core import engine
 
     linked_model_path = link_parent / "model"
     with os.scandir(tmp_path) as entries:

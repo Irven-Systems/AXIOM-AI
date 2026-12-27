@@ -2,8 +2,8 @@ import json
 
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
-from axiom.core.workflows import WorkflowStore
+from kriya.cli.main import app
+from kriya.core.workflows import WorkflowStore
 
 
 def test_cli_lists_shows_and_validates_workflows(tmp_path, monkeypatch):

@@ -2,7 +2,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from axiom.cli.main import app
+from kriya.cli.main import app
 
 runner = CliRunner()
 
@@ -20,7 +20,7 @@ def test_guide_detects_complete_project_and_lists_next_commands(
     ):
         (tmp_path / folder).mkdir()
 
-    (tmp_path / "axiom.yaml").write_text(
+    (tmp_path / "kriya.yaml").write_text(
         "project:\n  name: demo\n",
         encoding="utf-8",
     )
@@ -33,12 +33,12 @@ def test_guide_detects_complete_project_and_lists_next_commands(
     result = runner.invoke(app, ["guide"])
 
     assert result.exit_code == 0
-    assert "AXIOM is a local-first command-line tool" in result.stdout
-    assert "AXIOM project: detected (axiom.yaml found)" in result.stdout
+    assert "KRIYA is a local-first command-line tool" in result.stdout
+    assert "KRIYA project: detected (kriya.yaml found)" in result.stdout
     assert "standard project paths are present" in result.stdout
-    assert "axiom config validate" in result.stdout
-    assert "axiom status" in result.stdout
-    assert "axiom model list" in result.stdout
+    assert "kriya config validate" in result.stdout
+    assert "kriya status" in result.stdout
+    assert "kriya model list" in result.stdout
 
 
 def test_guide_suggests_initialization_outside_project(
@@ -50,17 +50,17 @@ def test_guide_suggests_initialization_outside_project(
     result = runner.invoke(app, ["guide"])
 
     assert result.exit_code == 0
-    assert "AXIOM project: not detected" in result.stdout
-    assert "axiom init my-ai" in result.stdout
+    assert "KRIYA project: not detected" in result.stdout
+    assert "kriya init my-ai" in result.stdout
     assert "cd my-ai" in result.stdout
-    assert "axiom guide" in result.stdout
+    assert "kriya guide" in result.stdout
 
 
 def test_check_reports_incomplete_project_without_network_or_backend_steps(
     tmp_path: Path,
     monkeypatch,
 ):
-    (tmp_path / "axiom.yaml").write_text(
+    (tmp_path / "kriya.yaml").write_text(
         "project:\n  name: demo\n",
         encoding="utf-8",
     )
@@ -69,10 +69,10 @@ def test_check_reports_incomplete_project_without_network_or_backend_steps(
     result = runner.invoke(app, ["check"])
 
     assert result.exit_code == 0
-    assert "AXIOM project detected" in result.stdout
+    assert "KRIYA project detected" in result.stdout
     assert "Missing standard paths" in result.stdout
     assert "README.md" in result.stdout
-    assert "axiom config validate" in result.stdout
+    assert "kriya config validate" in result.stdout
     assert "http" not in result.stdout.lower()
 
 
@@ -83,7 +83,7 @@ def test_help_describes_local_observed_behavior():
     assert model_result.exit_code == 0
     assert "local model paths" in model_result.stdout
     assert project_result.exit_code == 0
-    assert "expected AXIOM project paths" in project_result.stdout
+    assert "expected KRIYA project paths" in project_result.stdout
 
 
 def test_gui_help_exposes_refresh_option():
@@ -95,14 +95,14 @@ def test_gui_help_exposes_refresh_option():
 
 def test_refresh_control_center_runs_lint_then_build_without_deleting_ui(tmp_path, monkeypatch):
     import types
-    import axiom.cli.main as main_cli
+    import kriya.cli.main as main_cli
 
     (tmp_path / "package.json").write_text("{}", encoding="utf-8")
     (tmp_path / "package-lock.json").write_text('{"lockfileVersion":3,"packages":{"":{}}}', encoding="utf-8")
     (tmp_path / "scripts").mkdir()
     (tmp_path / "scripts/copy_webui.mjs").write_text("// copy", encoding="utf-8")
-    (tmp_path / "axiom/webui").mkdir(parents=True)
-    previous_index = tmp_path / "axiom/webui/index.html"
+    (tmp_path / "kriya/webui").mkdir(parents=True)
+    previous_index = tmp_path / "kriya/webui/index.html"
     previous_index.write_text("previous UI", encoding="utf-8")
     calls = []
     monkeypatch.setattr(main_cli.shutil, "which", lambda command: "/usr/bin/npm")
@@ -122,7 +122,7 @@ def test_refresh_control_center_runs_lint_then_build_without_deleting_ui(tmp_pat
 
 def test_frontend_dependency_audit_detects_missing_bundled_lucide_types(tmp_path):
     import json
-    import axiom.cli.main as main_cli
+    import kriya.cli.main as main_cli
 
     package_root = tmp_path / "node_modules" / "lucide-react"
     package_root.mkdir(parents=True)
@@ -157,7 +157,7 @@ def test_frontend_dependency_audit_detects_missing_bundled_lucide_types(tmp_path
 def test_refresh_detects_typescript_version_resolved_by_eslint(tmp_path, monkeypatch):
     import json
     import types
-    import axiom.cli.main as main_cli
+    import kriya.cli.main as main_cli
 
     packages = {
         "node_modules/typescript": {"version": "6.0.3"},
@@ -197,7 +197,7 @@ def test_refresh_detects_typescript_version_resolved_by_eslint(tmp_path, monkeyp
 
 def test_refresh_reinstalls_locked_typescript_before_lint_and_build(tmp_path, monkeypatch):
     import types
-    import axiom.cli.main as main_cli
+    import kriya.cli.main as main_cli
 
     (tmp_path / "package.json").write_text("{}", encoding="utf-8")
     (tmp_path / "package-lock.json").write_text(
@@ -205,8 +205,8 @@ def test_refresh_reinstalls_locked_typescript_before_lint_and_build(tmp_path, mo
     )
     (tmp_path / "scripts").mkdir()
     (tmp_path / "scripts/copy_webui.mjs").write_text("// copy", encoding="utf-8")
-    (tmp_path / "axiom/webui").mkdir(parents=True)
-    previous_index = tmp_path / "axiom/webui/index.html"
+    (tmp_path / "kriya/webui").mkdir(parents=True)
+    previous_index = tmp_path / "kriya/webui/index.html"
     previous_index.write_text("previous UI", encoding="utf-8")
     calls = []
     runtime_checks = iter([
@@ -245,7 +245,7 @@ def test_refresh_reinstalls_locked_typescript_before_lint_and_build(tmp_path, mo
 
 
 def test_update_cli_check_never_installs(monkeypatch):
-    import axiom.cli.main as main_cli
+    import kriya.cli.main as main_cli
 
     monkeypatch.setattr(main_cli.updater, "check_for_update", lambda current, channel: {
         "channel": channel, "current_version": current, "latest_version": "9.9.9",
@@ -259,18 +259,24 @@ def test_update_cli_check_never_installs(monkeypatch):
     result = runner.invoke(app, ["--no-banner", "update", "--check"])
     assert result.exit_code == 0, result.output
     assert "Update available" in result.stdout
-    assert "axiom update --auto" in result.stdout
+    assert "kriya update --auto" in result.stdout
 
 
 def test_update_cli_auto_installs_without_prompt(monkeypatch):
-    import axiom.cli.main as main_cli
+    import kriya.cli.main as main_cli
 
     observed = []
+    monkeypatch.setattr(main_cli.updater, "detect_installation", lambda: {
+        "channel": "python_environment",
+        "label": "Python package environment",
+        "release_channel": "beta",
+        "update_supported": True,
+    })
     monkeypatch.setattr(main_cli.updater, "check_for_update", lambda current, channel: {
         "channel": channel, "current_version": current, "latest_version": "9.9.9",
         "update_available": True, "release": {"html_url": "https://example.invalid/release"},
     })
-    monkeypatch.setattr(main_cli.updater, "download_and_install", lambda version: (
+    monkeypatch.setattr(main_cli.updater, "download_and_install_for_installation", lambda version, release_channel=None: (
         observed.append(version) or {
             "installed_version": version, "user_data_preserved": True, "restart_required": True,
         }

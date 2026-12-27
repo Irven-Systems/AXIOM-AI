@@ -1,13 +1,13 @@
 import { recordFrontendError } from "../diagnostics/frontendErrors";
 
-const API_BASE = import.meta.env.VITE_AXIOM_API_URL || "";
-const ACTIVE_WORKSPACE_KEY = "axiom-active-workspace";
+const API_BASE = import.meta.env.VITE_KRIYA_API_URL || "";
+const ACTIVE_WORKSPACE_KEY = "kriya-active-workspace";
 
 function withActiveWorkspace(headers: HeadersInit = {}): Headers {
   const result = new Headers(headers);
   try {
     const workspaceId = window.localStorage.getItem(ACTIVE_WORKSPACE_KEY);
-    if (workspaceId) result.set("X-AXIOM-Workspace-ID", workspaceId);
+    if (workspaceId) result.set("X-KRIYA-Workspace-ID", workspaceId);
   } catch { /* browser storage may be unavailable in restricted contexts */ }
   return result;
 }
@@ -88,7 +88,7 @@ export type EngineFabricProfileConnection = {
   processes_started: false;
 };
 export type EngineFabricChatResult = {
-  schema_version: number; backend_id: "axiom-native" | "ollama" | "llama-cpp" | "lm-studio" | "vllm" | "llama-cpp-python";
+  schema_version: number; backend_id: "kriya-native" | "ollama" | "llama-cpp" | "lm-studio" | "vllm" | "llama-cpp-python";
   backend_name: string; model: string; response: string; done: boolean;
   prompt_eval_count: number | null; eval_count: number | null; total_duration_ms: number;
   generated_at: string; execution: "local_loopback" | "in_process_native"; device?: string | null; precision?: string | null;
@@ -125,7 +125,7 @@ export type ApiContractSchema = {
   oneOf?: ApiContractSchema[];
   anyOf?: ApiContractSchema[];
   allOf?: ApiContractSchema[];
-  "x-axiom-redacted"?: boolean;
+  "x-kriya-redacted"?: boolean;
   [key: string]: unknown;
 };
 export type ApiContractParameterExample = {
@@ -164,7 +164,7 @@ export type LocalInferenceStatus = {
   models: string[];
   error: string | null;
   checked_at: string;
-  service_managed_by_axiom?: boolean;
+  service_managed_by_kriya?: boolean;
   service_can_start?: boolean;
   service_can_stop?: boolean;
   service_control_scope?: "loopback_only" | string;
@@ -297,7 +297,7 @@ export type RuntimeTraceReport = {
   filters: { search: string };
   privacy: { prompt_bodies_stored: false; response_bodies_stored: false; disk_persistence: false };
 };
-export type AxiomEngineBenchmarkRun = {
+export type KriyaEngineBenchmarkRun = {
   iteration: number;
   elapsed_ms: number;
   prefill_ms: number;
@@ -309,7 +309,7 @@ export type AxiomEngineBenchmarkRun = {
   stop_reason: string;
   memory_stats: Record<string, number>;
 };
-export type AxiomEngineBenchmarkProfile = {
+export type KriyaEngineBenchmarkProfile = {
   id: string;
   name: string;
   created_at: string;
@@ -338,15 +338,15 @@ export type AxiomEngineBenchmarkProfile = {
     vram_bytes: number | null;
     cuda_available: boolean;
   };
-  software: { axiom_version: string; python_version: string; torch_version: string | null };
+  software: { kriya_version: string; python_version: string; torch_version: string | null };
 };
-export type AxiomEngineBenchmarkProfileList = {
+export type KriyaEngineBenchmarkProfileList = {
   schema_version: 1;
   total: number;
-  profiles: AxiomEngineBenchmarkProfile[];
+  profiles: KriyaEngineBenchmarkProfile[];
   privacy: { prompt_content_included: false; model_paths_included: false; credentials_included: false };
 };
-export type AxiomEngineBenchmarkProfileComparison = {
+export type KriyaEngineBenchmarkProfileComparison = {
   schema_version: 1;
   comparable: boolean;
   match: Record<string, boolean>;
@@ -356,7 +356,7 @@ export type AxiomEngineBenchmarkProfileComparison = {
   note: string;
 };
 
-export type AxiomEngineBenchmark = {
+export type KriyaEngineBenchmark = {
   schema_version: number;
   engine: string;
   model: string;
@@ -389,7 +389,7 @@ export type AxiomEngineBenchmark = {
     prompt_tokens: number;
     aggregate_tokens_per_second: number;
   };
-  runs: AxiomEngineBenchmarkRun[];
+  runs: KriyaEngineBenchmarkRun[];
   memory_stats: Record<string, number>;
   device_memory: Record<string, unknown> | null;
   memory_selection: Record<string, unknown> | null;
@@ -399,10 +399,10 @@ export type AxiomEngineBenchmark = {
     results_persisted: false; cloud_provider_used: false;
   };
   generated_at: string;
-  profile_record?: AxiomEngineBenchmarkProfile | null;
+  profile_record?: KriyaEngineBenchmarkProfile | null;
 };
 
-export type AxiomQuantizationCandidate = {
+export type KriyaQuantizationCandidate = {
   format: "int4" | "int8" | "bf16" | "fp16" | "fp32";
   nominal_weight_bits: number;
   estimated_weight_gib: number;
@@ -416,7 +416,7 @@ export type AxiomQuantizationCandidate = {
   native_checkpoint_supported: boolean;
   native_support_note: string | null;
 };
-export type AxiomQuantizationEstimate = {
+export type KriyaQuantizationEstimate = {
   schema_version: number;
   model: {
     name: string; model_type: "llama" | "mistral" | "qwen2" | "qwen3"; architecture: string;
@@ -432,7 +432,7 @@ export type AxiomQuantizationEstimate = {
     kv_cache_formula?: string;
     kv_prefill_temporary_formula?: string;
   };
-  candidates: AxiomQuantizationCandidate[];
+  candidates: KriyaQuantizationCandidate[];
   recommendation: {
     format: "bf16" | "fp16" | "fp32" | null;
     status: "fits_budget" | "no_native_candidate_fits";
@@ -441,18 +441,18 @@ export type AxiomQuantizationEstimate = {
   scope_note: string;
 };
 
-export type AxiomEngineModel = {
+export type KriyaEngineModel = {
   path: string; name: string; model_type: "llama" | "mistral" | "qwen2" | "qwen3";
   architecture: string; weight_format: string; ready_for_native_attempt: boolean;
   max_position_embeddings?: number;
   effective_max_position_embeddings?: number;
   rope_scaling_type?: string;
 };
-export type AxiomEngineAdapter = {
+export type KriyaEngineAdapter = {
   path: string; name: string; weight_format: string;
 };
-export type AxiomEngineAssets = {
-  schema_version: number; models: AxiomEngineModel[]; adapters: AxiomEngineAdapter[];
+export type KriyaEngineAssets = {
+  schema_version: number; models: KriyaEngineModel[]; adapters: KriyaEngineAdapter[];
   truncated: boolean; scope_note: string;
 };
 
@@ -487,7 +487,7 @@ export type LocalSpeechTranscriptionReport = {
   execution: { device: "cpu" | "auto"; threads: number; language: string };
   privacy: {
     local_process_only: true; network_used: false; audio_returned: false;
-    audio_persisted_by_axiom: false; transcript_persisted_by_axiom: false;
+    audio_persisted_by_kriya: false; transcript_persisted_by_kriya: false;
     model_downloaded: false;
   };
   scope_note: string;
@@ -504,8 +504,8 @@ export type LocalSpeechSynthesisReport = {
   };
   execution: { device: "cpu" | "cuda"; speaker_id: number };
   privacy: {
-    local_process_only: true; network_used: false; text_persisted_by_axiom: false;
-    audio_persisted_by_axiom: false; model_downloaded: false;
+    local_process_only: true; network_used: false; text_persisted_by_kriya: false;
+    audio_persisted_by_kriya: false; model_downloaded: false;
   };
   scope_note: string;
 };
@@ -518,8 +518,8 @@ export type LocalVisionReport = {
   generation: { max_new_tokens: number; eval_count: number | null; total_duration_ms: number | null };
   privacy: {
     local_loopback_only: true; network_used: false; image_returned: false;
-    image_persisted_by_axiom: false; prompt_persisted_by_axiom: false;
-    model_downloaded: false; model_weights_loaded_by_axiom: false;
+    image_persisted_by_kriya: false; prompt_persisted_by_kriya: false;
+    model_downloaded: false; model_weights_loaded_by_kriya: false;
   };
   scope_note: string;
 };
@@ -542,12 +542,12 @@ export type LocalRerankingReport = {
 };
 
 
-export type AxiomEngineAdapterDevice = {
+export type KriyaEngineAdapterDevice = {
   name: "CPU" | "CUDA" | "ROCm" | "Metal/MPS";
   available: boolean; compatible: boolean;
   status: "compatible" | "incompatible" | "unavailable"; reason: string;
 };
-export type AxiomEngineAdapterCompatibility = {
+export type KriyaEngineAdapterCompatibility = {
   schema_version: number;
   base_model: { name: string; model_type: "llama" | "mistral" | "qwen2" | "qwen3" | null; architecture: string | null };
   adapter: { name: string; rank: number | null; alpha: number | null; target_modules: string[] };
@@ -555,49 +555,49 @@ export type AxiomEngineAdapterCompatibility = {
   compatible_on_any_device: boolean;
   adapter_tensor_count: number;
   checked_layers: number;
-  devices: AxiomEngineAdapterDevice[];
+  devices: KriyaEngineAdapterDevice[];
   issues: string[];
   scope_note: string;
 };
 
-export type AxiomEngineSystemTelemetry = {
+export type KriyaEngineSystemTelemetry = {
   schema_version: 1; sampled_at: string; sample_type: "point_in_time";
   cpu: { logical_cores: number | null; system_percent: number | null; process_percent: number | null };
   memory: { total_bytes: number | null; available_bytes: number | null; used_bytes: number | null; percent: number | null };
   process: { pid: number; rss_bytes: number | null; peak_rss_bytes: number | null; threads: number | null };
   devices: Array<{ id: string | null; name: string | null; available: boolean; memory_free_gib: number | null; memory_total_gib: number | null }>;
-  loaded_runtime: { loaded: boolean; model: string | null; architecture: string | null; device: string | null; memory_mode: "full" | "layer_streaming" | "disk_streaming" | null; precision: string | null; last_generation: Record<string, string | number> | null; device_allocator: AxiomEngineDeviceMemory | null };
+  loaded_runtime: { loaded: boolean; model: string | null; architecture: string | null; device: string | null; memory_mode: "full" | "layer_streaming" | "disk_streaming" | null; precision: string | null; last_generation: Record<string, string | number> | null; device_allocator: KriyaEngineDeviceMemory | null };
   disks: Array<{ label: string; total_bytes: number; free_bytes: number; used_bytes: number }>;
   privacy_scope: { prompt_content_included: false; generated_content_included: false; model_paths_included: false; environment_values_included: false; credentials_included: false; network_access_performed: false };
   scope_note: string;
 };
 
-export type AxiomEngineResourceTelemetryMetrics = {
+export type KriyaEngineResourceTelemetryMetrics = {
   sampled_at: string;
   sample_type: "point_in_time";
-  cpu: AxiomEngineSystemTelemetry["cpu"];
-  memory: AxiomEngineSystemTelemetry["memory"];
-  process: Omit<AxiomEngineSystemTelemetry["process"], "pid">;
-  devices: Array<Pick<AxiomEngineSystemTelemetry["devices"][number], "available" | "memory_free_gib" | "memory_total_gib">>;
+  cpu: KriyaEngineSystemTelemetry["cpu"];
+  memory: KriyaEngineSystemTelemetry["memory"];
+  process: Omit<KriyaEngineSystemTelemetry["process"], "pid">;
+  devices: Array<Pick<KriyaEngineSystemTelemetry["devices"][number], "available" | "memory_free_gib" | "memory_total_gib">>;
   loaded_runtime: {
     loaded: boolean;
     device: string | null;
-    memory_mode: AxiomEngineSystemTelemetry["loaded_runtime"]["memory_mode"];
+    memory_mode: KriyaEngineSystemTelemetry["loaded_runtime"]["memory_mode"];
     precision: string | null;
-    device_allocator: AxiomEngineDeviceMemory | null;
+    device_allocator: KriyaEngineDeviceMemory | null;
   };
 };
-export type AxiomEngineResourceTelemetryRecord = {
+export type KriyaEngineResourceTelemetryRecord = {
   id: string;
   sampled_at: string;
   fingerprint: string;
-  metrics: AxiomEngineResourceTelemetryMetrics;
+  metrics: KriyaEngineResourceTelemetryMetrics;
 };
-export type AxiomEngineResourceTelemetryHistory = {
+export type KriyaEngineResourceTelemetryHistory = {
   schema_version: 1;
   settings: { enabled: boolean; max_samples: number; max_age_days: number };
   total: number;
-  samples: AxiomEngineResourceTelemetryRecord[];
+  samples: KriyaEngineResourceTelemetryRecord[];
   privacy: {
     process_ids_included: false;
     model_names_or_paths_included: false;
@@ -609,7 +609,7 @@ export type AxiomEngineResourceTelemetryHistory = {
   };
 };
 
-export type AxiomEngineStatus = {
+export type KriyaEngineStatus = {
   engine: string; ready: boolean; packages: Record<string, boolean>; versions: Record<string, string | null>;
   minimum_versions?: Record<string, string>; problems?: string[];
   devices?: Array<{ id: "cpu" | "cuda" | "rocm" | "mps" | "xpu"; name: string; available: boolean; reason: string; memory_free_gib: number | null; memory_total_gib: number | null }>;
@@ -619,13 +619,13 @@ export type AxiomEngineStatus = {
   supported_model_types?: string[]; supported_weights?: string[]; remote_code: false;
   setup_note: string; scope_note: string; checked_at: string;
 };
-export type AxiomPredictionJobStatus =
+export type KriyaPredictionJobStatus =
   | "queued" | "running" | "cancelling" | "finalizing" | "publishing"
   | "completed" | "cancelled" | "failed" | "interrupted" | "recovery_unverified";
 
-export type AxiomPredictionJob = {
+export type KriyaPredictionJob = {
   id: string;
-  status: AxiomPredictionJobStatus;
+  status: KriyaPredictionJobStatus;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
@@ -651,9 +651,9 @@ export type AxiomPredictionJob = {
     generation_resumed_after_restart: boolean;
   };
 };
-export type AxiomPredictionJobPage = {
+export type KriyaPredictionJobPage = {
   schema_version: 1;
-  jobs: AxiomPredictionJob[];
+  jobs: KriyaPredictionJob[];
   limit: number;
   scope: {
     prompts_returned: false;
@@ -663,9 +663,9 @@ export type AxiomPredictionJobPage = {
     job_state_persisted: true;
   };
 };
-export type AxiomPredictionJobStart = {
+export type KriyaPredictionJobStart = {
   schema_version: 1;
-  job: AxiomPredictionJob;
+  job: KriyaPredictionJob;
   limits: {
     rows: number;
     input_bytes: number;
@@ -687,14 +687,14 @@ export type AxiomPredictionJobStart = {
     output_published_only_after_completion: true;
   };
 };
-export type AxiomPredictionJobCancellation = {
+export type KriyaPredictionJobCancellation = {
   schema_version: 1;
-  job: AxiomPredictionJob;
+  job: KriyaPredictionJob;
   cancellation_accepted: boolean;
   note: string;
 };
 
-export type AxiomEngineServingProfile = {
+export type KriyaEngineServingProfile = {
   id: string;
   name: string;
   model_path: string;
@@ -711,16 +711,16 @@ export type AxiomEngineServingProfile = {
   created_at: string;
   updated_at: string;
 };
-export type AxiomEngineServingProfileList = {
+export type KriyaEngineServingProfileList = {
   schema_version: 1;
-  profiles: AxiomEngineServingProfile[];
+  profiles: KriyaEngineServingProfile[];
   total: number;
   max_profiles: number;
   credentials_persisted: false;
   network_used: false;
   weights_loaded: false;
 };
-export type AxiomEngineServingReadiness = {
+export type KriyaEngineServingReadiness = {
   schema_version: 1;
   profile_id: string;
   profile_name: string;
@@ -733,7 +733,7 @@ export type AxiomEngineServingReadiness = {
   probed_at: string;
   scope_note: string;
 };
-export type AxiomEngineServingGeneration = {
+export type KriyaEngineServingGeneration = {
   schema_version: 1;
   profile: { id: string; name: string };
   request_budget: { prompt_characters: number; prompt_tokens: number; max_new_tokens: number; requested_context_tokens: number; context_limit_tokens: number };
@@ -744,26 +744,26 @@ export type AxiomEngineServingGeneration = {
     concurrency_limit: 1;
     queue_limit: number;
   };
-  result: AxiomEngineResult;
+  result: KriyaEngineResult;
   scope: { local_only: true; network_used: false; profile_persisted: false };
 };
-export type AxiomEngineSampling = {
+export type KriyaEngineSampling = {
   temperature: number; top_p: number; top_k: number; min_p: number;
   repetition_penalty: number; seed: number | null;
 };
-export type AxiomEngineMemoryStats = {
+export type KriyaEngineMemoryStats = {
   layer_weight_tensors_staged: number; layer_weight_bytes_staged: number;
   layer_weight_bytes_returned_to_cpu: number; layer_weight_bytes_released: number;
   disk_layer_weight_loads: number; disk_layer_weight_bytes_read: number;
   kv_cache_layer_offloads: number; kv_cache_bytes_offloaded: number;
 };
-export type AxiomEngineDeviceMemory = {
+export type KriyaEngineDeviceMemory = {
   backend: string; current_allocated_bytes: number | null; current_reserved_bytes: number | null;
   peak_allocated_bytes: number | null; peak_reserved_bytes: number | null; peak_increment_bytes: number | null;
   process_rss_bytes: number | null; process_rss_delta_bytes: number | null; process_peak_rss_bytes: number | null; process_peak_rss_delta_bytes: number | null;
   peak_reset_supported: boolean; device_allocator_metrics_supported: boolean;
 };
-export type AxiomEngineMemorySelection = {
+export type KriyaEngineMemorySelection = {
   requested: string;
   selected: "full" | "layer_streaming" | "disk_streaming";
   reason: string;
@@ -787,7 +787,7 @@ export type AxiomEngineMemorySelection = {
   fallback_reason?: string;
 };
 
-export type AxiomEngineLiveTelemetry = {
+export type KriyaEngineLiveTelemetry = {
   type: "telemetry";
   metrics: {
     stage: "prefill" | "decode" | "complete" | string;
@@ -796,29 +796,29 @@ export type AxiomEngineLiveTelemetry = {
     stop_reason?: string;
   };
   memory_mode: "full" | "layer_streaming" | "disk_streaming";
-  memory_selection?: AxiomEngineMemorySelection;
-  memory_stats: AxiomEngineMemoryStats;
-  device_memory: AxiomEngineDeviceMemory;
+  memory_selection?: KriyaEngineMemorySelection;
+  memory_stats: KriyaEngineMemoryStats;
+  device_memory: KriyaEngineDeviceMemory;
 };
-export type AxiomEngineResult = {
-  engine: "axiom-native-engine"; execution_backend: "pytorch-native-axiom";
+export type KriyaEngineResult = {
+  engine: "kriya-native-engine"; execution_backend: "pytorch-native-kriya";
   transformers_generation_used: false; ollama_used: false;
   model: string; architecture: string; model_type: "llama" | "mistral" | "qwen2" | "qwen3"; prompt_format?: string; context_management?: { chat_history_supplied: boolean; original_message_count: number; original_message_characters: number; messages_dropped_to_fit_context: number; prompt_tokens_before_token_truncation: number; prompt_tokens_used: number; token_truncation_applied: boolean; system_prompt_may_be_truncated: boolean };
   adapter: string | null; device: string;
   device_selection?: { requested: string; selected: string; reason: string; fallback_from?: string; fallback_reason?: string };
   device_fallback?: { fallback_from: string; selected: string; reason: string };
-  precision?: string; precision_selection?: { requested: string; selected: string }; memory_selection?: AxiomEngineMemorySelection; memory_mode?: "full" | "layer_streaming" | "disk_streaming"; memory_stats?: AxiomEngineMemoryStats; device_memory?: AxiomEngineDeviceMemory; checkpoint_format: "safetensors" | "gguf";
-  decoder: "axiom-autoregressive-kv-cache"; attention_backend: string;
+  precision?: string; precision_selection?: { requested: string; selected: string }; memory_selection?: KriyaEngineMemorySelection; memory_mode?: "full" | "layer_streaming" | "disk_streaming"; memory_stats?: KriyaEngineMemoryStats; device_memory?: KriyaEngineDeviceMemory; checkpoint_format: "safetensors" | "gguf";
+  decoder: "kriya-autoregressive-kv-cache"; attention_backend: string;
   prefill_ms: number; decode_ms: number; time_to_first_token_ms: number; generation_tokens_per_second: number;
-  sampling: AxiomEngineSampling; stop_sequences: string[];
+  sampling: KriyaEngineSampling; stop_sequences: string[];
   stop_reason: "eos_token" | "max_new_tokens" | "stop_sequence" | "cancelled";
   response: string;
   prompt_tokens: number; completion_tokens: number; elapsed_ms: number; generated_at: string; local_only: true;
 };
 
-export type AxiomEngineBatchResult = {
-  engine: "axiom-native-engine";
-  execution_backend: "pytorch-native-axiom";
+export type KriyaEngineBatchResult = {
+  engine: "kriya-native-engine";
+  execution_backend: "pytorch-native-kriya";
   transformers_generation_used: false;
   ollama_used: false;
   model: string;
@@ -846,10 +846,10 @@ export type AxiomEngineBatchResult = {
   local_only: true;
 };
 
-export type AxiomEngineStreamEvent =
+export type KriyaEngineStreamEvent =
   | { type: "token"; response: string; completion_tokens: number }
-  | { type: "complete"; result: AxiomEngineResult }
-  | AxiomEngineLiveTelemetry
+  | { type: "complete"; result: KriyaEngineResult }
+  | KriyaEngineLiveTelemetry
   | { type: "error"; code: string; message: string };
 
 
@@ -862,7 +862,7 @@ export type ModelStudioJobPage = {
   jobs: ModelStudioJob[]; total: number; limit: number; offset: number;
   has_more: boolean; truncated: boolean; scan_limit: number; filters: { search: string };
 };
-export type LLMProvider = "axiom-local" | "ollama-local" | "openai" | "anthropic" | "gemini" | "deepseek" | "moonshot" | "openrouter" | "openai-compatible";
+export type LLMProvider = "kriya-local" | "ollama-local" | "openai" | "anthropic" | "gemini" | "deepseek" | "moonshot" | "openrouter" | "openai-compatible";
 export type LLMProviderInfo = {
   id: LLMProvider; label: string; kind: "local" | "cloud"; requires_api_key: boolean;
   supports_model_listing: boolean; privacy: "local-only" | "remote-consent-required"; note: string;
@@ -1481,7 +1481,7 @@ export type WorkspaceEvent = {
 export type TrainingSoftwareManifest = {
   schema_version: 1;
   captured: boolean;
-  axiom_version: string | null;
+  kriya_version: string | null;
   python_version: string | null;
   python_implementation: string | null;
   platform: { system: string | null; machine: string | null };
@@ -1502,18 +1502,18 @@ export type WorkspaceExperiment = {
   seed?: number;
   software_manifest?: TrainingSoftwareManifest;
   planner_algorithm_version?: number;
-  axiom_version?: string;
+  kriya_version?: string;
   status: "planned";
   hardware?: HardwareSnapshot;
   plan: TrainingPlan;
 };
 
 export type ReproduciblePlanSnapshot = {
-  format: "application/vnd.axiom.training-plan+json;version=1";
+  format: "application/vnd.kriya.training-plan+json;version=1";
   schema_version: 1;
   planner: {
     algorithm_version: number | null;
-    axiom_version: string | null;
+    kriya_version: string | null;
     snapshot_kind: "saved_estimate";
   };
   inputs: {
@@ -1569,7 +1569,7 @@ export type WorkspaceEvaluationRun = {
   model_label: string | null;
   provenance?: {
     schema_version: 1;
-    kind: "axiom_prediction_job";
+    kind: "kriya_prediction_job";
     prediction_job_id: string;
     dataset_path: string;
     output_path: string;
@@ -1842,7 +1842,7 @@ export type EvaluationExperimentSummary = {
 };
 export type EvaluationExperimentComparison = {
   schema_version: 1;
-  comparison_type: "axiom-repeated-offline-evaluation";
+  comparison_type: "kriya-repeated-offline-evaluation";
   metric: "exact_match" | "normalized_exact_match" | "token_f1_micro";
   corpus: {
     comparison_corpus_sha256: string;
@@ -2012,7 +2012,7 @@ export type WorkflowDryRun = {
     seed_applied: boolean;
     execution_status: "not_executable";
     software: {
-      axiom: string;
+      kriya: string;
       python: string;
       platform: string;
       architecture: string;
@@ -2502,7 +2502,7 @@ async function requestJson<T>(path: string, init: RequestInit = {}, timeoutMs = 
 
   let succeeded = false;
   inFlightApiRequestCount += 1;
-  window.dispatchEvent(new CustomEvent("axiom:api-request-start", { detail: { path } }));
+  window.dispatchEvent(new CustomEvent("kriya:api-request-start", { detail: { path } }));
 
   try {
     const response = await fetch(`${API_BASE}${path}`, {
@@ -2532,7 +2532,7 @@ async function requestJson<T>(path: string, init: RequestInit = {}, timeoutMs = 
         : undefined;
       const responseRequestId = response.headers.get("X-Request-ID")
         || (typeof bodyRequestId === "string" ? bodyRequestId : requestId);
-      throw new Error(`${messageFromPayload(payload, `AXIOM request failed (${response.status})`)} (request ID ${responseRequestId})`);
+      throw new Error(`${messageFromPayload(payload, `KRIYA request failed (${response.status})`)} (request ID ${responseRequestId})`);
     }
 
     succeeded = true;
@@ -2541,18 +2541,18 @@ async function requestJson<T>(path: string, init: RequestInit = {}, timeoutMs = 
     if (error instanceof DOMException && error.name === "AbortError") {
       if (externalSignal?.aborted) throw error;
       recordFrontendError({ source: "api.request", category: "api_timeout", errorName: "AbortError" });
-      throw new Error(`AXIOM backend did not respond within 15 seconds (request ID ${requestId}).`, { cause: error });
+      throw new Error(`KRIYA backend did not respond within 15 seconds (request ID ${requestId}).`, { cause: error });
     }
     if (error instanceof TypeError) {
       recordFrontendError({ source: "api.request", category: "api_network_error", errorName: "TypeError" });
-      throw new Error(`AXIOM backend is unavailable. Start the local API and try again (request ID ${requestId}).`, { cause: error });
+      throw new Error(`KRIYA backend is unavailable. Start the local API and try again (request ID ${requestId}).`, { cause: error });
     }
     throw error;
   } finally {
     window.clearTimeout(timeout);
     externalSignal?.removeEventListener("abort", abortFromCaller);
     inFlightApiRequestCount = Math.max(0, inFlightApiRequestCount - 1);
-    window.dispatchEvent(new CustomEvent("axiom:api-request-end", {
+    window.dispatchEvent(new CustomEvent("kriya:api-request-end", {
       detail: { path, ok: succeeded, at: Date.now() },
     }));
   }
@@ -2580,10 +2580,10 @@ async function streamLocalInferenceRequest(
     let payload: unknown = raw;
     try { payload = raw ? JSON.parse(raw) as unknown : null; } catch { /* retain a safe fallback */ }
     const rid = response.headers.get("X-Request-ID") || requestId;
-    throw new Error(messageFromPayload(payload, "AXIOM stream request failed (" + response.status + ")") + " (request ID " + rid + ")");
+    throw new Error(messageFromPayload(payload, "KRIYA stream request failed (" + response.status + ")") + " (request ID " + rid + ")");
   }
   const reader = response.body?.getReader();
-  if (!reader) throw new Error("AXIOM streaming response did not expose a readable body.");
+  if (!reader) throw new Error("KRIYA streaming response did not expose a readable body.");
 
   const decoder = new TextDecoder();
   let pending = "";
@@ -2594,16 +2594,16 @@ async function streamLocalInferenceRequest(
     if (!trimmed) return null;
     let event: LocalInferenceStreamEvent;
     try { event = JSON.parse(trimmed) as LocalInferenceStreamEvent; }
-    catch { throw new Error("AXIOM returned an invalid newline-delimited inference event."); }
+    catch { throw new Error("KRIYA returned an invalid newline-delimited inference event."); }
     if (event.type === "error") throw new Error(event.message || "Local Ollama generation failed.");
     if (event.type === "token") {
-      if (typeof event.token !== "string") throw new Error("AXIOM returned an invalid token delta.");
+      if (typeof event.token !== "string") throw new Error("KRIYA returned an invalid token delta.");
       responseText += event.token;
       onEvent(event);
       return null;
     }
     if (event.type !== "complete" || !event.result || typeof event.result !== "object") {
-      throw new Error("AXIOM returned an unknown local inference stream event.");
+      throw new Error("KRIYA returned an unknown local inference stream event.");
     }
     const result = { ...event.result, response: responseText, request_id: event.result.request_id || requestId };
     onEvent(event);
@@ -2632,11 +2632,11 @@ async function streamLocalInferenceRequest(
 }
 
 
-async function streamAxiomEngineRequest(
+async function streamKriyaEngineRequest(
   input: { model_path: string; adapter_path?: string; prompt: string; max_new_tokens: number; temperature: number; top_p: number; top_k: number; min_p: number; repetition_penalty: number; seed: number | null; stop_sequences: string[]; device: "auto" | "cpu" | "cuda" | "rocm" | "mps" | "xpu"; memory_mode: "auto" | "full" | "layer_streaming" | "disk_streaming"; precision?: "auto" | "fp32" | "fp16" | "bf16" },
-  onEvent: (event: AxiomEngineStreamEvent) => void,
+  onEvent: (event: KriyaEngineStreamEvent) => void,
   signal: AbortSignal,
-): Promise<AxiomEngineResult> {
+): Promise<KriyaEngineResult> {
   const requestId = globalThis.crypto?.randomUUID?.()
     ?? `ui-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
   const headers = new Headers({
@@ -2655,24 +2655,24 @@ async function streamAxiomEngineRequest(
     let payload: unknown = raw;
     try { payload = raw ? JSON.parse(raw) as unknown : null; } catch { /* retain raw safe error text */ }
     const rid = response.headers.get("X-Request-ID") || requestId;
-    throw new Error(`${messageFromPayload(payload, `AXIOM stream request failed (${response.status})`)} (request ID ${rid})`);
+    throw new Error(`${messageFromPayload(payload, `KRIYA stream request failed (${response.status})`)} (request ID ${rid})`);
   }
   const reader = response.body?.getReader();
-  if (!reader) throw new Error("AXIOM streaming response did not expose a readable body.");
+  if (!reader) throw new Error("KRIYA streaming response did not expose a readable body.");
   const decoder = new TextDecoder();
   let pending = "";
-  let completed: AxiomEngineResult | null = null;
+  let completed: KriyaEngineResult | null = null;
 
-  const consumeLine = (line: string): AxiomEngineResult | null => {
+  const consumeLine = (line: string): KriyaEngineResult | null => {
     const trimmed = line.trim();
     if (!trimmed) return null;
-    let event: AxiomEngineStreamEvent;
+    let event: KriyaEngineStreamEvent;
     try {
-      event = JSON.parse(trimmed) as AxiomEngineStreamEvent;
+      event = JSON.parse(trimmed) as KriyaEngineStreamEvent;
     } catch {
-      throw new Error("AXIOM returned an invalid newline-delimited streaming event.");
+      throw new Error("KRIYA returned an invalid newline-delimited streaming event.");
     }
-    if (event.type === "error") throw new Error(event.message || "AXIOM Native Engine stream failed.");
+    if (event.type === "error") throw new Error(event.message || "KRIYA Native Engine stream failed.");
     onEvent(event);
     return event.type === "complete" ? event.result : null;
   };
@@ -2693,17 +2693,17 @@ async function streamAxiomEngineRequest(
     }
     reader.releaseLock();
   }
-  if (!completed) throw new Error("AXIOM stream ended without a final completion event.");
+  if (!completed) throw new Error("KRIYA stream ended without a final completion event.");
   return completed;
 }
 
 
-export const axiomApi = {
+export const kriyaApi = {
   health: () => requestJson<{ status: string; version: string }>("/api/health"),
   uiBuildFingerprint: () => requestJson<{ fingerprint: string }>("/api/ui/build", { cache: "no-store" }),
 
   models: async () => {
-    const result = await axiomApi.modelsPage();
+    const result = await kriyaApi.modelsPage();
     return result.models;
   },
 
@@ -2951,7 +2951,7 @@ export const axiomApi = {
     const timeout = window.setTimeout(() => controller.abort(), 30_000);
     try {
       const response = await fetch(`${API_BASE}/api/workspace/metadata/export`, {
-        headers: withActiveWorkspace({ Accept: "application/vnd.axiom.workspace-metadata+zip", "X-Request-ID": requestId }),
+        headers: withActiveWorkspace({ Accept: "application/vnd.kriya.workspace-metadata+zip", "X-Request-ID": requestId }),
         signal: controller.signal,
         cache: "no-store",
       });
@@ -2989,7 +2989,7 @@ export const axiomApi = {
         method: "POST",
         headers: withActiveWorkspace({
           Accept: "application/json",
-          "Content-Type": "application/vnd.axiom.workspace-metadata+zip",
+          "Content-Type": "application/vnd.kriya.workspace-metadata+zip",
           "X-Request-ID": requestId,
         }),
         body: file,
@@ -3151,7 +3151,7 @@ export const axiomApi = {
   },
 
   experiments: async (limit = 100) => {
-    const result = await axiomApi.experimentsPage({ limit });
+    const result = await kriyaApi.experimentsPage({ limit });
     return result.experiments;
   },
 
@@ -3480,16 +3480,16 @@ export const axiomApi = {
     requestJson<LocalInferenceBenchmark>("/api/inference/benchmark", {
       method: "POST", body: JSON.stringify(input),
     }, 300_000),
-  estimateAxiomQuantization: (input: {
+  estimateKriyaQuantization: (input: {
     model_path: string;
     context_length: number;
     batch_size: number;
     ram_budget_gib: number | null;
     vram_budget_gib: number | null;
-  }) => requestJson<AxiomQuantizationEstimate>("/api/engine/quantization/estimate", {
+  }) => requestJson<KriyaQuantizationEstimate>("/api/engine/quantization/estimate", {
     method: "POST", body: JSON.stringify(input),
   }),
-  benchmarkAxiomEngine: (input: {
+  benchmarkKriyaEngine: (input: {
     model_path: string; adapter_path?: string; prompt: string;
     warmup_runs: number; iterations: number; max_new_tokens: number; temperature: number;
     top_p: number; top_k: number; min_p: number; repetition_penalty: number; seed: number | null;
@@ -3497,43 +3497,43 @@ export const axiomApi = {
     memory_mode: "auto" | "full" | "layer_streaming" | "disk_streaming";
     profile_name?: string;
     precision: "auto" | "fp32" | "fp16" | "bf16";
-  }, signal?: AbortSignal) => requestJson<AxiomEngineBenchmark>("/api/engine/benchmark", {
+  }, signal?: AbortSignal) => requestJson<KriyaEngineBenchmark>("/api/engine/benchmark", {
     method: "POST", body: JSON.stringify(input), signal,
   }, 300_000),
-  axiomEngineBenchmarkProfiles: (limit = 100) =>
-    requestJson<AxiomEngineBenchmarkProfileList>("/api/engine/benchmark-profiles?limit=" + limit),
-  compareAxiomEngineBenchmarkProfiles: (leftId: string, rightId: string) =>
-    requestJson<AxiomEngineBenchmarkProfileComparison>("/api/engine/benchmark-profiles/compare?" + new URLSearchParams({ left_id: leftId, right_id: rightId })),
-  axiomEngineServingProfiles: () =>
-    requestJson<AxiomEngineServingProfileList>("/api/engine/serving-profiles"),
-  createAxiomEngineServingProfile: (input: {
+  kriyaEngineBenchmarkProfiles: (limit = 100) =>
+    requestJson<KriyaEngineBenchmarkProfileList>("/api/engine/benchmark-profiles?limit=" + limit),
+  compareKriyaEngineBenchmarkProfiles: (leftId: string, rightId: string) =>
+    requestJson<KriyaEngineBenchmarkProfileComparison>("/api/engine/benchmark-profiles/compare?" + new URLSearchParams({ left_id: leftId, right_id: rightId })),
+  kriyaEngineServingProfiles: () =>
+    requestJson<KriyaEngineServingProfileList>("/api/engine/serving-profiles"),
+  createKriyaEngineServingProfile: (input: {
     name: string; model_path: string; adapter_path?: string | null;
-    device_preference: AxiomEngineServingProfile["device_preference"];
-    memory_mode: AxiomEngineServingProfile["memory_mode"];
-    precision: AxiomEngineServingProfile["precision"];
+    device_preference: KriyaEngineServingProfile["device_preference"];
+    memory_mode: KriyaEngineServingProfile["memory_mode"];
+    precision: KriyaEngineServingProfile["precision"];
     context_length: number; max_new_tokens: number; max_prompt_chars: number;
     max_concurrent_requests: 1; max_queued_requests: number; request_timeout_seconds: number;
-  }) => requestJson<{ profile: AxiomEngineServingProfile; scope: { weights_loaded: false; service_started: false; network_used: false } }>(
+  }) => requestJson<{ profile: KriyaEngineServingProfile; scope: { weights_loaded: false; service_started: false; network_used: false } }>(
     "/api/engine/serving-profiles", { method: "POST", body: JSON.stringify(input) },
   ),
-  probeAxiomEngineServingProfile: (id: string) =>
-    requestJson<AxiomEngineServingReadiness>("/api/engine/serving-profiles/" + encodeURIComponent(id) + "/readiness", { method: "POST" }),
-  generateAxiomEngineServingProfile: (
+  probeKriyaEngineServingProfile: (id: string) =>
+    requestJson<KriyaEngineServingReadiness>("/api/engine/serving-profiles/" + encodeURIComponent(id) + "/readiness", { method: "POST" }),
+  generateKriyaEngineServingProfile: (
     id: string,
     input: { prompt: string; max_new_tokens?: number },
     signal?: AbortSignal,
   ) =>
-    requestJson<AxiomEngineServingGeneration>(
+    requestJson<KriyaEngineServingGeneration>(
       "/api/engine/serving-profiles/" + encodeURIComponent(id) + "/generate",
       { method: "POST", body: JSON.stringify(input), signal }, 900_000,
     ),
-  deleteAxiomEngineServingProfile: (id: string) =>
-    requestJson<{ deleted: AxiomEngineServingProfile; model_files_deleted: false }>(
+  deleteKriyaEngineServingProfile: (id: string) =>
+    requestJson<{ deleted: KriyaEngineServingProfile; model_files_deleted: false }>(
       "/api/engine/serving-profiles/" + encodeURIComponent(id), { method: "DELETE" },
     ),
-  axiomPredictionJobs: (limit = 20) =>
-    requestJson<AxiomPredictionJobPage>(`/api/prediction-jobs?limit=${limit}`),
-  startAxiomPredictionJob: (input: {
+  kriyaPredictionJobs: (limit = 20) =>
+    requestJson<KriyaPredictionJobPage>(`/api/prediction-jobs?limit=${limit}`),
+  startKriyaPredictionJob: (input: {
     model_path: string;
     adapter_path?: string;
     dataset_path: string;
@@ -3546,15 +3546,15 @@ export const axiomApi = {
     seed: number | null;
     device: "auto" | "cpu" | "cuda" | "rocm" | "mps" | "xpu";
     precision: "auto" | "fp32" | "fp16" | "bf16";
-  }) => requestJson<AxiomPredictionJobStart>("/api/prediction-jobs", {
+  }) => requestJson<KriyaPredictionJobStart>("/api/prediction-jobs", {
     method: "POST", body: JSON.stringify(input),
   }),
-  cancelAxiomPredictionJob: (id: string) =>
-    requestJson<AxiomPredictionJobCancellation>(`/api/prediction-jobs/${encodeURIComponent(id)}/cancel`, {
+  cancelKriyaPredictionJob: (id: string) =>
+    requestJson<KriyaPredictionJobCancellation>(`/api/prediction-jobs/${encodeURIComponent(id)}/cancel`, {
       method: "POST", body: JSON.stringify({}),
     }),
-  resumeAxiomPredictionJob: (id: string) =>
-    requestJson<{ schema_version: 1; job: AxiomPredictionJob; scope: {
+  resumeKriyaPredictionJob: (id: string) =>
+    requestJson<{ schema_version: 1; job: KriyaPredictionJob; scope: {
       dataset_fingerprint_verified: true;
       model_and_adapter_fingerprints_verified: true;
       checkpoint_identity_and_digest_verified: true;
@@ -3564,7 +3564,7 @@ export const axiomApi = {
     } }>(`/api/prediction-jobs/${encodeURIComponent(id)}/resume`, {
       method: "POST", body: JSON.stringify({}),
     }),
-  axiomEngineStatus: () => requestJson<AxiomEngineStatus>("/api/engine/status"),
+  kriyaEngineStatus: () => requestJson<KriyaEngineStatus>("/api/engine/status"),
   engineBackends: (profile: EngineFabricProfile = "balanced") => requestJson<EngineFabricReport>("/api/engine/backends?" + new URLSearchParams({ profile })),
   engineBackendProfiles: () => requestJson<EngineFabricProfileReport>("/api/engine/backends/profiles"),
   saveEngineBackendProfile: (input: { name: string; backend_id: EngineFabricChatResult["backend_id"]; model: string }) =>
@@ -3583,29 +3583,29 @@ export const axiomApi = {
   },
   engineBackendBenchmark: (input: { backend_id: EngineFabricChatResult["backend_id"]; model: string; prompt: string; max_new_tokens: number; warmup_runs: number; iterations: number; temperature: number; top_p: number; top_k: number; min_p: number; repetition_penalty: number; seed: number | null; stop_sequences: string[] }) =>
     requestJson<EngineFabricBenchmarkResult>("/api/engine/backends/benchmark", { method: "POST", body: JSON.stringify(input) }, 300_000),
-  axiomEngineTelemetry: () => requestJson<AxiomEngineSystemTelemetry>("/api/engine/telemetry"),
-  axiomEngineTelemetryHistory: (limit = 500) =>
-    requestJson<AxiomEngineResourceTelemetryHistory>(`/api/engine/telemetry-history?limit=${limit}`),
-  configureAxiomEngineTelemetryHistory: (input: { enabled: boolean; max_samples: number; max_age_days: number }) =>
-    requestJson<AxiomEngineResourceTelemetryHistory>("/api/engine/telemetry-history/settings", {
+  kriyaEngineTelemetry: () => requestJson<KriyaEngineSystemTelemetry>("/api/engine/telemetry"),
+  kriyaEngineTelemetryHistory: (limit = 500) =>
+    requestJson<KriyaEngineResourceTelemetryHistory>(`/api/engine/telemetry-history?limit=${limit}`),
+  configureKriyaEngineTelemetryHistory: (input: { enabled: boolean; max_samples: number; max_age_days: number }) =>
+    requestJson<KriyaEngineResourceTelemetryHistory>("/api/engine/telemetry-history/settings", {
       method: "PUT", body: JSON.stringify(input),
     }),
-  recordAxiomEngineTelemetryHistory: () =>
-    requestJson<{ sample: AxiomEngineResourceTelemetryRecord; history: AxiomEngineResourceTelemetryHistory }>(
+  recordKriyaEngineTelemetryHistory: () =>
+    requestJson<{ sample: KriyaEngineResourceTelemetryRecord; history: KriyaEngineResourceTelemetryHistory }>(
       "/api/engine/telemetry-history", { method: "POST" },
     ),
-  clearAxiomEngineTelemetryHistory: () =>
-    requestJson<AxiomEngineResourceTelemetryHistory>("/api/engine/telemetry-history", { method: "DELETE" }),
-  axiomEngineModels: () => requestJson<AxiomEngineAssets>("/api/engine/models"),
-  checkAxiomEngineAdapterCompatibility: (input: { model_path: string; adapter_path: string }) =>
-    requestJson<AxiomEngineAdapterCompatibility>("/api/engine/adapters/compatibility", {
+  clearKriyaEngineTelemetryHistory: () =>
+    requestJson<KriyaEngineResourceTelemetryHistory>("/api/engine/telemetry-history", { method: "DELETE" }),
+  kriyaEngineModels: () => requestJson<KriyaEngineAssets>("/api/engine/models"),
+  checkKriyaEngineAdapterCompatibility: (input: { model_path: string; adapter_path: string }) =>
+    requestJson<KriyaEngineAdapterCompatibility>("/api/engine/adapters/compatibility", {
       method: "POST", body: JSON.stringify(input),
     }),
-  runAxiomEngine: (input: { model_path: string; adapter_path?: string; prompt: string; max_new_tokens: number; temperature: number; top_p: number; top_k: number; min_p: number; repetition_penalty: number; seed: number | null; stop_sequences: string[]; device?: "auto" | "cpu" | "cuda" | "rocm" | "mps" | "xpu"; memory_mode?: "auto" | "full" | "layer_streaming" | "disk_streaming"; precision?: "auto" | "fp32" | "fp16" | "bf16" }) =>
-    requestJson<AxiomEngineResult>("/api/engine/generate", {
+  runKriyaEngine: (input: { model_path: string; adapter_path?: string; prompt: string; max_new_tokens: number; temperature: number; top_p: number; top_k: number; min_p: number; repetition_penalty: number; seed: number | null; stop_sequences: string[]; device?: "auto" | "cpu" | "cuda" | "rocm" | "mps" | "xpu"; memory_mode?: "auto" | "full" | "layer_streaming" | "disk_streaming"; precision?: "auto" | "fp32" | "fp16" | "bf16" }) =>
+    requestJson<KriyaEngineResult>("/api/engine/generate", {
       method: "POST", body: JSON.stringify(input),
     }, 300_000),
-  runAxiomEngineBatch: (input: {
+  runKriyaEngineBatch: (input: {
     model_path: string; adapter_path?: string; prompts: string[];
     max_new_tokens: number; temperature: number; top_p: number; top_k: number;
     min_p: number; repetition_penalty: number; seed: number | null; stop_sequences: string[];
@@ -3613,15 +3613,15 @@ export const axiomApi = {
     memory_mode: "auto" | "full" | "layer_streaming" | "disk_streaming";
     precision?: "auto" | "fp32" | "fp16" | "bf16";
   }, signal?: AbortSignal) =>
-    requestJson<AxiomEngineBatchResult>("/api/engine/generate/batch", {
+    requestJson<KriyaEngineBatchResult>("/api/engine/generate/batch", {
       method: "POST", body: JSON.stringify(input), signal,
     }, 300_000),
-  streamAxiomEngine: (
+  streamKriyaEngine: (
     input: { model_path: string; adapter_path?: string; prompt: string; max_new_tokens: number; temperature: number; top_p: number; top_k: number; min_p: number; repetition_penalty: number; seed: number | null; stop_sequences: string[]; device: "auto" | "cpu" | "cuda" | "rocm" | "mps" | "xpu"; memory_mode: "auto" | "full" | "layer_streaming" | "disk_streaming"; precision?: "auto" | "fp32" | "fp16" | "bf16" },
-    onEvent: (event: AxiomEngineStreamEvent) => void,
+    onEvent: (event: KriyaEngineStreamEvent) => void,
     signal: AbortSignal,
-  ) => streamAxiomEngineRequest(input, onEvent, signal),
-  unloadAxiomEngine: () =>
+  ) => streamKriyaEngineRequest(input, onEvent, signal),
+  unloadKriyaEngine: () =>
     requestJson<{ schema_version: number; unloaded: boolean; loaded: false; scope_note: string }>("/api/engine/unload", {
       method: "POST", body: JSON.stringify({}),
     }),

@@ -103,11 +103,11 @@ def _write_gguf(
     writer.close()
 
 
-def test_native_gguf_loads_and_generates_with_axiom_runtime(tmp_path: Path) -> None:
+def test_native_gguf_loads_and_generates_with_kriya_runtime(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     pytest.importorskip("gguf")
     pytest.importorskip("tokenizers")
-    from axiom.core.native_engine import load_native_runtime
+    from kriya.core.native_engine import load_native_runtime
 
     root = tmp_path / "trusted"
     model_dir = root / "tiny-gguf"
@@ -116,7 +116,7 @@ def test_native_gguf_loads_and_generates_with_axiom_runtime(tmp_path: Path) -> N
         model_dir, torch, torch.device("cpu"), trusted_roots=(root.resolve(),), precision="fp32"
     )
     assert details["checkpoint_format"] == "gguf"
-    assert details["execution_backend"] == "pytorch-native-axiom"
+    assert details["execution_backend"] == "pytorch-native-kriya"
     assert details["ollama_used"] is False
     assert details["transformers_generation_used"] is False
     assert tokenizer.encode("a").ids == [1]
@@ -131,7 +131,7 @@ def test_native_gguf_auto_memory_planning_uses_compute_size_and_reports_format(
     torch = pytest.importorskip("torch")
     pytest.importorskip("gguf")
     pytest.importorskip("tokenizers")
-    from axiom.core import engine
+    from kriya.core import engine
 
     root = tmp_path / "trusted"
     model_dir = root / "tiny-gguf-auto"
@@ -141,7 +141,7 @@ def test_native_gguf_auto_memory_planning_uses_compute_size_and_reports_format(
         '{"model_type":"qwen2","hidden_size":999}',
         encoding="utf-8",
     )
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(root))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(root))
     monkeypatch.setattr(engine, "_available_system_memory_bytes", lambda: 8 * 1024**3)
     monkeypatch.setattr(engine, "_device_capability_rows", lambda _torch=None: [
         {
@@ -175,12 +175,12 @@ def test_native_gguf_auto_generation_reports_checkpoint_format(tmp_path: Path, m
     torch = pytest.importorskip("torch")
     pytest.importorskip("gguf")
     pytest.importorskip("tokenizers")
-    from axiom.core import engine
+    from kriya.core import engine
 
     root = tmp_path / "trusted"
     model_dir = root / "tiny-gguf-generation"
     _write_gguf(model_dir, torch)
-    monkeypatch.setenv("AXIOM_MODEL_ROOTS", str(root))
+    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(root))
     monkeypatch.setattr(engine, "_available_system_memory_bytes", lambda: 8 * 1024**3)
     monkeypatch.setattr(engine, "_device_capability_rows", lambda _torch=None: [
         {
@@ -209,7 +209,7 @@ def test_native_gguf_split_shards_load_and_generate(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     pytest.importorskip("gguf")
     pytest.importorskip("tokenizers")
-    from axiom.core.native_engine import load_native_runtime
+    from kriya.core.native_engine import load_native_runtime
 
     root = tmp_path / "trusted"
     model_dir = root / "split-gguf"
@@ -231,7 +231,7 @@ def test_native_gguf_split_shards_load_and_generate(tmp_path: Path) -> None:
 def test_native_gguf_rejects_incomplete_split_shard_set(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     pytest.importorskip("gguf")
-    from axiom.core.native_gguf import inspect_gguf_checkpoint
+    from kriya.core.native_gguf import inspect_gguf_checkpoint
 
     model_dir = tmp_path / "split-incomplete"
     _write_gguf(model_dir, torch, split_max_tensors=5)
@@ -245,7 +245,7 @@ def test_native_gguf_rejects_incomplete_split_shard_set(tmp_path: Path) -> None:
 def test_native_gguf_embedded_bpe_tokenizer_preserves_token_ids(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     pytest.importorskip("gguf")
-    from axiom.core.native_gguf import load_native_gguf_runtime
+    from kriya.core.native_gguf import load_native_gguf_runtime
 
     root = tmp_path / "trusted"
     model_dir = root / "embedded-bpe"
@@ -262,7 +262,7 @@ def test_native_gguf_embedded_bpe_tokenizer_preserves_token_ids(tmp_path: Path) 
 def test_native_gguf_quantized_source_dequantizes_layers_on_demand(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")
     pytest.importorskip("gguf")
-    from axiom.core.native_engine import load_native_runtime
+    from kriya.core.native_engine import load_native_runtime
 
     root = tmp_path / "trusted"
     model_dir = root / "quantized-gguf"
@@ -286,7 +286,7 @@ def test_native_gguf_rejects_unsupported_architecture(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     pytest.importorskip("gguf")
     import gguf
-    from axiom.core.native_gguf import inspect_gguf_checkpoint
+    from kriya.core.native_gguf import inspect_gguf_checkpoint
 
     model_dir = tmp_path / "unsupported"
     model_dir.mkdir()

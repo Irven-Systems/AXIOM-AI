@@ -3,10 +3,10 @@ from types import SimpleNamespace
 
 from typer.testing import CliRunner
 
-import axiom.daemon as daemon_module
-import axiom.cli.headroom as headroom_cli
-import axiom.cli.tools as tools_cli
-from axiom.cli.main import app
+import kriya.daemon as daemon_module
+import kriya.cli.headroom as headroom_cli
+import kriya.cli.tools as tools_cli
+from kriya.cli.main import app
 
 runner = CliRunner()
 

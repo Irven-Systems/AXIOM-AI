@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
 
 async function expectBrandImageLoaded(page: import("@playwright/test").Page) {
-  const mark = page.locator("img.axiom-mark").first();
+  const mark = page.locator("img.kriya-mark").first();
   await expect(mark).toBeVisible();
   await expect.poll(() => mark.evaluate((image: HTMLImageElement) =>
     image.complete && image.naturalWidth > 0 && image.naturalHeight > 0,
   )).toBe(true);
-  await expect(mark).toHaveAttribute("src", "./axiom-mark.svg");
+  await expect(mark).toHaveAttribute("src", "./kriya-mark.svg");
 }
 
-test("the shared AXIOM mark loads on welcome, setup, and sign-in screens", async ({ page }) => {
+test("the shared KRIYA mark loads on welcome, setup, and sign-in screens", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Build AI/i })).toBeVisible();
@@ -19,9 +19,9 @@ test("the shared AXIOM mark loads on welcome, setup, and sign-in screens", async
   await expect(page.getByRole("heading", { name: "Create your administrator." })).toBeVisible();
   await expectBrandImageLoaded(page);
 
-  await page.getByLabel("Username").fill("AXIOM E2E Admin");
-  await page.getByLabel("Password", { exact: true }).fill("AxiomE2E2026");
-  await page.getByLabel("Confirm password").fill("AxiomE2E2026");
+  await page.getByLabel("Username").fill("KRIYA E2E Admin");
+  await page.getByLabel("Password", { exact: true }).fill("KriyaE2E2026");
+  await page.getByLabel("Confirm password").fill("KriyaE2E2026");
   await page.getByRole("button", { name: /Create administrator/i }).click();
 
   await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible({ timeout: 10_000 });

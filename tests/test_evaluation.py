@@ -2,9 +2,9 @@ import hashlib
 import io
 import json
 
-from axiom.evaluation.jsonl import evaluate_jsonl_stream
-from axiom.evaluation.jsonl import create_output_manifest
-from axiom.evaluation.store import EvaluationStore
+from kriya.evaluation.jsonl import evaluate_jsonl_stream
+from kriya.evaluation.jsonl import create_output_manifest
+from kriya.evaluation.store import EvaluationStore
 
 
 def test_bounded_evaluator_computes_documented_metrics_without_values():
@@ -317,7 +317,7 @@ def test_slice_coverage_identifies_a_truncated_scan_scope():
 
 
 def test_baseline_comparison_rejects_different_slice_disclosure_thresholds():
-    from axiom.evaluation.jsonl import BaselineCorpusMismatchError, compare_to_baseline
+    from kriya.evaluation.jsonl import BaselineCorpusMismatchError, compare_to_baseline
     import pytest
 
     payload = b"".join(
@@ -353,7 +353,7 @@ def test_baseline_comparison_rejects_different_slice_disclosure_thresholds():
 def test_mcp_slice_policy_validates_minimum_group_size():
     import pytest
 
-    from axiom.mcp.server import _validate_evaluation_slice_options
+    from kriya.mcp.server import _validate_evaluation_slice_options
 
     assert _validate_evaluation_slice_options("cohort", 20, 5, "prediction", "reference") == "cohort"
     with pytest.raises(ValueError, match="Minimum evaluation slice samples"):
@@ -386,7 +386,7 @@ def test_evaluator_rejects_unbounded_or_ambiguous_slice_configuration():
 def test_evaluation_api_exposes_aggregate_only_slices(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()
@@ -446,7 +446,7 @@ def test_evaluation_store_is_immutable_except_explicit_deletion(tmp_path):
 def test_evaluation_api_persists_runs_compares_baselines_and_deletes(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()

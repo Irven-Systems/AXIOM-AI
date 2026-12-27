@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from axiom.tools.awake import (
+from kriya.tools.awake import (
     KeepAwakeSession,
     build_awake_command,
 )
-from axiom.tools.installer import (
+from kriya.tools.installer import (
     Installer,
     InstallerSafetyError,
     SecretInputError,

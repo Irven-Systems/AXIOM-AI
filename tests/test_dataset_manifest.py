@@ -2,7 +2,7 @@ import hashlib
 import io
 import json
 
-from axiom.datasets.manifest import create_dataset_manifest
+from kriya.datasets.manifest import create_dataset_manifest
 
 
 def test_manifest_reports_full_sha256_without_dataset_values():
@@ -43,7 +43,7 @@ def test_manifest_labels_bounded_prefix_hash_as_partial():
 def test_manifest_api_is_bounded_and_workspace_scoped(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()

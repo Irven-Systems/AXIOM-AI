@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from axiom.api.server import create_app
+from kriya.api.server import create_app
 
 
 ENDPOINTS = (
@@ -25,7 +25,8 @@ def test_all_api_playground_endpoints_respond_successfully(
 ) -> None:
     roadmap = [
         "# Roadmap",
-        "<!-- AXIOM-ROADMAP-UPDATE:START -->",
+        "<!-- KRIYA-ROADMAP-UPDATE:START -->",
+        "## Product roadmap — 120 scoped deliverables",
         "### 01 · Platform foundation",
     ]
     for number in range(1, 121):
@@ -39,7 +40,7 @@ def test_all_api_playground_endpoints_respond_successfully(
         roadmap.append(
             f"- [R{number:03d} · {status}] Example deliverable {number}."
         )
-    roadmap.append("<!-- AXIOM-ROADMAP-UPDATE:END -->")
+    roadmap.append("<!-- KRIYA-ROADMAP-UPDATE:END -->")
     (tmp_path / "ROADMAP.md").write_text(
         "\n".join(roadmap) + "\n",
         encoding="utf-8",

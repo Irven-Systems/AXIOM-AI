@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(root, "dist");
-const parent = join(root, "axiom");
+const parent = join(root, "kriya");
 const target = join(parent, "webui");
 const suffix = `${process.pid}-${randomUUID()}`;
 const staging = join(parent, `.webui-staging-${suffix}`);

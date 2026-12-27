@@ -9,7 +9,7 @@ test("MCP trust must be explicit and per-server ownership stays user-declared", 
   await page.route("**/api/security/tool-permissions", (route) => route.fulfill({ json: {
     active_profile: "default",
     profiles: [{ name: "default", allowed_tools: [] }],
-    tools: [{ name: "axiom_info", description: "Read-only platform information" }],
+    tools: [{ name: "kriya_info", description: "Read-only platform information" }],
   } }));
   await page.route("**/api/mcp/servers", (route) => route.fulfill({ json: {
     schema_version: 1,

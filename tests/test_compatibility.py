@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
-    "axiom_compatibility_check", ROOT / "scripts" / "check_compatibility.py"
+    "kriya_compatibility_check", ROOT / "scripts" / "check_compatibility.py"
 )
 assert SPEC and SPEC.loader
 compatibility = importlib.util.module_from_spec(SPEC)

@@ -4,11 +4,11 @@ import json
 
 from typer.testing import CliRunner
 
-from axiom.cli.model_studio import studio_app
+from kriya.cli.model_studio import studio_app
 
 
 def test_model_studio_jobs_cli_supports_offset_search_and_json(monkeypatch):
-    from axiom.cli import model_studio
+    from kriya.cli import model_studio
 
     expected = {
         "jobs": [{"id": "a" * 32, "operation": "pull_native", "status": "completed", "updated_at": "2026-11-18"}],
@@ -32,7 +32,7 @@ def test_model_studio_jobs_cli_supports_offset_search_and_json(monkeypatch):
 def test_model_studio_native_download_receives_progress_and_cancel_callbacks(monkeypatch):
     import threading
 
-    from axiom.cli import model_studio
+    from kriya.cli import model_studio
 
     observed = {}
 
@@ -56,7 +56,7 @@ def test_model_studio_native_download_receives_progress_and_cancel_callbacks(mon
 
 
 def test_model_studio_native_download_reports_cooperative_cancel(monkeypatch):
-    from axiom.cli import model_studio
+    from kriya.cli import model_studio
 
     def cancelled(repo_id, *, on_log=None, on_progress=None, cancel_event=None):
         cancel_event.set()

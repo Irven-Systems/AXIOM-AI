@@ -2,29 +2,29 @@ import ast
 import json
 from pathlib import Path
 
-from axiom.core.tool_permissions import TOOL_SCOPES, ToolPermissionStore
-from axiom.core.workflows import WorkflowStore, validate_workflow_graph
+from kriya.core.tool_permissions import TOOL_SCOPES, ToolPermissionStore
+from kriya.core.workflows import WorkflowStore, validate_workflow_graph
 
 
 def test_tool_permissions_deny_by_default_and_follow_active_profile(tmp_path):
     store = ToolPermissionStore(tmp_path)
 
-    assert store.allows("axiom_system_info") is False
+    assert store.allows("kriya_system_info") is False
     try:
-        store.require("axiom_system_info")
+        store.require("kriya_system_info")
     except PermissionError as exc:
         assert "denied" in str(exc)
     else:
         raise AssertionError("an ungranted MCP tool should be denied")
 
-    store.save_profile("read-only", ["axiom_system_info"])
+    store.save_profile("read-only", ["kriya_system_info"])
     store.set_active("read-only")
 
-    assert store.allows("axiom_system_info") is True
-    assert store.allows("axiom_dataset_clean") is False
+    assert store.allows("kriya_system_info") is True
+    assert store.allows("kriya_dataset_clean") is False
     listed = {item["name"]: item for item in store.list()["tools"]}
-    assert listed["axiom_dataset_clean"]["scopes"] == ["write", "read"]
-    assert listed["axiom_engine_generate"]["scopes"] == ["execution", "read"]
+    assert listed["kriya_dataset_clean"]["scopes"] == ["write", "read"]
+    assert listed["kriya_engine_generate"]["scopes"] == ["execution", "read"]
     assert set(TOOL_SCOPES) == set(listed)
 
     try:
@@ -100,7 +100,7 @@ def test_workflow_graph_rejects_invalid_edge_types():
 def test_workflow_and_mcp_profiles_are_available_through_workspace_api(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     monkeypatch.chdir(tmp_path)
     with TestClient(create_app()) as client:
@@ -218,11 +218,11 @@ def test_workflow_and_mcp_profiles_are_available_through_workspace_api(tmp_path,
         assert created_profile.status_code == 201
         saved_profile = client.put(
             "/api/security/tool-profiles/read-only",
-            json={"allowed_tools": ["axiom_system_info"]},
+            json={"allowed_tools": ["kriya_system_info"]},
         )
         assert saved_profile.status_code == 200
         assert client.put("/api/security/active-profile", json={"name": "read-only"}).status_code == 200
-        assert ToolPermissionStore(tmp_path / ".axiom").allows("axiom_system_info")
+        assert ToolPermissionStore(tmp_path / ".kriya").allows("kriya_system_info")
 
         events = client.get("/api/workspace/events").json()["events"]
         assert {event["action"] for event in events} >= {"workflows.saved", "workflows.dry_run", "mcp.profile.created"}
@@ -231,7 +231,7 @@ def test_workflow_and_mcp_profiles_are_available_through_workspace_api(tmp_path,
 def test_workspace_dataset_profile_accepts_bounded_scan_budgets(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from axiom.api.server import create_app
+    from kriya.api.server import create_app
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()
@@ -376,7 +376,7 @@ def test_workflow_schema_v1_legacy_edges_migrate_to_schema_v2(tmp_path):
 
 
 def test_every_registered_mcp_tool_has_a_default_deny_guard_at_entry():
-    server_path = Path(__file__).resolve().parents[1] / "axiom" / "mcp" / "server.py"
+    server_path = Path(__file__).resolve().parents[1] / "kriya" / "mcp" / "server.py"
     module = ast.parse(server_path.read_text(encoding="utf-8"), filename=str(server_path))
     registered = []
     for node in ast.walk(module):
@@ -393,7 +393,7 @@ def test_every_registered_mcp_tool_has_a_default_deny_guard_at_entry():
         if is_tool:
             registered.append(node)
 
-    assert registered, "The AXIOM MCP server must register tools."
+    assert registered, "The KRIYA MCP server must register tools."
     known_tools = set(TOOL_SCOPES)
     missing_permissions = []
     late_guards = []
@@ -457,17 +457,17 @@ def test_tool_permission_decisions_never_persist_argument_values(tmp_path):
     }
 
     try:
-        store.require("axiom_info", arguments=secrets)
+        store.require("kriya_info", arguments=secrets)
     except PermissionError as exc:
         assert "denied" in str(exc)
     else:
         raise AssertionError("default-deny policy must reject the tool")
 
-    store.save_profile("approved", ["axiom_info"])
+    store.save_profile("approved", ["kriya_info"])
     store.set_active("approved")
-    store.require("axiom_info", arguments=secrets)
+    store.require("kriya_info", arguments=secrets)
 
-    journal_path = tmp_path / ".axiom" / "security-events.json"
+    journal_path = tmp_path / ".kriya" / "security-events.json"
     raw = journal_path.read_text(encoding="utf-8")
     assert "private prompt content" not in raw
     assert "secret-token-value" not in raw
@@ -482,11 +482,11 @@ def test_tool_permission_decisions_never_persist_argument_values(tmp_path):
 
 
 def test_tool_permission_fails_closed_when_decision_cannot_be_audited(tmp_path, monkeypatch):
-    from axiom.core.security_events import SecurityEventError, SecurityEventStore
+    from kriya.core.security_events import SecurityEventError, SecurityEventStore
 
     monkeypatch.chdir(tmp_path)
     store = ToolPermissionStore()
-    store.save_profile("approved", ["axiom_info"])
+    store.save_profile("approved", ["kriya_info"])
     store.set_active("approved")
 
     def fail_audit(*_args, **_kwargs):
@@ -494,7 +494,7 @@ def test_tool_permission_fails_closed_when_decision_cannot_be_audited(tmp_path, 
 
     monkeypatch.setattr(SecurityEventStore, "record_tool_decision", fail_audit)
     try:
-        store.require("axiom_info", arguments={"prompt": "never persist"})
+        store.require("kriya_info", arguments={"prompt": "never persist"})
     except PermissionError as exc:
         assert "audited safely" in str(exc)
     else:
@@ -502,29 +502,29 @@ def test_tool_permission_fails_closed_when_decision_cannot_be_audited(tmp_path, 
 
 
 def test_mcp_tool_invocation_is_denied_until_explicit_profile_grant(tmp_path, monkeypatch):
-    from axiom.mcp.server import axiom_info
+    from kriya.mcp.server import kriya_info
 
     monkeypatch.chdir(tmp_path)
     store = ToolPermissionStore()
-    assert store.allows("axiom_info") is False
+    assert store.allows("kriya_info") is False
     try:
-        axiom_info()
+        kriya_info()
     except PermissionError as exc:
-        assert "axiom_info" in str(exc)
+        assert "kriya_info" in str(exc)
         assert "denied" in str(exc)
     else:
         raise AssertionError("the actual MCP tool must enforce default-deny")
 
-    store.save_profile("approved-info", ["axiom_info"])
+    store.save_profile("approved-info", ["kriya_info"])
     store.set_active("approved-info")
-    result = axiom_info()
-    assert result["name"] == "AXIOM"
+    result = kriya_info()
+    assert result["name"] == "KRIYA"
     assert result["version"]
 
-    journal_path = tmp_path / ".axiom" / "security-events.json"
+    journal_path = tmp_path / ".kriya" / "security-events.json"
     decisions = [
         event for event in json.loads(journal_path.read_text(encoding="utf-8"))["events"]
-        if event["event_type"] == "mcp.tool.decision" and event["tool_name"] == "axiom_info"
+        if event["event_type"] == "mcp.tool.decision" and event["tool_name"] == "kriya_info"
     ]
     assert [event["decision"] for event in decisions] == ["denied", "allowed"]
     assert [event["reason"] for event in decisions] == ["not_granted", "explicit_grant"]

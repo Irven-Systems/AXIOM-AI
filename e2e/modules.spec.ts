@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { ensureAuthenticated } from "./helpers/auth";
 
-test.describe("AXIOM module explorer", () => {
+test.describe("KRIYA module explorer", () => {
   test.beforeEach(async ({ page }) => {
     await ensureAuthenticated(page);
   });
@@ -19,7 +19,7 @@ test.describe("AXIOM module explorer", () => {
 
   test("searches the directory and opens the existing page instead of simulating a command", async ({ page }) => {
     await page.goto("/?page=modules");
-    await page.getByRole("textbox", { name: "Search AXIOM modules" }).fill("dataset quality");
+    await page.getByRole("textbox", { name: "Search KRIYA modules" }).fill("dataset quality");
 
     const datasetModule = page.getByRole("group", { name: "Dataset engineering and quality" });
     await expect(datasetModule).toBeVisible();
@@ -61,7 +61,7 @@ test.describe("AXIOM module explorer", () => {
   
   test("opens the native engine and Engine Fabric from Runtime", async ({ page }) => {
     await page.goto("/?page=runtime");
-    await expect(page.getByRole("heading", { name: "AXIOM Local Engine" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "KRIYA Local Engine" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Choose the right local engine" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Run a local chat" })).toBeVisible();
   });

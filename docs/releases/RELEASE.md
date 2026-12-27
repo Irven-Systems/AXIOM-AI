@@ -1,13 +1,13 @@
-# AXIOM v0.2.0 Beta 1
+# KRIYA v0.2.0 Beta 1
 
-The first unified AXIOM release focused on local AI engineering from the
+The first unified KRIYA release focused on local AI engineering from the
 terminal.
 
 ## Highlights
 
-### AXIOM Platform
+### KRIYA Platform
 
-- Python AXIOM platform and CLI
+- Python KRIYA platform and CLI
 - Model registry and inspection
 - Hugging Face model analysis
 - Model download safety checks
@@ -20,18 +20,18 @@ terminal.
 
 ### Repository
 
-AXIOM keeps the CLI, local daemon, static landing page, and supporting
+KRIYA keeps the CLI, local daemon, static landing page, and supporting
 engineering modules together in one repository:
 
-https://github.com/manit6752025/AXIOM-AI
+https://github.com/Irven-Systems/Kriya-AI
 
 ## GitHub Pages
 
-The AXIOM landing page is deployed through GitHub Pages.
+The KRIYA landing page is deployed through GitHub Pages.
 
 ## Downloads
 
-This release provides platform-specific AXIOM executable builds through the GitHub Release assets.
+This release provides platform-specific KRIYA executable builds through the GitHub Release assets.
 
 Available packages include:
 
@@ -45,17 +45,17 @@ Available packages include:
 
 ## Beta Status
 
-AXIOM is still under active development.
+KRIYA is still under active development.
 
 The local daemon exposes a small health/info boundary. Full model serving,
 training execution, evaluation execution, and production runtime serving are
 still under development.
 
-This beta establishes the unified AXIOM CLI, daemon, and release pipeline.
+This beta establishes the unified KRIYA CLI, daemon, and release pipeline.
 
 ## Project
 
-**AXIOM — Build AI. Own AI.**
+**KRIYA — Build AI. Own AI.**
 
 Built by **NetCore Technologies**.
 
@@ -71,7 +71,7 @@ published GitHub release, successful workflow runs, or checksum verification.
 ## macOS DMG assets
 
 For beta releases, the macOS workflow builds separate Apple Silicon (arm64)
-and Intel (x86_64) DMGs, packages the standalone AXIOM CLI, generates
+and Intel (x86_64) DMGs, packages the standalone KRIYA CLI, generates
 SHA-256 checksums, and uploads assets only when the workflow succeeds. These
 images are unsigned and not notarized unless a future signing/notarization
 workflow is configured.

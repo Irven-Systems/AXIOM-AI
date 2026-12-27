@@ -4,34 +4,34 @@ Beta.4 improves workflow design discoverability, templates, versioned saves, dup
 
 ## Inspect a saved design
 
-    axiom workflow list
-    axiom workflow show <workflow-id>
-    axiom workflow validate <workflow-id>
+    kriya workflow list
+    kriya workflow show <workflow-id>
+    kriya workflow validate <workflow-id>
 
-Use `axiom workflow <command> --help` to check flags supported by the installed version.
+Use `kriya workflow <command> --help` to check flags supported by the installed version.
 
-An MCP agent may also save a validated graph with `axiom_workflow_save`. The
+An MCP agent may also save a validated graph with `kriya_workflow_save`. The
 tool is separately default-deny and writes the approved design to the local
-`.axiom/workflows.json` store. It accepts only the existing design node types
+`.kriya/workflows.json` store. It accepts only the existing design node types
 and reports `execution_status: not_executable`; it does not run nodes or create
 jobs. The workspace retains up to 200 designs and rejects new saves at the
 limit rather than silently removing older designs. The agent should show the
 exact graph and get explicit user approval before calling it:
 
-    axiom mcp allow axiom_workflow_save
+    kriya mcp allow kriya_workflow_save
 
 The tool response includes the saved `workflow.id` and graph. To inspect that
-design later, use `axiom workflow show <workflow.id>` or
-`axiom workflow validate <workflow.id>` from the same workspace.
+design later, use `kriya workflow show <workflow.id>` or
+`kriya workflow validate <workflow.id>` from the same workspace.
 
-MCP agents can also use `axiom_workflow_read` with its own default-deny
+MCP agents can also use `kriya_workflow_read` with its own default-deny
 permission to list bounded summaries or fetch one validated graph by ID. Pass
 the returned `next_cursor` as `after_workflow_id` with the same `limit` to
 continue; start a fresh listing to include designs saved after paging began.
 Read access does not grant the separate write permission; every response
 labels a saved design `execution_status: not_executable`:
 
-    axiom mcp allow axiom_workflow_read
+    kriya mcp allow kriya_workflow_read
 
 ## Schema v2 and typed graph ports
 
@@ -86,13 +86,13 @@ Hardware-aware sizing uses detected hardware and assumptions. It is useful for c
 
 ## Evaluation is not inference
 
-`axiom evaluation run` scores predictions already present in the evaluation data and does not call a model. Separately, the permissioned MCP prediction-job tools can generate a bounded local artifact for that offline evaluator.
+`kriya evaluation run` scores predictions already present in the evaluation data and does not call a model. Separately, the permissioned MCP prediction-job tools can generate a bounded local artifact for that offline evaluator.
 
 ## Saved-plan reproducibility manifests
 
 Saved Training plans include a bounded reproducibility manifest in the output of
-`axiom experiment print <experiment-id>` and the Training page's canonical JSON
-export. It records the user-selected seed plus the AXIOM, Python, platform, and
+`kriya experiment print <experiment-id>` and the Training page's canonical JSON
+export. It records the user-selected seed plus the KRIYA, Python, platform, and
 relevant ML package versions captured when the plan is saved. Missing metadata
 from older records remains explicitly unknown; export never fills historical
 versions from the current machine. The manifest includes a SHA-256 fingerprint,
@@ -109,4 +109,4 @@ dry-runs remain planning-only.
 
 ## Roadmap integrity
 
-`axiom roadmap audit --json` reports consistency problems; it does not mark items complete merely because a file exists. Only update roadmap status after the implementation, tests, documentation, and applicable platform gates have been reviewed.
+`kriya roadmap audit --json` reports consistency problems; it does not mark items complete merely because a file exists. Only update roadmap status after the implementation, tests, documentation, and applicable platform gates have been reviewed.

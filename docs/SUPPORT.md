@@ -1,12 +1,12 @@
-# AXIOM Support
+# KRIYA Support
 
 ## Getting help
 
-AXIOM is an open-source AI engineering platform maintained by NetCore Technologies.
+KRIYA is an open-source AI engineering platform maintained by NetCore Technologies.
 
 Before asking for help:
 
-1. Check the AXIOM Wiki.
+1. Check the KRIYA Wiki.
 2. Search existing GitHub Issues.
 3. Check the Troubleshooting documentation.
 4. Confirm you are using a supported or currently tested release.
@@ -14,21 +14,21 @@ Before asking for help:
 
 ## Documentation
 
-### AXIOM Wiki
+### KRIYA Wiki
 
-https://github.com/manit6752025/AXIOM-AI/wiki
+https://github.com/Irven-Systems/Kriya-AI/wiki
 
 ### Troubleshooting
 
-https://github.com/manit6752025/AXIOM-AI/wiki/Troubleshooting
+https://github.com/Irven-Systems/Kriya-AI/wiki/Troubleshooting
 
 ### Releases
 
-https://github.com/manit6752025/AXIOM-AI/releases
+https://github.com/Irven-Systems/Kriya-AI/releases
 
 ### Contributing
 
-https://github.com/manit6752025/AXIOM-AI/blob/main/CONTRIBUTING.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/CONTRIBUTING.md
 
 ## Where to ask
 
@@ -36,7 +36,7 @@ https://github.com/manit6752025/AXIOM-AI/blob/main/CONTRIBUTING.md
 
 Use GitHub Issues:
 
-https://github.com/manit6752025/AXIOM-AI/issues
+https://github.com/Irven-Systems/Kriya-AI/issues
 
 ### Feature requests
 
@@ -52,13 +52,13 @@ Do not post sensitive vulnerabilities publicly.
 
 Follow the project's security policy:
 
-https://github.com/manit6752025/AXIOM-AI/blob/main/SECURITY.md
+https://github.com/Irven-Systems/Kriya-AI/blob/main/SECURITY.md
 
 ## Include useful information
 
 For technical problems, include:
 
-- AXIOM version
+- KRIYA version
 - Operating system
 - Hardware/runtime information when relevant
 - Expected behaviour
@@ -71,7 +71,7 @@ Remove passwords, access tokens, private keys and other secrets before posting.
 
 ## Support boundaries
 
-AXIOM is under active development. Some functionality may be experimental, incomplete or changing between releases.
+KRIYA is under active development. Some functionality may be experimental, incomplete or changing between releases.
 
 Please provide reproducible information and keep support discussions constructive.
 
@@ -79,7 +79,7 @@ Please provide reproducible information and keep support discussions constructiv
 
 <div align="center">
 
-**AXIOM — Build AI. Own AI.**
+**KRIYA — Build AI. Own AI.**
 
 *NetCore Technologies*
 

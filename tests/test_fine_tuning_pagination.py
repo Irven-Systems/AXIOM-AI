@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from axiom.core import fine_tuning
+from kriya.core import fine_tuning
 
 
 def test_fine_tuning_job_history_is_bounded_and_pages_are_stable(tmp_path, monkeypatch):

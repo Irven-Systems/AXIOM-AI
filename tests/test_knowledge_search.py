@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from axiom.core.knowledge import KnowledgeBaseStore, KnowledgeStoreCapacityError
-from axiom.core.knowledge_search import (
+from kriya.core.knowledge import KnowledgeBaseStore, KnowledgeStoreCapacityError
+from kriya.core.knowledge_search import (
     KnowledgeSearchError,
     search_knowledge_base,
 )
@@ -14,7 +14,7 @@ from axiom.core.knowledge_search import (
 def _seed_store(tmp_path: Path):
     (tmp_path / "docs" / "engineering").mkdir(parents=True)
     (tmp_path / "docs" / "engineering" / "runtime.md").write_text(
-        "AXIOM local inference runtime uses private models. "
+        "KRIYA local inference runtime uses private models. "
         "The local runtime serves inference requests without cloud access.",
         encoding="utf-8",
     )
@@ -31,9 +31,9 @@ def _seed_store(tmp_path: Path):
 
 def test_knowledge_search_chunks_ranks_and_returns_verifiable_citations(tmp_path):
     store, base = _seed_store(tmp_path)
-    result = search_knowledge_base(store, base["id"], "AXIOM local inference runtime")
+    result = search_knowledge_base(store, base["id"], "KRIYA local inference runtime")
 
-    assert result["engine"] == "axiom-lexical-knowledge-search"
+    assert result["engine"] == "kriya-lexical-knowledge-search"
     assert result["query"]["vector_enabled"] is False
     assert result["results"]
     best = result["results"][0]
@@ -41,7 +41,7 @@ def test_knowledge_search_chunks_ranks_and_returns_verifiable_citations(tmp_path
     assert best["citation"]["start_char"] == 0
     assert best["citation"]["end_char"] <= 1200
     assert best["citation"]["content_sha256"]
-    assert "AXIOM" in best["snippet"]
+    assert "KRIYA" in best["snippet"]
     assert best["lexical_score"] > 0
     assert best["vector_score"] is None
     assert result["privacy"]["full_source_documents_returned"] is False
@@ -50,7 +50,7 @@ def test_knowledge_search_chunks_ranks_and_returns_verifiable_citations(tmp_path
 def test_knowledge_search_metadata_filters_limit_candidate_documents(tmp_path):
     store, base = _seed_store(tmp_path)
     result = search_knowledge_base(
-        store, base["id"], "AXIOM local",
+        store, base["id"], "KRIYA local",
         formats=["md"], source_prefixes=["docs/engineering"],
     )
     assert result["query"]["candidate_documents"] == 1
@@ -103,17 +103,17 @@ def test_knowledge_search_fuses_local_embedding_scores_when_model_is_supplied(tm
         calls.append((model_path, list(texts), kwargs))
         vectors = []
         for text in texts:
-            vectors.append([1.0, 0.0] if "AXIOM" in text or text == "AXIOM" else [0.0, 1.0])
+            vectors.append([1.0, 0.0] if "KRIYA" in text or text == "KRIYA" else [0.0, 1.0])
         return {"embeddings": vectors}
 
-    monkeypatch.setattr("axiom.core.knowledge_search.embed_local_texts", fake_embed)
+    monkeypatch.setattr("kriya.core.knowledge_search.embed_local_texts", fake_embed)
     result = search_knowledge_base(
-        store, base["id"], "AXIOM",
+        store, base["id"], "KRIYA",
         embedding_model_path="/trusted/encoder", device="cpu",
     )
-    assert result["engine"] == "axiom-hybrid-knowledge-search"
+    assert result["engine"] == "kriya-hybrid-knowledge-search"
     assert result["query"]["vector_enabled"] is True
-    assert calls[0][1] == ["AXIOM"]
+    assert calls[0][1] == ["KRIYA"]
     assert calls[0][2]["device"] == "cpu"
     assert len(result["results"]) >= 1
     assert result["results"][0]["vector_score"] is not None
@@ -137,7 +137,7 @@ def test_knowledge_search_hybrid_ranking_recovers_semantic_only_matches(tmp_path
                 vectors.append([0.0, 1.0])
         return {"embeddings": vectors}
 
-    monkeypatch.setattr("axiom.core.knowledge_search.embed_local_texts", fake_embed)
+    monkeypatch.setattr("kriya.core.knowledge_search.embed_local_texts", fake_embed)
     result = search_knowledge_base(
         store,
         base["id"],
@@ -147,7 +147,7 @@ def test_knowledge_search_hybrid_ranking_recovers_semantic_only_matches(tmp_path
         device="cpu",
     )
 
-    assert result["engine"] == "axiom-hybrid-knowledge-search"
+    assert result["engine"] == "kriya-hybrid-knowledge-search"
     assert result["query"]["vector_enabled"] is True
     assert result["query"]["vector_weight"] == 1.0
     assert result["results"]
@@ -171,16 +171,16 @@ def test_knowledge_search_hybrid_ranking_recovers_semantic_only_matches(tmp_path
 def test_knowledge_search_rejects_unbounded_parameters(tmp_path, kwargs):
     store, base = _seed_store(tmp_path)
     with pytest.raises(KnowledgeSearchError):
-        search_knowledge_base(store, base["id"], "AXIOM", **kwargs)
+        search_knowledge_base(store, base["id"], "KRIYA", **kwargs)
 
 
 def test_knowledge_search_refuses_to_truncate_when_chunk_budget_is_exceeded(tmp_path):
-    (tmp_path / "large.md").write_text("AXIOM retrieval text. " * 5000, encoding="utf-8")
+    (tmp_path / "large.md").write_text("KRIYA retrieval text. " * 5000, encoding="utf-8")
     store = KnowledgeBaseStore(tmp_path)
     base = store.create_base("Chunk bound")
     store.ingest_document(base["id"], "large.md")
     with pytest.raises(KnowledgeStoreCapacityError, match="chunk limit"):
         search_knowledge_base(
-            store, base["id"], "AXIOM",
+            store, base["id"], "KRIYA",
             chunk_size_chars=256, chunk_overlap_chars=0,
         )

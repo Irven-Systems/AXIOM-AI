@@ -5,7 +5,7 @@ export interface AdministratorVerifierRecord {
   ciphertext: string;
 }
 
-const DB_NAME = 'axiom-security';
+const DB_NAME = 'kriya-security';
 const STORE_NAME = 'administrator';
 const RECORD_KEY = 'current';
 

@@ -1,19 +1,19 @@
-"""Real opt-in dependency advisory scan through AXIOM's security API implementation."""
+"""Real opt-in dependency advisory scan through KRIYA's security API implementation."""
 from __future__ import annotations
 
 import os
 
 import pytest
 
-from axiom.core.supply_chain import audit_dependency_vulnerabilities
+from kriya.core.supply_chain import audit_dependency_vulnerabilities
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("AXIOM_RUN_REAL_SECURITY_SCAN") != "1",
+    os.environ.get("KRIYA_RUN_REAL_SECURITY_SCAN") != "1",
     reason="The real advisory scan contacts configured public advisory services and runs only in its dedicated CI job.",
 )
 
 
-def test_axiom_runs_real_local_environment_advisory_scan_without_findings():
+def test_kriya_runs_real_local_environment_advisory_scan_without_findings():
     report = audit_dependency_vulnerabilities(allow_network=True, timeout_seconds=300)
 
     assert report["schema_version"] == 1

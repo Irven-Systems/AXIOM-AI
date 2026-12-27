@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from axiom.core import engine
+from kriya.core import engine
 
 
 MINIMUM_VERSIONS = {
@@ -59,7 +59,7 @@ def test_runtime_status_reports_required_and_optional_dependency_readiness(monke
     assert report["supported_model_types"] == ["llama", "mistral", "qwen2", "qwen3"]
     assert report["supported_weights"] == ["safetensors"]
     assert report["remote_code"] is False
-    assert report["execution_backend"] == "pytorch-native-axiom"
+    assert report["execution_backend"] == "pytorch-native-kriya"
     assert report["transformers_generation_used"] is False
     assert report["ollama_used"] is False
     assert report["recommended_device"] == "cpu"

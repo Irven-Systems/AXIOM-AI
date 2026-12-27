@@ -1,6 +1,6 @@
 # Local inference benchmarking
 
-AXIOM's existing **Runtime → Local model inference** panel can run a measured benchmark against a model already available in the local Ollama service. The benchmark invokes the same loopback-only adapter as normal generation; it does not pull a model, start Ollama, call a cloud service, or run a synthetic calculator.
+KRIYA's existing **Runtime → Local model inference** panel can run a measured benchmark against a model already available in the local Ollama service. The benchmark invokes the same loopback-only adapter as normal generation; it does not pull a model, start Ollama, call a cloud service, or run a synthetic calculator.
 
 ## Run a benchmark
 
@@ -31,7 +31,7 @@ The core also validates these bounds, so a non-API caller cannot bypass the work
 
 ## Measurement and privacy boundaries
 
-- Per-request latency is measured by AXIOM with a monotonic clock around each actual local generation call; total wall time covers the measured waves, not warm-up.
+- Per-request latency is measured by KRIYA with a monotonic clock around each actual local generation call; total wall time covers the measured waves, not warm-up.
 - Completion-token throughput uses Ollama's reported eval_count values divided by total measured wall time. Coverage is explicitly reported; if token counts are unavailable, completion-token throughput is null rather than guessed.
 - Concurrent requests are real requests to the local Ollama endpoint. They can change queueing, memory pressure, scheduling, and throughput; compare concurrency settings as different workloads.
 - The response includes aggregate counts and latency samples, not generated output text. The API does not persist a benchmark result or prompt history.
@@ -42,25 +42,25 @@ The Runtime screen and API call use the existing loopback-only Ollama adapter at
 
 ## Reproducible native-engine benchmark profiles
 
-AXIOM Native Engine can save a named, workspace-local benchmark profile. In
+KRIYA Native Engine can save a named, workspace-local benchmark profile. In
 Runtime, enter a profile name before running a benchmark. The CLI supports
-'axiom engine benchmark --profile-name "Qwen CPU baseline"'. Use
-'axiom engine benchmark-profiles --json' to list saved profiles and
-'axiom engine benchmark-compare PROFILE_ID_A PROFILE_ID_B --json' to compare
+'kriya engine benchmark --profile-name "Qwen CPU baseline"'. Use
+'kriya engine benchmark-profiles --json' to list saved profiles and
+'kriya engine benchmark-compare PROFILE_ID_A PROFILE_ID_B --json' to compare
 two records.
 
 Each record includes the selected model label, benchmark settings, per-run
 and aggregate measurements, CPU/GPU and memory inventory, operating-system
-and Python/AXIOM/PyTorch versions, and SHA-256 fingerprints. A bounded set of
+and Python/KRIYA/PyTorch versions, and SHA-256 fingerprints. A bounded set of
 model configuration metadata files is hashed for provenance; model weight
 files are never read for profile fingerprinting. Hardware/software/model,
 workload settings and prompt digest are compared explicitly. A mismatch makes
-the comparison descriptive rather than controlled; AXIOM does not present
+the comparison descriptive rather than controlled; KRIYA does not present
 cross-device numbers as directly comparable performance results.
 
 Saving is an explicit operator action. The prompt itself, generated output,
 model filesystem paths, credentials, environment values and model weights
-are not stored. AXIOM retains only the prompt's SHA-256 fingerprint and
+are not stored. KRIYA retains only the prompt's SHA-256 fingerprint and
 character count. The profile store is workspace-scoped, bounded to 100 records
 and 4 MiB, uses a lock plus atomic replacement, and applies restrictive file
 permissions on POSIX systems. Profile JSON is local metadata, not a signed

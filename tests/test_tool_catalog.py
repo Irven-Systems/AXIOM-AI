@@ -4,7 +4,7 @@ import json
 import re
 from dataclasses import asdict, is_dataclass
 
-from axiom.tools.catalog import (
+from kriya.tools.catalog import (
     ALL_PLATFORMS,
     CAPABILITY_CATALOG,
     KEEP_AWAKE_CAPABILITY,
@@ -73,7 +73,7 @@ def test_current_first_party_executable_and_auth_names_are_not_stale():
     )
 
 
-def test_headroom_is_explicitly_optional_and_does_not_claim_axiom_savings():
+def test_headroom_is_explicitly_optional_and_does_not_claim_kriya_savings():
     headroom = next(tool for tool in TOOL_CATALOG if tool.id == "headroom")
 
     assert headroom.executable_names == ("headroom",)
@@ -143,12 +143,12 @@ def test_catalog_contains_no_secret_values():
     assert "your_api_key" not in serialized
 
 
-def test_keep_awake_capability_is_future_axiom_session_and_not_a_portability_claim_for_insomnia():
+def test_keep_awake_capability_is_future_kriya_session_and_not_a_portability_claim_for_insomnia():
     assert KEEP_AWAKE_CAPABILITY.id == "insomnia-keep-awake"
-    assert KEEP_AWAKE_CAPABILITY.command == "axiom session --keep-awake"
+    assert KEEP_AWAKE_CAPABILITY.command == "kriya session --keep-awake"
     assert set(KEEP_AWAKE_CAPABILITY.supported_platforms) == set(ALL_PLATFORMS)
     assert "krishhgg/Insomnia" in KEEP_AWAKE_CAPABILITY.reference_url
-    assert "Future AXIOM capability" in KEEP_AWAKE_CAPABILITY.notes
+    assert "Future KRIYA capability" in KEEP_AWAKE_CAPABILITY.notes
     assert "macOS-only" in KEEP_AWAKE_CAPABILITY.notes
     assert "not claimed to run on Linux or Windows" in KEEP_AWAKE_CAPABILITY.notes
     assert KEEP_AWAKE_CAPABILITY.reference_supported_platforms == ("macos",)

@@ -79,7 +79,7 @@ test("API Playground exposes bounded read-only endpoints and Deep Analysis", asy
               schema: {
                 type: "object",
                 properties: {
-                  api_key: { type: "string", format: "password", writeOnly: true, "x-axiom-redacted": true },
+                  api_key: { type: "string", format: "password", writeOnly: true, "x-kriya-redacted": true },
                   provider: { type: "string" },
                 },
               },
@@ -243,12 +243,12 @@ test("API Playground exposes bounded read-only endpoints and Deep Analysis", asy
   const sweepRequests = requests.slice(beforeDeepAnalysis);
   const sweepPaths = new Set(
     sweepRequests.map((request) =>
-      new URL(request.url, "http://axiom.test").pathname,
+      new URL(request.url, "http://kriya.test").pathname,
     ),
   );
 
   for (const option of options) {
-    const expectedPath = new URL(option, "http://axiom.test").pathname;
+    const expectedPath = new URL(option, "http://kriya.test").pathname;
     expect(sweepPaths.has(expectedPath), `Deep Analysis did not request ${expectedPath}`).toBe(true);
   }
 
@@ -257,13 +257,13 @@ test("API Playground exposes bounded read-only endpoints and Deep Analysis", asy
   ).toBe(true);
 
   // Confirm the authenticated session survives a reload on the same origin.
-  console.log("[AXIOM E2E] storage BEFORE reload", await page.evaluate(() => ({
+  console.log("[KRIYA E2E] storage BEFORE reload", await page.evaluate(() => ({
     flags: Object.fromEntries(
       Object.keys(localStorage)
         .filter((key) => /remember|session|setup|booted/i.test(key) && !/admin/i.test(key))
         .map((key) => [key, localStorage.getItem(key)]),
     ),
-    testAdminPresent: Boolean(localStorage.getItem("axiom-admin-v2")),
+    testAdminPresent: Boolean(localStorage.getItem("kriya-admin-v2")),
     tabSessionFlags: Object.fromEntries(
       Object.keys(sessionStorage)
         .filter((key) => /remember|session/i.test(key))
@@ -273,7 +273,7 @@ test("API Playground exposes bounded read-only endpoints and Deep Analysis", asy
   await page.reload();
 
   await page.waitForTimeout(300);
-  console.log("[AXIOM E2E] state AFTER reload", await page.evaluate(() => ({
+  console.log("[KRIYA E2E] state AFTER reload", await page.evaluate(() => ({
     url: location.href,
     bodyText: document.body?.innerText?.slice(0, 500) ?? "",
     flags: Object.fromEntries(
@@ -281,7 +281,7 @@ test("API Playground exposes bounded read-only endpoints and Deep Analysis", asy
         .filter((key) => /remember|session|setup|booted/i.test(key) && !/admin/i.test(key))
         .map((key) => [key, localStorage.getItem(key)]),
     ),
-    testAdminPresent: Boolean(localStorage.getItem("axiom-admin-v2")),
+    testAdminPresent: Boolean(localStorage.getItem("kriya-admin-v2")),
     tabSessionFlags: Object.fromEntries(
       Object.keys(sessionStorage)
         .filter((key) => /remember|session/i.test(key))
