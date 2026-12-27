@@ -1,6 +1,6 @@
 <div align="center">
 
-![Kriya. Know what fits before you train.](kriya/assets/kriya-logo.svg)
+![Kriya. Know what fits before you train.](kriya/assets/kriya-logo.png)
 
 [![Status](https://img.shields.io/badge/status-beta-f59e0b?style=flat-square&labelColor=0f172a)](https://github.com/Irven-Systems/Kriya-AI)
 [![Version](https://img.shields.io/badge/version-v0.3.0--beta.8-f59e0b?style=flat-square&labelColor=0f172a)](https://github.com/Irven-Systems/Kriya-AI/releases)
