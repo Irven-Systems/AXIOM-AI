@@ -53,121 +53,6 @@ npm test --prefix sdk/typescript
 See [SDK install, authentication and streaming guide](SDKs.md) for examples,
 large-backup streaming APIs, package metadata and compatibility details.
 
-## Dataset and training intelligence
-
-These schema-versioned `POST` routes work with the active local workspace:
-
-| Route | Purpose and side effects |
-| --- | --- |
-| `/api/intelligence/dataset/splits` | Read a bounded JSONL file and return deterministic train/validation/test row indexes. No file is written. |
-| `/api/intelligence/dataset/tokenize` | Load an existing tokenizer from `models/`, tokenize a JSONL source, and atomically create a new token-only JSONL file under `data/`. It never overwrites an existing file or starts training. |
-| `/api/intelligence/adapters/allocate` | Estimate a uniform LoRA rank from supplied target shapes and an adapter-state byte budget. It does not inspect a model or allocate device memory. |
-| `/api/intelligence/evaluation/paired-scores` | Bootstrap the paired effect between caller-supplied baseline/candidate scores. It does not read predictions or run inference. |
-| `/api/intelligence/optimizer/rank-measured-trials` | Rank caller-supplied configuration/measurement pairs. It starts no benchmark, training, or inference run. |
-
-Every request includes `schema_version: 1`. For example, a split request can
-group exact duplicate rows and rows sharing a non-null document identifier,
-while stratifying over a label field:
-
-```json
-{
-  "schema_version": 1,
-  "path": "data/train.jsonl",
-  "seed": 42,
-  "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1},
-  "label_field": "category",
-  "group_field": "document_id"
-}
-```
-
-The response contains sealed row-index lists, aggregate counts, and a
-manifest digest; it omits row, label, and group values. Null group values are
-unknown/unassigned and do not join unrelated rows, while exact duplicates stay
-together even when their group field is null. Grouped row counts can differ
-from ratios because whole groups move as units.
-
-Tokenization uses a workspace-relative source such as `data/train.jsonl`, a
-local tokenizer directory such as `models/local-model`, and a new destination
-such as `data/train.tokens.jsonl`. The tokenizer load is local-only and disables
-remote code. Default bounds are 256 MiB of input, 100,000 rows, 1 MiB per line,
-4,096 tokens per sequence, 16 million total tokens, and 512 MiB of output.
-Supported input maxima are 1 GiB, 1 million rows, and 16 MiB per line; sequence
-length is capped at 131,072, output at 4 GiB, and total tokens at 100 million.
-The response contains a
-content/tokenizer-fingerprinted manifest and reports that no source text or
-model weights were returned/loaded. This token-only file is not currently a
-direct input to the fine-tuning worker.
-
-Example tokenization body:
-
-```json
-{
-  "schema_version": 1,
-  "source_path": "data/train.jsonl",
-  "tokenizer_path": "models/local-model",
-  "output_path": "data/train.tokens.jsonl",
-  "text_field": "text",
-  "max_sequence_length": 1024
-}
-```
-
-The other requests follow the same bounded schemas as the core helpers. The
-adapter request accepts up to 256 distinct named targets with input/output
-dimensions, copies, a remaining byte budget, and ranks 1–64. The estimate
-covers adapter parameters, gradients, and optimizer state, multiplied by a
-safety factor; model weights, activations, temporary tensors, and allocator
-fragmentation must be budgeted separately. Paired score rows require 2–10,000
-matching unique row IDs per side and return aggregate effect and percentile
-interval only. Measured-trial ranking accepts 1–256 unique scalar
-configurations with caller-measured numeric metrics and applies a budget of at
-most 64 evaluations; those evaluations call no external work because the
-measurements are already supplied.
-
-```json
-{
-  "schema_version": 1,
-  "targets": [{"name": "q_proj", "in_features": 1024, "out_features": 1024, "copies": 8}],
-  "remaining_memory_bytes": 8388608,
-  "minimum_rank": 4,
-  "preferred_rank": 32
-}
-```
-
-```json
-{
-  "schema_version": 1,
-  "baseline": [{"row_id": "row-1", "score": 0.7}, {"row_id": "row-2", "score": 0.9}],
-  "candidate": [{"row_id": "row-1", "score": 0.8}, {"row_id": "row-2", "score": 0.9}],
-  "metric": "accuracy",
-  "seed": 42,
-  "replicates": 1000
-}
-```
-
-```json
-{
-  "schema_version": 1,
-  "trials": [
-    {"config": {"rank": 4, "sequence_length": 512}, "metrics": {"tokens_per_second": 21.3, "peak_memory_gb": 6.4, "quality_score": 0.84}},
-    {"config": {"rank": 8, "sequence_length": 512}, "metrics": {"tokens_per_second": 18.1, "peak_memory_gb": 7.1, "quality_score": 0.86}}
-  ],
-  "priority": "balanced",
-  "max_evaluations": 2
-}
-```
-
-Adapter allocation responds under `plan`, paired comparison under
-`comparison`, and measured-trial ranking under `ranking` plus a scope object
-that confirms no training or inference was started. The API contract is also
-available from the running daemon's OpenAPI document.
-
-When bearer-token scopes are enabled, split manifests, adapter allocation,
-paired-score comparison, and measured-trial ranking are read-only planning or
-analysis routes and accept the read token. Dataset tokenization writes a file
-and requires the write token. MCP grants and local workspace path constraints
-remain in force for the corresponding tools. Exact CLI, SDK, and MCP method
-names and core limitations are in [Training and dataset intelligence](Training-Intelligence.md).
-
 ## API permission scopes
 
 API scope enforcement is opt-in so existing loopback-only Control Center and CLI
@@ -187,10 +72,8 @@ running with incomplete scope enforcement.
 
 Read-only `POST` operations are deliberately allowlisted: workflow validation
 and dry-run, model optimization/policy inspection, optimizer planning, workspace
-training-plan and dataset previews, model inspection, engine compatibility
-or quantization estimates, and dataset split manifests, adapter allocation,
-paired-score comparisons, and measured-trial ranking. Dataset tokenization
-writes a new file and requires the write token. Every other `POST`, plus `PUT`, `PATCH`, and
+training-plan and dataset previews, model inspection, and engine compatibility
+or quantization estimates. Every other `POST`, plus `PUT`, `PATCH`, and
 `DELETE`, requires the write token. New mutation routes therefore fail closed
 until explicitly classified. A read token cannot create or update a saved
 workflow, start/cancel a job, pull or unload a model, generate inference, or
@@ -225,16 +108,6 @@ See [Structured local inference](wiki/Structured-Output.md) for the supported sc
 - `POST /api/fine-tuning/jobs` starts one bounded local LoRA training job.
 - `GET /api/fine-tuning/jobs/{job_id}` returns one persisted job with its explicit lifecycle and cancellation contract.
 - `POST /api/fine-tuning/jobs/{job_id}/cancel` requests cooperative cancellation before finalization; it returns the updated job and does not claim the worker has already stopped.
-- `POST /api/autonomous-experiments` starts measured local candidate training from one validated model, JSONL dataset, objective, and resource budget.
-- `GET /api/autonomous-experiments/{experiment_id}` returns a filtered status, candidate, resource-admission, validation, artifact, and checkpoint summary.
-- `POST /api/autonomous-experiments/{experiment_id}/cancel` requests a safe pause; `POST /api/autonomous-experiments/{experiment_id}/resume` resumes from verified persisted state.
-
-Autonomous experiment routes use workspace-relative inputs and the same local
-engine as `kriya train auto`. They do not accept caller-supplied trial
-measurements. Training, validation, reload verification, and held-out
-evaluation are admitted against a durable workspace SQLite lease using a
-conservative estimate and current device-capacity observation. The status
-response filters raw worker reports and dataset contents.
 
 Engine and fine-tuning model loads are local-only; they do not download weights or execute remote model code. See [KRIYA Engine](Local-Engine.md) and [Local fine-tuning](Local-Fine-Tuning.md) for limits and supported inputs.
 

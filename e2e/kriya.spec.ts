@@ -10,11 +10,11 @@ test.describe("KRIYA landing page", () => {
   });
 
   test("shows the hero and sends the main CTA to downloads", async ({ page }) => {
-    await expect(page.locator(".home-hero h1")).toHaveText("Plan local AI work before it runs.");
+    await expect(page.locator(".home-hero h1")).toHaveAttribute("aria-label", "Plan local AI work before it runs.");
     await expect(page.locator(".home-hero")).toContainText("local-first, open source toolkit");
 
     const primary = page.locator(".home-hero .pro-button.primary");
-    await expect(primary).toHaveText("Get Kriya");
+    await expect(primary).toHaveText("Get KRIYA");
     await expect(primary).toHaveAttribute("href", "./downloads.html");
     await expect(page.locator(".home-hero .pro-button.secondary").first()).toHaveAttribute(
       "href",
@@ -31,9 +31,13 @@ test.describe("KRIYA landing page", () => {
     await expect(page.locator('button[data-copy-target="install2"]')).toBeVisible();
   });
 
-  test("shows the starter command in the terminal demo", async ({ page }) => {
-    await expect(page.locator("#cmd")).toHaveText("kriya doctor");
-    await expect(page.locator("#what")).toHaveText("Run diagnostics on your workspace.");
+  test("shows the starter commands in the terminal demo", async ({ page }) => {
+    const list = await page.locator("#cmd").getAttribute("data-list");
+
+    expect(list).toContain("kriya doctor");
+    expect(list).toContain("kriya system info");
+    expect(list).toContain("kriya dataset validate ./data/train.jsonl");
+    expect(list).toContain("kriya engine status");
   });
 
   test("links the main navigation pages", async ({ page }) => {
@@ -66,7 +70,7 @@ test.describe("KRIYA landing page", () => {
 
     const favicon = page.locator('link[rel="icon"]');
     await expect(favicon).toHaveAttribute("href", "./assets/kriya-mark.svg");
-    await expect(page.locator("header .brand-logo")).toHaveAttribute("src", "./assets/kriya-logo.svg");
+    await expect(page.locator("header .brand-mark")).toHaveAttribute("src", "./assets/kriya-mark.svg");
   });
 
   test("does not render gradient styling or fake dashboard metrics", async ({ page }) => {

@@ -29,7 +29,7 @@ Structured local JSON output, schema limits, and API examples are in the [Struct
 | Workspace and diagnostics | `kriya doctor`, `kriya info`, `kriya status`, `kriya summary`, `kriya guide`, `kriya check`, `kriya project`, `kriya config`, `kriya roadmap`, `kriya support-bundle`, `kriya workspace` |
 | Model lifecycle and access | `kriya model`, `kriya hf` |
 | Data and workflows | `kriya dataset`, `kriya workflow`, `kriya knowledge` |
-| Training and evaluation | `kriya train`, `kriya intelligence`, `kriya experiment`, `kriya evaluation` |
+| Training and evaluation | `kriya train`, `kriya experiment`, `kriya evaluation` |
 | Local inference and providers | `kriya infer`, `kriya engine`, `kriya llm`, `kriya ai`, `kriya optimize`, `kriya supercompress` |
 | Agent, tools, and integrations | `kriya agent-profile`, `kriya prompt`, `kriya mcp`, `kriya integration`, `kriya tools`, `kriya session`, `kriya headroom`, `kriya mobile-bridge` |
 | Host and application lifecycle | `kriya system`, `kriya version`, `kriya update`, `kriya init`, `kriya daemon`, `kriya gui`, `kriya ui`, `kriya completion` |

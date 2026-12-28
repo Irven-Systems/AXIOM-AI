@@ -12,29 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import HTTPException
 from mcp.server import MCPServer
-from pydantic import ValidationError
-
-from kriya.api.autonomous_training import (
-    AutonomousExperimentCreateRequest,
-    safe_experiment_summary,
-    validate_request_paths,
-)
-from kriya.core import autonomous_training as autonomous_core
-from kriya.api.intelligence import (
-    AdapterAllocationRequest,
-    PairedScoresRequest,
-    RankMeasuredTrialsRequest,
-    SplitManifestRequest,
-    TokenizeDatasetRequest,
-    _rank_measured_trials,
-    plan_to_dict,
-    tokenize_workspace_dataset,
-)
-from kriya.core.adapter_allocation import AdapterTargetShape, plan_adapter_allocation
-from kriya.datasets.preparation import create_jsonl_split_manifest
-from kriya.evaluation.paired import compare_paired_scores
 
 from kriya.core.engine import (
     KriyaEngineError,
@@ -147,7 +125,7 @@ mcp = MCPServer(
         "For a base-versus-adapter evaluation plan before inference, use kriya_training_job_validation_preflight with two new data/ output filenames. Its overlap check compares prompts by default; set include_reference_in_overlap=true to compare reference answers too. The reference_field still configures prediction artifacts when references are omitted from overlap. Use actionability.status first: blocked means resolve findings and rerun; review_required means disclose findings and wait for the user's explicit decision; clear_for_user_approval means show both planned runs and get explicit approval before starting either sequentially. plan_only means only that a read-only plan was assembled, and clear_for_user_approval means no known blockers were detected; neither guarantees model load, fit, quality, held-out data, or approval. The actionability findings summarize blocked and review-required checks; retain the full checks for detail. The tool writes nothing and does not run inference; output paths are revalidated when a run starts. "
         "Use kriya_engine_preflight before local inference to check model/adapter structure, the selected device/precision, and advisory memory estimates; it does not load weights or run inference. Pass the same settings to kriya_engine_generate. "
         "Run preflight and show the exact configuration before calling kriya_training_job_start. "
-        "The training start tool accepts checkpoint_interval (0 disables checkpoints), output_policy (new, empty, or resume), and the bounded learning_rate_policy (constant or loss_plateau) controls. "
+        "The training start tool accepts checkpoint_interval (0 disables checkpoints) and output_policy (new, empty, or resume). "
         "Resume is allowed only for an KRIYA checkpoint-only outputs/ directory and requires matching model, exact dataset bytes, and training settings; "
         "call it only after the user explicitly requests that run. It uses compute and writes an adapter under outputs/. "
         "Use kriya_training_job_status to inspect a job or list recent jobs, kriya_training_job_wait to check persisted state for up to 30 seconds without repeated MCP status calls, and kriya_training_job_cancel to request cancellation. Wait uses the existing status permission. Outcomes include completed, cancelled, failed, timed_out, not_found, and state_unavailable; inspect status if state_unavailable, and call wait again if timed_out. If status reports state_unavailable or runner_state_available=false, the worker may still be active: do not treat it as stopped or start a replacement job; check status again later. A job-state file that cannot be read is distinct from not_found. "
@@ -170,8 +148,6 @@ mcp = MCPServer(
         "Use KRIYA tools to inspect models, datasets, and hardware; preview dataset cleaning "
         "and show the counts and proposed output path before writing a new copy. "
         "Re-preview immediately before cleaning because previews are advisory. "
-        "Use kriya_dataset_split_manifest only when the user asks for deterministic train/validation/test assignment; it returns row indexes, counts and sealed hashes, keeps duplicate rows and optional group values together, exposes no row values, and writes no files. Use kriya_dataset_tokenize only for an explicitly selected workspace data/*.jsonl source, existing models/ tokenizer directory, and new data/*.jsonl output after the user approves the exact output path; it uses local files only with remote code disabled, writes token IDs without source text, and never starts training. Both have separate default-deny permissions. "
-        "Use kriya_adapter_allocation_plan for a bounded uniform-rank estimate from caller-supplied projection shapes and adapter-state budget. The result excludes base-model weights, activations and allocator fragmentation and is not a model-fit guarantee. Use kriya_paired_score_compare for already-computed baseline/candidate scores with matching stable row IDs; it runs a paired bootstrap only and does not run inference or establish model quality. Use kriya_optimizer_rank_trials only to rank caller-supplied measured metrics for configurations; it does not launch benchmarks or create measurements. These tools are each separately default-deny. "
         "Use the separate default-deny kriya_evaluation_preflight before preparing a new offline evaluation. It scans bounded precomputed outputs, returns aggregate metrics and data-quality counts, and saves nothing. Metrics use valid_samples; filtered_split_rows are intentionally excluded by the selected split and do not trigger review, while invalid-JSON, non-object, overlong, missing-value, and non-string rows do. Follow actionability and disclose partial scans or quality-skipped rows. clear_for_user_approval means no known scan/data-quality blockers, not a model-quality judgment or approval. Show the fields, split, sample count, metrics, and completeness; get explicit approval before calling kriya_evaluation_run to persist the report. The run rescans current input and is not bound to the preview; rerun preflight immediately before seeking approval if the file may have changed, and show changed results and obtain approval again. "
         "Use kriya_evaluation_run for bounded, offline lexical metrics on completed outputs; "
         "use kriya_evaluation_history to retrieve saved runs or set baselines_only=true to focus on marked baselines; if next_cursor is present, pass it as after_run_id with the same filters to continue; "
@@ -2740,13 +2716,6 @@ def _training_job_summary(job: dict, root: Path) -> dict:
             "max_steps": config.get("max_steps"),
             "sequence_length": config.get("sequence_length"),
             "learning_rate": config.get("learning_rate"),
-            "learning_rate_policy": config.get("learning_rate_policy", "constant"),
-            "learning_rate_factor": config.get("learning_rate_factor", 0.5),
-            "learning_rate_patience": config.get("learning_rate_patience", 2),
-            "minimum_learning_rate": config.get("minimum_learning_rate", 0.000001),
-            "learning_rate_improvement_threshold": config.get(
-                "learning_rate_improvement_threshold", 0.001
-            ),
             "lora_rank": config.get("lora_rank"),
             "checkpoint_interval": config.get("checkpoint_interval", 0),
             "output_policy": config.get("output_policy", "empty"),
@@ -4396,11 +4365,6 @@ def kriya_training_job_start(
     max_steps: int = 20,
     sequence_length: int = 512,
     learning_rate: float = 0.0001,
-    learning_rate_policy: Literal["constant", "loss_plateau"] = "constant",
-    learning_rate_factor: float = 0.5,
-    learning_rate_patience: int = 2,
-    minimum_learning_rate: float = 0.000001,
-    learning_rate_improvement_threshold: float = 0.001,
     lora_rank: int = 8,
     checkpoint_interval: int = 0,
     output_policy: str = "empty",
@@ -4428,11 +4392,6 @@ def kriya_training_job_start(
             "max_steps": max_steps,
             "sequence_length": sequence_length,
             "learning_rate": learning_rate,
-            "learning_rate_policy": learning_rate_policy,
-            "learning_rate_factor": learning_rate_factor,
-            "learning_rate_patience": learning_rate_patience,
-            "minimum_learning_rate": minimum_learning_rate,
-            "learning_rate_improvement_threshold": learning_rate_improvement_threshold,
             "lora_rank": lora_rank,
             "checkpoint_interval": checkpoint_interval,
             "output_policy": output_policy,
@@ -4454,13 +4413,7 @@ def kriya_training_job_start(
             **_training_job_scope(),
             "job_created": True,
             "job_record_written_locally": True,
-            "adapter_written": (
-                created.get("status") == "completed"
-                and (
-                    not isinstance(created.get("result"), dict)
-                    or created["result"].get("adapter_finalized", True) is True
-                )
-            ),
+            "adapter_written": created.get("status") == "completed",
             "network_accessed": False,
             "model_downloaded": False,
             "remote_code_executed": False,
@@ -4610,158 +4563,6 @@ def kriya_training_job_cancel(job_id: str) -> dict:
         "scope": _training_job_scope(),
         "cancellation_accepted": status in {"queued", "running", "cancelling"},
         "note": note,
-    }
-
-
-def _autonomous_experiment_scope(operation: str) -> dict[str, Any]:
-    return {
-        "operation": operation,
-        "workspace_scoped": True,
-        "network_accessed": False,
-        "dataset_values_returned": False,
-        "raw_report_returned": False,
-        "absolute_paths_returned": False,
-    }
-
-
-def _autonomous_experiment_request(
-    *,
-    model_path: str,
-    dataset_path: str,
-    output_dir: str | None,
-    objective: Literal["accuracy", "quality", "speed", "balanced"],
-    time_budget_seconds: int,
-    memory_budget_bytes: int | None,
-    max_steps: int,
-    max_trials: int,
-    sequence_length: int,
-    text_field: str,
-    seed: int,
-    experiment_id: str | None,
-) -> AutonomousExperimentCreateRequest:
-    try:
-        return AutonomousExperimentCreateRequest(
-            model_path=model_path,
-            dataset_path=dataset_path,
-            output_dir=output_dir,
-            objective=objective,
-            time_budget_seconds=time_budget_seconds,
-            memory_budget_bytes=memory_budget_bytes,
-            max_steps=max_steps,
-            max_trials=max_trials,
-            sequence_length=sequence_length,
-            text_field=text_field,
-            seed=seed,
-            experiment_id=experiment_id,
-        )
-    except ValidationError:
-        raise ValueError("Autonomous experiment arguments are invalid or outside supported bounds.") from None
-
-
-@mcp.tool()
-def kriya_autonomous_experiment_start(
-    model_path: str,
-    dataset_path: str,
-    output_dir: str | None = None,
-    objective: Literal["accuracy", "quality", "speed", "balanced"] = "accuracy",
-    time_budget_seconds: int = 3600,
-    memory_budget_bytes: int | None = None,
-    max_steps: int = 12,
-    max_trials: int = 6,
-    sequence_length: int = 128,
-    text_field: str = "text",
-    seed: int = 1729,
-    experiment_id: str | None = None,
-) -> dict[str, Any]:
-    """Start one bounded local autonomous training experiment in this workspace."""
-    ToolPermissionStore().require("kriya_autonomous_experiment_start", arguments=locals())
-    request = _autonomous_experiment_request(
-        model_path=model_path,
-        dataset_path=dataset_path,
-        output_dir=output_dir,
-        objective=objective,
-        time_budget_seconds=time_budget_seconds,
-        memory_budget_bytes=memory_budget_bytes,
-        max_steps=max_steps,
-        max_trials=max_trials,
-        sequence_length=sequence_length,
-        text_field=text_field,
-        seed=seed,
-        experiment_id=experiment_id,
-    )
-    root = _mcp_workspace_root()
-    try:
-        validate_request_paths(request, root)
-        record = autonomous_core.start_autonomous_experiment(request.to_core_request(), workspace_root=root)
-    except HTTPException:
-        return {"error": "workspace_paths_invalid", "scope": _autonomous_experiment_scope("start")}
-    except autonomous_core.AutonomousTrainingError:
-        return {"error": "experiment_start_unavailable", "scope": _autonomous_experiment_scope("start")}
-    except (OSError, RuntimeError, ValueError):
-        return {"error": "experiment_start_unavailable", "scope": _autonomous_experiment_scope("start")}
-    summary = safe_experiment_summary(record, root)
-    if summary is None:
-        return {"error": "experiment_state_unavailable", "scope": _autonomous_experiment_scope("start")}
-    return {"experiment": summary, "scope": _autonomous_experiment_scope("start")}
-
-
-@mcp.tool()
-def kriya_autonomous_experiment_status(experiment_id: str) -> dict[str, Any]:
-    """Read one bounded autonomous experiment summary from the active workspace."""
-    ToolPermissionStore().require("kriya_autonomous_experiment_status", arguments=locals())
-    if not isinstance(experiment_id, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", experiment_id) is None:
-        return {"experiment": None, "not_found": True, "scope": _autonomous_experiment_scope("status")}
-    root = _mcp_workspace_root()
-    try:
-        record = autonomous_core.get_autonomous_experiment(experiment_id, workspace_root=root)
-    except (autonomous_core.AutonomousTrainingError, OSError, RuntimeError, ValueError):
-        return {"experiment": None, "state_unavailable": True, "scope": _autonomous_experiment_scope("status")}
-    summary = safe_experiment_summary(record, root)
-    return {
-        "experiment": summary,
-        "not_found": summary is None,
-        "scope": _autonomous_experiment_scope("status"),
-    }
-
-
-@mcp.tool()
-def kriya_autonomous_experiment_cancel(experiment_id: str) -> dict[str, Any]:
-    """Pause one autonomous experiment only within the active workspace."""
-    ToolPermissionStore().require("kriya_autonomous_experiment_cancel", arguments=locals())
-    if not isinstance(experiment_id, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", experiment_id) is None:
-        return {"experiment": None, "not_found": True, "scope": _autonomous_experiment_scope("cancel")}
-    root = _mcp_workspace_root()
-    try:
-        record = autonomous_core.cancel_autonomous_experiment(experiment_id, workspace_root=root)
-    except (autonomous_core.AutonomousTrainingError, OSError, RuntimeError, ValueError, KeyError):
-        return {"experiment": None, "state_unavailable": True, "scope": _autonomous_experiment_scope("cancel")}
-    summary = safe_experiment_summary(record, root)
-    return {
-        "experiment": summary,
-        "not_found": summary is None,
-        "pause_requested": summary is not None and summary.get("pause_requested") is True,
-        "scope": _autonomous_experiment_scope("cancel"),
-    }
-
-
-@mcp.tool()
-def kriya_autonomous_experiment_resume(experiment_id: str) -> dict[str, Any]:
-    """Resume one persisted autonomous experiment only within the active workspace."""
-    ToolPermissionStore().require("kriya_autonomous_experiment_resume", arguments=locals())
-    if not isinstance(experiment_id, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", experiment_id) is None:
-        return {"experiment": None, "not_found": True, "scope": _autonomous_experiment_scope("resume")}
-    root = _mcp_workspace_root()
-    try:
-        record = autonomous_core.resume_autonomous_experiment(experiment_id, workspace_root=root)
-    except KeyError:
-        return {"experiment": None, "not_found": True, "scope": _autonomous_experiment_scope("resume")}
-    except (autonomous_core.AutonomousTrainingError, OSError, RuntimeError, ValueError):
-        return {"experiment": None, "resume_unavailable": True, "scope": _autonomous_experiment_scope("resume")}
-    summary = safe_experiment_summary(record, root)
-    return {
-        "experiment": summary,
-        "not_found": summary is None,
-        "scope": _autonomous_experiment_scope("resume"),
     }
 
 
@@ -5068,219 +4869,6 @@ def kriya_dataset_inspect(
                 reason = "field_tracking_limit"
             report["validation"]["reason"] = reason
     return report
-
-
-@mcp.tool()
-def kriya_dataset_split_manifest(
-    path: str,
-    schema_version: int,
-    seed: str | int = 0,
-    ratios: dict[str, float] | None = None,
-    label_field: str | None = None,
-    group_field: str | None = None,
-    max_bytes: int = 256 * 1024 * 1024,
-    max_rows: int = 100_000,
-    max_line_bytes: int = 1024 * 1024,
-) -> dict:
-    """Create a bounded, deterministic split manifest without writing files."""
-    ToolPermissionStore().require("kriya_dataset_split_manifest", arguments=locals())
-    try:
-        request = SplitManifestRequest(
-            schema_version=schema_version,
-            path=path,
-            seed=seed,
-            ratios=ratios,
-            label_field=label_field,
-            group_field=group_field,
-            max_bytes=max_bytes,
-            max_rows=max_rows,
-            max_line_bytes=max_line_bytes,
-        )
-        if not request.path.startswith("data/"):
-            raise ValueError("Dataset path must be inside workspace data/.")
-        root = _mcp_workspace_root()
-        source, stream = open_mcp_workspace_file(request.path, root)
-        if source.suffix.lower() != ".jsonl":
-            stream.close()
-            raise ValueError("Dataset path must refer to a workspace .jsonl file.")
-        with stream:
-            manifest = create_jsonl_split_manifest(
-                stream,
-                seed=request.seed,
-                ratios=request.ratios.model_dump() if request.ratios else None,
-                label_field=request.label_field,
-                group_field=request.group_field,
-                max_bytes=request.max_bytes,
-                max_rows=request.max_rows,
-                max_line_bytes=request.max_line_bytes,
-            )
-    except (OSError, RuntimeError, ValueError) as exc:
-        raise ValueError(f"Dataset split manifest could not be created: {exc}") from None
-    return {
-        "schema_version": 1,
-        "manifest": manifest,
-        "scope": {
-            "files_written": False,
-            "dataset_values_returned": False,
-            "model_loaded": False,
-        },
-    }
-
-
-@mcp.tool()
-def kriya_dataset_tokenize(
-    source_path: str,
-    tokenizer_path: str,
-    output_path: str,
-    schema_version: int,
-    text_field: str = "text",
-    max_sequence_length: int = 4096,
-    max_total_tokens: int = 16_000_000,
-    max_output_bytes: int = 512 * 1024 * 1024,
-    max_bytes: int = 256 * 1024 * 1024,
-    max_rows: int = 100_000,
-    max_line_bytes: int = 1024 * 1024,
-    add_special_tokens: bool = True,
-) -> dict:
-    """Write a bounded token-only dataset using a selected local tokenizer."""
-    ToolPermissionStore().require("kriya_dataset_tokenize", arguments=locals())
-    try:
-        request = TokenizeDatasetRequest(
-            schema_version=schema_version,
-            source_path=source_path,
-            tokenizer_path=tokenizer_path,
-            output_path=output_path,
-            text_field=text_field,
-            max_sequence_length=max_sequence_length,
-            max_total_tokens=max_total_tokens,
-            max_output_bytes=max_output_bytes,
-            max_bytes=max_bytes,
-            max_rows=max_rows,
-            max_line_bytes=max_line_bytes,
-            add_special_tokens=add_special_tokens,
-        )
-        if not request.tokenizer_path.startswith("models/") or not request.output_path.startswith("data/"):
-            raise ValueError("Tokenizer paths must be under models/ and outputs under data/.")
-        return tokenize_workspace_dataset(
-            root=_mcp_workspace_root(),
-            **request.model_dump(exclude={"schema_version"}),
-        )
-    except (OSError, RuntimeError, ValueError) as exc:
-        raise ValueError(f"Dataset tokenization failed: {exc}") from None
-
-
-@mcp.tool()
-def kriya_adapter_allocation_plan(
-    targets: list[dict[str, Any]],
-    schema_version: int,
-    remaining_memory_bytes: int | None = None,
-    minimum_rank: int = 1,
-    preferred_rank: int = 16,
-    parameter_bytes: int = 4,
-    gradient_bytes: int = 4,
-    optimizer_state_bytes: int = 8,
-    safety_factor: float = 1.25,
-) -> dict:
-    """Estimate uniform LoRA ranks from supplied projection shapes and budget."""
-    ToolPermissionStore().require("kriya_adapter_allocation_plan", arguments=locals())
-    try:
-        request = AdapterAllocationRequest(
-            schema_version=schema_version,
-            targets=targets,
-            remaining_memory_bytes=remaining_memory_bytes,
-            minimum_rank=minimum_rank,
-            preferred_rank=preferred_rank,
-            parameter_bytes=parameter_bytes,
-            gradient_bytes=gradient_bytes,
-            optimizer_state_bytes=optimizer_state_bytes,
-            safety_factor=safety_factor,
-        )
-        plan = plan_adapter_allocation(
-            [AdapterTargetShape(**target.model_dump()) for target in request.targets],
-            request.remaining_memory_bytes,
-            minimum_rank=request.minimum_rank,
-            preferred_rank=request.preferred_rank,
-            parameter_bytes=request.parameter_bytes,
-            gradient_bytes=request.gradient_bytes,
-            optimizer_state_bytes=request.optimizer_state_bytes,
-            safety_factor=request.safety_factor,
-        )
-    except ValueError as exc:
-        raise ValueError(f"Adapter allocation plan could not be created: {exc}") from None
-    return {
-        "schema_version": 1,
-        "plan": plan_to_dict(plan),
-        "scope": {
-            "files_written": False,
-            "model_weights_loaded": False,
-            "training_started": False,
-        },
-    }
-
-
-@mcp.tool()
-def kriya_paired_score_compare(
-    baseline: list[dict[str, Any]],
-    candidate: list[dict[str, Any]],
-    metric: str,
-    schema_version: int,
-    seed: int = 0,
-    replicates: int = 1_000,
-    confidence_level: float = 0.95,
-    higher_is_better: bool = True,
-) -> dict:
-    """Compare bounded, caller-provided baseline and candidate score rows."""
-    ToolPermissionStore().require("kriya_paired_score_compare", arguments=locals())
-    try:
-        request = PairedScoresRequest(
-            schema_version=schema_version,
-            baseline=baseline,
-            candidate=candidate,
-            metric=metric,
-            seed=seed,
-            replicates=replicates,
-            confidence_level=confidence_level,
-            higher_is_better=higher_is_better,
-        )
-        comparison = compare_paired_scores(
-            [(row.row_id, row.score) for row in request.baseline],
-            [(row.row_id, row.score) for row in request.candidate],
-            metric=request.metric,
-            seed=request.seed,
-            replicates=request.replicates,
-            confidence_level=request.confidence_level,
-            higher_is_better=request.higher_is_better,
-        )
-    except ValueError as exc:
-        raise ValueError(f"Paired score comparison failed: {exc}") from None
-    return {"schema_version": 1, "comparison": comparison}
-
-
-@mcp.tool()
-def kriya_optimizer_rank_trials(
-    trials: list[dict[str, Any]],
-    schema_version: int,
-    priority: str = "balanced",
-    target_tps: float | None = None,
-    max_memory_gb: float | None = None,
-    min_quality_score: float | None = None,
-    max_evaluations: int = 64,
-) -> dict:
-    """Rank caller-supplied measured trials without running a benchmark."""
-    ToolPermissionStore().require("kriya_optimizer_rank_trials", arguments=locals())
-    try:
-        request = RankMeasuredTrialsRequest(
-            schema_version=schema_version,
-            trials=trials,
-            priority=priority,
-            target_tps=target_tps,
-            max_memory_gb=max_memory_gb,
-            min_quality_score=min_quality_score,
-            max_evaluations=max_evaluations,
-        )
-        return _rank_measured_trials(request)
-    except ValueError as exc:
-        raise ValueError(f"Measured trial ranking failed: {exc}") from None
 
 
 @mcp.tool()

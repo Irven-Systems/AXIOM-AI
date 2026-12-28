@@ -19,13 +19,6 @@ def _plain_cli_output(monkeypatch):
         pass
 
 
-@pytest.fixture(autouse=True)
-def _isolated_workspace_catalog(tmp_path, monkeypatch):
-    """Keep API tests away from the developer's real workspace catalog."""
-    monkeypatch.setenv("KRIYA_WORKSPACES_HOME", str(tmp_path / ".kriya-test-home"))
-    monkeypatch.setenv("KRIYA_WORKSPACES_DIR", str(tmp_path / ".kriya-managed-workspaces"))
-
-
 @pytest.fixture
 def plain():
     def _plain(text: str) -> str:

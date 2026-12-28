@@ -142,7 +142,7 @@ test("evaluation form submits selected fields and displays persisted aggregate r
   });
 
   await page.goto("/?page=evaluation");
-  await expect(page.getByLabel("JSONL dataset").first()).toHaveValue("evaluation.jsonl");
+  await expect(page.getByLabel("JSONL dataset")).toHaveValue("evaluation.jsonl");
   await page.getByLabel("Prediction field").fill("prediction");
   await page.getByLabel("Reference field").fill("reference");
   await page.getByLabel("Evaluation slice field").fill("cohort");
@@ -163,7 +163,7 @@ test("evaluation form submits selected fields and displays persisted aggregate r
   });
   await expect(page.getByText(/4 samples · exact 0.500/)).toBeVisible();
   await expect(page.getByText("Precomputed outputs only", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Slice aggregates · sha256:cccccccccccc n=3 token F1=0.750/)).toBeVisible();
+  await expect(page.getByText(/Slice aggregates · sha256:cccccccccccc n=2 token F1=0.750/)).toBeVisible();
   await expect(page.getByText(/1 small groups suppressed · 75.0% visible-row coverage/)).toBeVisible();
   await expect(page.getByText(/Bootstrap 95% row intervals · exact 0.250–0.750 · token F1 0.300–0.850/)).toBeVisible();
 
@@ -293,7 +293,7 @@ test("calibration evaluation validates probability fields and displays aggregate
     bins: 2,
   });
   await expect(page.getByText("Calibration evaluation · 3 examples · 2 classes")).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Accuracy", exact: true })).toBeVisible();
+  await expect(page.getByText("Accuracy", { exact: true })).toBeVisible();
   await expect(page.getByText("Brier score", { exact: true })).toBeVisible();
   await expect(page.getByText("Log loss", { exact: true })).toBeVisible();
   await expect(page.getByText("Top-label ECE", { exact: true })).toBeVisible();
