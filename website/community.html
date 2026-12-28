@@ -3,26 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101010">
+  <meta name="theme-color" content="#f4f3ed">
   <meta name="description" content="Join the Kriya open-source community. Contribute code, report bugs, improve documentation and help shape local-first AI engineering.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Community — Kriya">
+<meta property="og:description" content="Join the Kriya open-source community. Contribute code, report bugs, improve documentation and help shape local-first AI engineering.">
+<meta property="og:url" content="https://irven-systems.github.io/Kriya-AI/community.html">
+<meta property="og:image" content="https://irven-systems.github.io/Kriya-AI/assets/kriya-logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://irven-systems.github.io/Kriya-AI/community.html">
   <title>Community — Kriya</title>
   <link rel="icon" href="./assets/kriya-mark.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./kriya.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=redesign-20261228"><link rel="stylesheet" href="./kriya.css?v=redesign-20261228-2">
 </head>
 <body class="kriya-site community-site">
-  <header class="pro-header">
-    <div class="pro-header-inner">
-      <a class="pro-brand" href="./index.html"><img class="brand-logo" src="./assets/kriya-logo.svg" alt="Kriya" width="148" height="41"></a>
-      <button class="pro-menu" type="button" aria-expanded="false" aria-controls="pro-nav">Menu <span aria-hidden="true">☰</span></button>
-      <nav id="pro-nav" class="pro-nav" aria-label="Main navigation">
-        <a href="./platform.html">Platform</a><a href="./control-center.html">Control Center</a><a href="./engine.html">Engine</a><a href="./integrations.html">Integrations</a><a href="./workflows.html">Workflows</a><a href="./cli.html">CLI</a><a href="./downloads.html">Downloads</a><a href="./docs.html">Docs</a><a href="./roadmap.html">Roadmap</a><a href="./security.html">Security</a><a href="./community.html" aria-current="page">Community</a>
-      </nav>
-      <a class="pro-header-cta" href="./downloads.html">Get Kriya <span>↗</span></a>
-    </div>
-  </header>
+  <header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="./index.html" aria-label="Kriya home"><span class="brand-wordmark" aria-hidden="true">Kriya.</span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span>Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i></span></button>
+    <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+      <details class="nav-product"><summary>Product</summary><div class="nav-product-menu"><a href="./platform.html">Platform</a><a href="./workflows.html">Workflows</a><a href="./engine.html">Kriya Engine</a><a href="./control-center.html">Control Center</a><a href="./integrations.html">Integrations</a><a href="./cli.html">Command line</a></div></details>
+      <a href="./docs.html">Docs</a><a href="./roadmap.html">Roadmap</a><a href="./community.html">Community</a>
+      <a href="https://github.com/Irven-Systems/Kriya-AI" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <a class="header-action" href="./downloads.html">Install beta</a>
+  </div>
+</header>
 
   <main class="community-main">
     <section class="community-hero">
@@ -37,12 +46,12 @@
         <div class="community-meta"><span>OPEN SOURCE</span><span>COMMUNITY-LED</span><span>LOCAL-FIRST</span></div>
       </div>
       <aside class="community-aside">
-        <div class="community-aside-top"><span>GET INVOLVED</span><span class="community-live-dot"></span></div>
+        <div class="community-aside-top"><span>GET INVOLVED</span></div>
         <h2>Start where you are.</h2>
         <p>You don't need to be a core maintainer to make a useful contribution.</p>
-        <div class="community-route"><b>01</b><div><strong>Find something useful</strong><small>Explore issues, discussions and the roadmap.</small></div><span>↗</span></div>
-        <div class="community-route"><b>02</b><div><strong>Make a focused change</strong><small>Keep improvements small, clear and testable.</small></div><span>↗</span></div>
-        <div class="community-route"><b>03</b><div><strong>Share what you learned</strong><small>Document results and help the next contributor.</small></div><span>↗</span></div>
+        <div class="community-route"><b>01</b><div><strong>Find something useful</strong><small>Explore issues, discussions and the roadmap.</small></div></div>
+        <div class="community-route"><b>02</b><div><strong>Make a focused change</strong><small>Keep improvements small, clear and testable.</small></div></div>
+        <div class="community-route"><b>03</b><div><strong>Share what you learned</strong><small>Document results and help the next contributor.</small></div></div>
       </aside>
     </section>
 
@@ -56,7 +65,7 @@
           <div class="community-card-top"><span class="community-card-icon">⌘</span><small>01 / CODE</small></div>
           <h3>Build the product.</h3>
           <p>Fix bugs, improve the CLI, build interface features and strengthen the engine. Keep changes focused and include relevant tests.</p>
-          <a href="https://github.com/Irven-Systems/Kriya-AI/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Read contributing guide <span>↗</span></a>
+          <a href="https://github.com/Irven-Systems/Kriya-AI/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener">Read contributing guide <span>↗</span></a>
         </article>
         <article class="community-card">
           <div class="community-card-top"><span class="community-card-icon">◎</span><small>02 / TEST</small></div>
@@ -74,7 +83,7 @@
           <div class="community-card-top"><span class="community-card-icon">↗</span><small>04 / IDEAS</small></div>
           <h3>Shape what comes next.</h3>
           <p>Review planned work, explain real use cases and discuss trade-offs before new features are built.</p>
-          <a href="https://github.com/Irven-Systems/Kriya-AI/blob/main/ROADMAP.md" target="_blank" rel="noopener">Review the roadmap <span>↗</span></a>
+          <a href="https://github.com/Irven-Systems/Kriya-AI/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">Review the roadmap <span>↗</span></a>
         </article>
       </div>
     </section>
@@ -85,11 +94,15 @@
     </section>
   </main>
 
-  <footer class="pro-footer"><div class="pro-footer-inner">
-    <a class="pro-brand" href="./index.html"><img class="brand-logo" src="./assets/kriya-logo.svg" alt="Kriya" width="122" height="34"></a>
-    <span>LOCAL-FIRST AI ENGINEERING · OPEN SOURCE</span>
-    <nav><a href="./docs.html">Documentation</a><a href="./security.html">Security</a><a href="./community.html" aria-current="page">Community</a><a href="https://github.com/Irven-Systems/Kriya-AI" target="_blank" rel="noopener">GitHub ↗</a></nav>
-  </div></footer>
-  <script src="./site.js" defer></script>
-<script src="./kriya.js" defer></script></body>
+  <footer class="site-footer">
+  <div class="footer-main">
+    <div class="footer-brand"><a href="./index.html" aria-label="Kriya home"><span class="footer-brand-name" aria-hidden="true">Kriya.</span></a><p>Local tools for inspecting models, datasets and hardware before a run.</p></div>
+    <div class="footer-column"><h2>Product</h2><nav aria-label="Product links"><a href="./platform.html">Platform</a><a href="./workflows.html">Workflows</a><a href="./engine.html">Kriya Engine</a><a href="./integrations.html">Integrations</a></nav></div>
+    <div class="footer-column"><h2>Project</h2><nav aria-label="Project links"><a href="./downloads.html">Install</a><a href="./docs.html">Documentation</a><a href="./roadmap.html">Roadmap</a><a href="./security.html">Security</a><a href="./community.html">Community</a><a href="https://github.com/Irven-Systems/Kriya-AI" target="_blank" rel="noopener">GitHub</a></nav></div>
+  </div>
+  <div class="footer-art" aria-label="Kriya wordmark over a galaxy image"><img src="./assets/kriya-galaxy.png" alt="" loading="lazy"><span class="footer-wordmark">Kriya.</span></div>
+  <div class="footer-bottom"><span>MIT licensed · Kriya AI</span><a href="https://github.com/Irven-Systems/Kriya-AI/releases">Release notes</a></div>
+</footer>
+  <script src="./site.js?v=redesign-20261228" defer></script>
+<script src="./kriya.js?v=redesign-20261228" defer></script></body>
 </html>

@@ -1,1 +1,169 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101010"><meta name="description" content="Kriya is a local-first, open source toolkit for inspecting models, datasets and hardware, then planning AI work on your own machine."><title>Kriya. Plan local AI work before it runs.</title><link rel="icon" href="./assets/kriya-mark.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./kriya.css"></head><body class="kriya-site" data-home="1"><header class="pro-header"><div class="pro-header-inner"><a class="pro-brand" href="./index.html"><img class="brand-logo" src="./assets/kriya-logo.svg" alt="Kriya" width="148" height="41"></a><button class="pro-menu" type="button" aria-expanded="false" aria-controls="pro-nav">Menu <span aria-hidden="true">☰</span></button><nav id="pro-nav" class="pro-nav" aria-label="Main navigation"><a href="./platform.html">Platform</a><a href="./control-center.html">Control Center</a><a href="./engine.html">Engine</a><a href="./integrations.html">Integrations</a><a href="./workflows.html">Workflows</a><a href="./cli.html">CLI</a><a href="./downloads.html">Downloads</a><a href="./docs.html">Docs</a><a href="./roadmap.html">Roadmap</a><a href="./security.html">Security</a><a href="./community.html">Community</a></nav><a class="pro-header-cta" href="./downloads.html">Get Kriya <span>↗</span></a></div></header><main class="home"><section class="detail-hero home-hero"><h1>Plan local AI work before it runs.</h1><p>Kriya is a local-first, open source toolkit for inspecting models, datasets and hardware, then planning AI work on your own machine.</p><div class="actions"><a class="pro-button primary" href="./downloads.html">Get Kriya</a><a class="pro-button secondary" href="./docs.html">Read the docs</a></div><div class="install"><pre id="install"><code>python -m pip install --upgrade --pre kriya-all</code></pre><button class="pro-button secondary" type="button" data-copy-target="install">Copy</button></div></section><section class="screen" id="try"><p>Start with these commands.</p><div class="term"><div class="term-bar"><i></i><i></i><i></i><span>kriya</span></div><div class="term-body"><p class="cmdline mono"><b>$</b><span id="cmd" data-list='[["kriya doctor","Run diagnostics on your workspace."],["kriya system info","Review the resources on this machine."],["kriya dataset validate ./data/train.jsonl","Find data quality issues before training."],["kriya train plan 7 --method qlora","Generate a hardware-aware training plan."],["kriya engine status","Inspect the native local runtime."],["kriya mcp serve","Expose permissioned local tools to AI agents."]]'>kriya doctor</span><i class="caret"></i></p><p id="what">Run diagnostics on your workspace.</p></div></div></section><div class="pin"><div><h2 class="words" id="words">It runs on your machine. It plans before it spends. It tells you what it found.</h2></div></div><section class="screen" style="display:block;padding-bottom:0"><h2 class="explore-title">Everything in Kriya</h2><div class="explore"><a href="./platform.html" style="--s:4"><h3>Platform</h3><p>Kriya combines the checks you need before a run with the tools you use to build, evaluate and operate local AI systems.</p><span>Open page</span></a><a href="./control-center.html" style="--s:2"><h3>Control Center</h3><p>Launch Kriya's browser-based Control Center from your own computer. It brings project workflows into a visual interface while the local service handles workspace operations.</p><span>Open page</span></a><a href="./engine.html" style="--s:2"><h3>Kriya Engine</h3><p>Kriya Native Engine: independent local model inference with PyTorch, trusted model files, streaming generation, memory planning and optional external runtimes.</p><span>Open page</span></a><a href="./integrations.html" style="--s:2"><h3>Integrations</h3><p>Kriya can serve as a local AI workspace for people and agents. Choose a provider deliberately, understand the network boundary and keep permissions explicit.</p><span>Open page</span></a><a href="./workflows.html" style="--s:2"><h3>Workflows</h3><p>Kriya connects hardware-aware training plans, experiment history, optional fine-tuning and offline evaluation into repeatable engineering workflows.</p><span>Open page</span></a><a href="./cli.html" style="--s:3"><h3>Command line</h3><p>Kriya's CLI gives scripts, developers and operators a direct interface to model, dataset, system, training, inference and workspace operations.</p><span>Open page</span></a><a href="./downloads.html" style="--s:3"><h3>Downloads</h3><p>Choose the installation route that fits your environment. Kriya is in beta; check release notes, platform support and checksums before installing.</p><span>Open page</span></a><a href="./docs.html" style="--s:2"><h3>Docs</h3><p>Start with the README, follow the focused guides and use the roadmap to understand what is shipped, in progress or planned.</p><span>Open page</span></a><a href="./roadmap.html" style="--s:2"><h3>Roadmap</h3><p>Kriya's roadmap contains 140 scoped deliverables. Each item carries a status; planned work is not a claim that a feature has shipped.</p><span>Open page</span></a><a href="./security.html" style="--s:2"><h3>Security</h3><p>Kriya favours local-first workflows, explicit integrations and inspectable source. Security still depends on how you configure, expose and operate each component.</p><span>Open page</span></a><a href="./community.html" style="--s:6"><h3>Community</h3><p>Join the Kriya open-source community. Contribute code, report bugs, improve documentation and help shape local-first AI engineering.</p><span>Open page</span></a></div></section><section class="screen cta"><h2>Try the beta.</h2><p>Kriya is in beta. Install it, run kriya doctor, and tell us what breaks.</p><div class="install"><pre id="install2"><code>python -m pip install --upgrade --pre kriya-all</code></pre><button class="pro-button secondary" type="button" data-copy-target="install2">Copy</button></div><div class="actions"><a class="pro-button primary" href="./downloads.html">All install options</a><a class="pro-button secondary" href="./community.html">Join the community</a></div></section></main><footer class="pro-footer"><div class="pro-footer-inner"><a class="pro-brand" href="./index.html"><img class="brand-logo" src="./assets/kriya-logo.svg" alt="Kriya" width="122" height="34"></a><span>LOCAL-FIRST AI ENGINEERING · OPEN SOURCE</span><nav><a href="./docs.html">Documentation</a><a href="./security.html">Security</a><a href="./community.html">Community</a><a href="https://github.com/Irven-Systems/Kriya-AI" target="_blank" rel="noopener">GitHub ↗</a></nav></div></footer><script src="./site.js" defer></script><script src="./kriya.js" defer></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f3ed">
+  <meta name="description" content="Inspect models, validate datasets and plan local AI training with Kriya. See what your machine can handle before a run.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kriya — Know what fits before you train">
+<meta property="og:description" content="Inspect models, validate datasets and plan local AI training with Kriya. See what your machine can handle before a run.">
+<meta property="og:url" content="https://irven-systems.github.io/Kriya-AI/">
+<meta property="og:image" content="https://irven-systems.github.io/Kriya-AI/assets/kriya-logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://irven-systems.github.io/Kriya-AI/">
+
+
+
+
+
+
+  <title>Kriya — Know what fits before you train</title>
+  <link rel="icon" href="./assets/kriya-mark.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=redesign-20261228">
+  <link rel="stylesheet" href="./kriya.css?v=redesign-20261228-2">
+</head>
+<body class="kriya-site home-page">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./index.html"><img class="brand-logo" src="./assets/kriya-logo.svg" alt="Kriya" width="148" height="41"></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span>Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i></span></button>
+      <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+        <details class="nav-product"><summary>Product</summary><div class="nav-product-menu"><a href="./platform.html">Platform</a><a href="./workflows.html">Workflows</a><a href="./engine.html">Kriya Engine</a><a href="./control-center.html">Control Center</a><a href="./integrations.html">Integrations</a><a href="./cli.html">Command line</a></div></details>
+        <a href="./docs.html">Docs</a><a href="./roadmap.html">Roadmap</a><a href="./community.html">Community</a>
+        <a href="https://github.com/Irven-Systems/Kriya-AI" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <a class="header-action" href="./downloads.html">Install beta</a>
+    </div>
+  </header>
+  <main class="home">
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="home-copy">
+        <h1 id="home-title">Know what fits <span>before you train.</span></h1>
+        <p class="hero-lead">Inspect a model, validate your data and read your local hardware before you launch a run. Kriya keeps optional fine-tuning and evaluation on your machine.</p>
+        <div class="hero-actions"><a class="button button-primary" href="./downloads.html">Install the beta</a><a class="button button-secondary" href="./docs.html">Read the quick start</a></div>
+        <div class="hero-install"><code id="install-command">python -m pip install --upgrade --pre kriya-all</code><button type="button" data-copy-target="install-command">Copy install command</button></div>
+      </div>
+      <figure class="dataset-demo" aria-labelledby="dataset-demo-title">
+        <div class="demo-topline"><span id="dataset-demo-title">Dataset validation</span><span>Example output</span></div>
+        <div class="demo-path">examples/my-first-ai/data/sample.jsonl</div>
+        <div class="demo-command"><span aria-hidden="true">$</span><code>kriya dataset validate examples/my-first-ai/data/sample.jsonl --json</code></div>
+        <dl class="demo-stats">
+          <div class="demo-stat"><dt>Samples</dt><dd>2</dd></div><div class="demo-stat"><dt>Valid</dt><dd>2</dd></div>
+          <div class="demo-stat"><dt>Invalid</dt><dd>0</dd></div><div class="demo-stat"><dt>Duplicates</dt><dd>0</dd></div>
+        </dl>
+        <p class="demo-note">The repository sample validates cleanly. Its 98-token estimate is based on serialized text, not a tokenizer measurement.</p>
+      </figure>
+    </section>
+    <section class="home-section section-wrap" id="workflow">
+      <div class="section-heading"><h2>Start with the constraints that matter.</h2><p>Check the inputs, make a plan from your machine’s limits, then choose whether to run training or inference.</p></div>
+      <div class="workflow-rail">
+        <article class="workflow-step"><span>01 · Inspect</span><h3>Know the model.</h3><p>Read local model files or inspect remote model metadata before downloading weights.</p><code>kriya model inspect</code></article>
+        <article class="workflow-step"><span>02 · Validate</span><h3>Check the data.</h3><p>Find malformed rows, duplicates and basic dataset statistics before a run.</p><code>kriya dataset validate</code></article>
+        <article class="workflow-step"><span>03 · Plan</span><h3>Estimate the fit.</h3><p>Choose a method and review precision, batch size, sequence length and memory estimates.</p><code>kriya train plan</code></article>
+        <article class="workflow-step"><span>04 · Measure</span><h3>Score outputs.</h3><p>Evaluate predictions you already produced. Evaluation does not load a model or run inference.</p><code>kriya evaluation run ./data/predictions.jsonl --prediction-field prediction --reference-field reference --json</code></article>
+      </div>
+    </section>
+    <section class="architecture-section">
+      <div class="section-wrap">
+        <div class="section-heading"><h2>One workspace. Separate, inspectable steps.</h2><p>Training plans estimate a run. Fine-tuning and native inference are explicit local actions. Offline evaluation reads existing prediction files.</p></div>
+        <div class="architecture-track" role="img" aria-label="Datasets, model files and detected hardware feed a training plan. Optional training or local inference creates outputs that offline evaluation can score.">
+          <div class="architecture-group">
+            <p class="architecture-group-label">Inputs</p>
+            <div class="architecture-item"><strong>Dataset</strong><span>Validate JSONL</span></div>
+            <div class="architecture-item"><strong>Model</strong><span>Inspect files or metadata</span></div>
+            <div class="architecture-item"><strong>Hardware</strong><span>CPU, RAM, GPU and VRAM</span></div>
+          </div>
+          <span class="architecture-arrow" aria-hidden="true">→</span>
+          <div class="architecture-plan"><p class="architecture-group-label">Planning</p><strong>Review a training plan</strong><span>Method · precision · rank · batch · sequence · estimated memory</span></div>
+          <span class="architecture-arrow" aria-hidden="true">→</span>
+          <div class="architecture-actions">
+            <div><strong>Optional fine-tuning</strong><span>Run a separately configured local job.</span></div>
+            <div><strong>Native inference</strong><span>Load a supported local checkpoint.</span></div>
+            <div><strong>Offline evaluation</strong><span>Score precomputed predictions against references.</span></div>
+          </div>
+        </div>
+        <p class="architecture-footnote">Fit plans are estimates. Hardware support, model architecture and runtime dependencies affect actual results.</p>
+      </div>
+    </section>
+    <section class="home-section section-wrap plan-section" id="planning">
+      <div>
+        <h2>A plan is not a training run.</h2>
+        <p>Change the model size and method to build a real Kriya planning command. Running it prints a hardware-aware plan; it does not start training.</p>
+        <div class="plan-controls">
+          <label for="plan-size">Model size<select id="plan-size"><option value="3">3B</option><option value="7" selected>7B</option><option value="13">13B</option><option value="34">34B</option></select></label>
+          <label for="plan-method">Method<select id="plan-method"><option value="auto">Auto</option><option value="qlora" selected>QLoRA</option><option value="lora">LoRA</option><option value="full">Full</option></select></label>
+        </div>
+        <div class="plan-command"><code id="plan-command">kriya train plan 7 --method qlora</code><button class="copy-button" type="button" data-copy-target="plan-command">Copy</button></div>
+        <p class="plan-note" id="plan-status" aria-live="polite">Planning only. No job has started.</p>
+      </div>
+      <div class="plan-fields" aria-label="Values included in a training plan">
+        <div class="plan-field"><span>Training method</span><strong>Auto · QLoRA · LoRA · full</strong></div>
+        <div class="plan-field"><span>Runtime settings</span><strong>Precision · batch size</strong></div>
+        <div class="plan-field"><span>Adapter settings</span><strong>Rank · learning rate</strong></div>
+        <div class="plan-field"><span>Memory context</span><strong>Sequence · VRAM estimate</strong></div>
+      </div>
+    </section>
+    <section class="developer-section">
+      <div class="section-wrap">
+        <div class="section-heading"><h2>Use the interface that fits your work.</h2><p>Run commands locally, call the loopback API, use an SDK, or expose explicitly permissioned MCP tools.</p></div>
+        <div class="code-demo">
+          <div class="code-tabs" role="tablist" aria-label="Kriya interfaces">
+            <button id="tab-cli" type="button" role="tab" aria-selected="true" aria-controls="panel-cli" data-tab="cli">CLI</button>
+            <button id="tab-python" type="button" role="tab" aria-selected="false" aria-controls="panel-python" data-tab="python" tabindex="-1">Python</button>
+            <button id="tab-typescript" type="button" role="tab" aria-selected="false" aria-controls="panel-typescript" data-tab="typescript" tabindex="-1">TypeScript</button>
+            <button id="tab-mcp" type="button" role="tab" aria-selected="false" aria-controls="panel-mcp" data-tab="mcp" tabindex="-1">MCP</button>
+          </div>
+          <div class="code-panel" id="panel-cli" role="tabpanel" aria-labelledby="tab-cli" data-tab-panel="cli">
+            <pre><code id="code-cli">kriya dataset validate ./data/train.jsonl --json</code></pre><button class="copy-button" type="button" data-copy-target="code-cli">Copy</button>
+            <p>Validate a JSONL dataset and print a machine-readable report.</p>
+          </div>
+          <div class="code-panel" id="panel-python" role="tabpanel" aria-labelledby="tab-python" data-tab-panel="python" hidden>
+            <pre><code id="code-python">from kriya_sdk import KriyaClient
+
+with KriyaClient() as kriya:
+    print(kriya.health())</code></pre><button class="copy-button" type="button" data-copy-target="code-python">Copy</button>
+            <p>Use the versioned local API from the Python SDK. See the SDK guide for package status and installation.</p>
+          </div>
+          <div class="code-panel" id="panel-typescript" role="tabpanel" aria-labelledby="tab-typescript" data-tab-panel="typescript" hidden>
+            <pre><code id="code-typescript">import { KriyaClient } from "@kriya-ai/sdk";
+
+const kriya = new KriyaClient({
+  token: process.env.KRIYA_API_READ_TOKEN,
+  workspaceId: "ws-example",
+});
+const metadata = await kriya.meta();
+kriya.close();</code></pre><button class="copy-button" type="button" data-copy-target="code-typescript">Copy</button>
+            <p>Use the typed API client from Node or a modern browser. Check the repository for publication status.</p>
+          </div>
+          <div class="code-panel" id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" data-tab-panel="mcp" hidden>
+            <pre><code id="code-mcp">kriya mcp serve</code></pre><button class="copy-button" type="button" data-copy-target="code-mcp">Copy</button>
+            <p>MCP tools are permissioned and default-deny. Grant only the capabilities an agent needs.</p>
+          </div>
+        </div>
+        <p class="code-demo-note"><a href="https://github.com/Irven-Systems/Kriya-AI/blob/main/docs/SDKs.md">Read the Python and TypeScript SDK guide</a> · <a href="./integrations.html">Review integrations and permissions</a></p>
+      </div>
+    </section>
+    <section class="home-cta">
+      <div class="section-wrap home-cta-inner">
+        <div><h2>Start with a check, not a guess.</h2><p>Install the beta, run Kriya on your hardware and see what the plan can tell you.</p></div>
+        <div class="hero-actions"><a class="button button-primary" href="./downloads.html">Install the beta</a><a class="button button-secondary" href="./workflows.html">Explore workflows</a></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-main">
+      <div class="footer-brand"><a href="./index.html"><img class="brand-logo footer-brand-logo" src="./assets/kriya-logo.svg" alt="Kriya" width="148" height="41"></a><p>Local tools for inspecting models, datasets and hardware before a run.</p></div>
+      <div class="footer-column"><h2>Product</h2><nav aria-label="Product links"><a href="./platform.html">Platform</a><a href="./workflows.html">Workflows</a><a href="./engine.html">Kriya Engine</a><a href="./integrations.html">Integrations</a></nav></div>
+      <div class="footer-column"><h2>Project</h2><nav aria-label="Project links"><a href="./downloads.html">Install</a><a href="./docs.html">Documentation</a><a href="./roadmap.html">Roadmap</a><a href="./security.html">Security</a><a href="./community.html">Community</a><a href="https://github.com/Irven-Systems/Kriya-AI" target="_blank" rel="noopener">GitHub</a></nav></div>
+    </div>
+    <div class="footer-art" aria-label="Kriya wordmark over a galaxy image"><img src="./assets/kriya-galaxy.png" alt="" loading="lazy"><span class="footer-wordmark">Kriya.</span></div>
+    <div class="footer-bottom"><span>MIT licensed · Kriya AI</span><a href="https://github.com/Irven-Systems/Kriya-AI/releases">Release notes</a></div>
+  </footer>
+  <script src="./site.js?v=redesign-20261228" defer></script>
+  <script src="./kriya.js?v=redesign-20261228" defer></script>
+</body>
+</html>
