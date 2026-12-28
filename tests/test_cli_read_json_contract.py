@@ -89,8 +89,6 @@ def _emits_json_by_default(function: ast.FunctionDef | ast.AsyncFunctionDef) -> 
         if not isinstance(node, ast.Call):
             continue
         callee = node.func
-        if isinstance(callee, ast.Name) and callee.id == "_json_output":
-            return True
         if isinstance(callee, ast.Attribute) and callee.attr == "print_json":
             return True
         if (

@@ -227,10 +227,7 @@ def download_and_install(version: str) -> dict[str, Any]:
     """Verify and install one exact PyPI wheel using the active Python interpreter."""
     _version_key(version)
     wheel_bytes, filename = _wheel_for_version(version)
-    with tempfile.TemporaryDirectory(
-        prefix="kriya-update-",
-        dir=Path(tempfile.gettempdir()).resolve(),
-    ) as temporary:
+    with tempfile.TemporaryDirectory(prefix="kriya-update-") as temporary:
         wheel_path = Path(temporary) / Path(filename).name
         wheel_path.write_bytes(wheel_bytes)
         from kriya.core.artifact_security import inspect_release_artifact

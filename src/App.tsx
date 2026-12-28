@@ -34,11 +34,6 @@ import {
   kriyaApi,
   getPendingApiRequestCount,
   type DatasetCleaningPreview,
-  type DatasetSplitManifest,
-  type DatasetTokenizeResult,
-  type AdapterAllocationPlan,
-  type PairedScoresResult,
-  type RankMeasuredTrialsResult,
   type DatasetManifest,
   type DatasetSnapshotHistory,
   type DatasetProfile,
@@ -2859,23 +2854,6 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
   const [cleanPreviewBusy, setCleanPreviewBusy] = useState<string | null>(null);
   const [inventoryBusy, setInventoryBusy] = useState(true);
   const [error, setError] = useState("");
-  const [splitPath, setSplitPath] = useState("");
-  const [splitSeed, setSplitSeed] = useState("42");
-  const [splitGroupField, setSplitGroupField] = useState("");
-  const [splitLabelField, setSplitLabelField] = useState("");
-  const [splitTrainRatio, setSplitTrainRatio] = useState("0.8");
-  const [splitValidationRatio, setSplitValidationRatio] = useState("0.1");
-  const [splitTestRatio, setSplitTestRatio] = useState("0.1");
-  const [splitBusy, setSplitBusy] = useState(false);
-  const [splitManifest, setSplitManifest] = useState<DatasetSplitManifest | null>(null);
-  const [tokenizeSourcePath, setTokenizeSourcePath] = useState("");
-  const [tokenizerPath, setTokenizerPath] = useState("");
-  const [tokenizeOutputPath, setTokenizeOutputPath] = useState("");
-  const [tokenizeTextField, setTokenizeTextField] = useState("text");
-  const [tokenizeSequenceLength, setTokenizeSequenceLength] = useState("4096");
-  const [tokenizeConfirmed, setTokenizeConfirmed] = useState(false);
-  const [tokenizeBusy, setTokenizeBusy] = useState(false);
-  const [tokenizeResult, setTokenizeResult] = useState<DatasetTokenizeResult | null>(null);
 
   const refreshSnapshots = async () => {
     setSnapshotLoading(true);
@@ -2972,78 +2950,6 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
       onNotify(cause instanceof Error ? cause.message : "Dataset profiling failed.", "warning");
     } finally {
       setProfileBusy(null);
-    }
-  };
-
-  const runSplitManifest = async () => {
-    const ratios = [Number(splitTrainRatio), Number(splitValidationRatio), Number(splitTestRatio)];
-    if (!splitPath || ratios.some((value) => !Number.isFinite(value) || value < 0 || value > 1) || ratios[0] <= 0 || Math.abs(ratios.reduce((sum, value) => sum + value, 0) - 1) > 1e-9) {
-      onNotify("Choose a dataset and set split ratios that sum to 1 with a non-zero training share.", "warning");
-      return;
-    }
-    if (!splitSeed.trim() || splitSeed.length > 128) {
-      onNotify("Use a split seed with 1 to 128 characters.", "warning");
-      return;
-    }
-    setSplitBusy(true);
-    setSplitManifest(null);
-    try {
-      const result = await kriyaApi.datasetSplitManifest({
-        schema_version: 1,
-        path: splitPath,
-        seed: splitSeed,
-        ratios: { train: ratios[0], validation: ratios[1], test: ratios[2] },
-        ...(splitLabelField.trim() ? { label_field: splitLabelField.trim() } : {}),
-        ...(splitGroupField.trim() ? { group_field: splitGroupField.trim() } : {}),
-        max_bytes: datasetScanPresets[scanPreset].limits.max_bytes,
-        max_rows: datasetScanPresets[scanPreset].limits.max_rows,
-        max_line_bytes: datasetScanPresets[scanPreset].limits.max_line_bytes,
-      });
-      setSplitManifest(result.manifest);
-      onNotify(`Split manifest ready: ${result.manifest.row_count.toLocaleString()} rows assigned.`, "success");
-    } catch (cause) {
-      onNotify(cause instanceof Error ? cause.message : "Dataset split manifest failed.", "warning");
-    } finally {
-      setSplitBusy(false);
-    }
-  };
-
-  const runTokenization = async () => {
-    const sequenceLength = Number(tokenizeSequenceLength);
-    if (!tokenizeSourcePath || !tokenizerPath.trim() || !tokenizeOutputPath.trim() || !tokenizeTextField.trim()) {
-      onNotify("Choose a source dataset and enter a local tokenizer directory, output path, and text field.", "warning");
-      return;
-    }
-    if (!tokenizeOutputPath.toLowerCase().endsWith(".jsonl") || tokenizeOutputPath === tokenizeSourcePath) {
-      onNotify("Choose a new .jsonl output path that differs from the source dataset.", "warning");
-      return;
-    }
-    if (!Number.isSafeInteger(sequenceLength) || sequenceLength < 1 || sequenceLength > 131_072 || !tokenizeConfirmed) {
-      onNotify("Confirm creation of the new output file and choose a sequence length from 1 to 131072.", "warning");
-      return;
-    }
-    setTokenizeBusy(true);
-    setTokenizeResult(null);
-    try {
-      const result = await kriyaApi.tokenizeDataset({
-        schema_version: 1,
-        source_path: tokenizeSourcePath,
-        tokenizer_path: tokenizerPath.trim(),
-        output_path: tokenizeOutputPath.trim(),
-        text_field: tokenizeTextField.trim(),
-        max_sequence_length: sequenceLength,
-        max_bytes: datasetScanPresets[scanPreset].limits.max_bytes,
-        max_rows: datasetScanPresets[scanPreset].limits.max_rows,
-        max_line_bytes: datasetScanPresets[scanPreset].limits.max_line_bytes,
-      });
-      setTokenizeResult(result);
-      setTokenizeConfirmed(false);
-      await refresh();
-      onNotify(`Tokenized ${result.manifest.prepared_rows.toLocaleString()} rows to ${result.output_path}.`, "success");
-    } catch (cause) {
-      onNotify(cause instanceof Error ? cause.message : "Local tokenization failed.", "warning");
-    } finally {
-      setTokenizeBusy(false);
     }
   };
 
@@ -3217,40 +3123,6 @@ function Datasets({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
       </div>}
       {datasetTruncated && <InlineAlert tone="warning" role="status">The workspace scan reached its 5,000-entry safety limit. Narrow the search or inspect a subfolder to reduce the scan; entries beyond the cap are not included in this result.</InlineAlert>}
     </Surface>
-    <Surface title="Dataset split manifest" eyebrow="DETERMINISTIC · GROUP-AWARE · READ ONLY">
-      <p className="quiet-note">Plan train, validation, and test row indexes locally. Exact duplicate rows stay together, and an optional group field keeps related rows in one split. The response includes aggregate counts and hashes; no dataset values are returned and no file is written.</p>
-      <div className="two-column-grid">
-        <label className="field"><span className="field-label-row"><span>Dataset</span></span><select aria-label="Dataset to split" value={splitPath} onChange={(event) => { setSplitPath(event.target.value); setSplitManifest(null); }}><option value="">Choose a local JSONL dataset</option>{datasets.map((dataset) => <option key={dataset.path} value={dataset.path}>{dataset.path}</option>)}</select></label>
-        <label className="field"><span className="field-label-row"><span>Seed</span></span><input aria-label="Dataset split seed" value={splitSeed} maxLength={128} onChange={(event) => setSplitSeed(event.target.value)} /></label>
-        <label className="field"><span className="field-label-row"><span>Train share</span></span><input aria-label="Training split ratio" type="number" min="0.001" max="1" step="0.01" value={splitTrainRatio} onChange={(event) => setSplitTrainRatio(event.target.value)} /></label>
-        <label className="field"><span className="field-label-row"><span>Validation share</span></span><input aria-label="Validation split ratio" type="number" min="0" max="1" step="0.01" value={splitValidationRatio} onChange={(event) => setSplitValidationRatio(event.target.value)} /></label>
-        <label className="field"><span className="field-label-row"><span>Test share</span></span><input aria-label="Test split ratio" type="number" min="0" max="1" step="0.01" value={splitTestRatio} onChange={(event) => setSplitTestRatio(event.target.value)} /></label>
-        <label className="field"><span className="field-label-row"><span>Stratify by label field (optional)</span></span><input aria-label="Dataset split label field" value={splitLabelField} maxLength={160} onChange={(event) => setSplitLabelField(event.target.value)} placeholder="label" /></label>
-        <label className="field"><span className="field-label-row"><span>Keep group field together (optional)</span></span><input aria-label="Dataset split group field" value={splitGroupField} maxLength={160} onChange={(event) => setSplitGroupField(event.target.value)} placeholder="conversation_id" /></label>
-      </div>
-      <button type="button" className="button primary-button" onClick={() => void runSplitManifest()} disabled={splitBusy || !splitPath}>{splitBusy ? "Planning splits…" : "Create split manifest"}</button>
-      {splitManifest && <div className="surface-divider" role="status">
-        <div className="info-grid">
-          <InfoCard icon={Database} label="Rows" value={splitManifest.row_count.toLocaleString()} detail={`${splitManifest.group_count.toLocaleString()} leakage-prevention groups`} tone="success" />
-          <InfoCard icon={BarChart3} label="Train" value={splitManifest.splits.train.row_count.toLocaleString()} detail={`${(splitManifest.ratios.train * 100).toFixed(1)}% requested`} tone="neutral" />
-          <InfoCard icon={CircleGauge} label="Validation / test" value={`${splitManifest.splits.validation.row_count.toLocaleString()} / ${splitManifest.splits.test.row_count.toLocaleString()}`} detail="Rows assigned deterministically" tone="neutral" />
-        </div>
-        <p className="quiet-note">Manifest SHA-256 · <code>{splitManifest.manifest_sha256}</code></p>
-      </div>}
-    </Surface>
-    <Surface title="Local dataset tokenization" eyebrow="CREATES A NEW WORKSPACE FILE">
-      <p className="quiet-note">KRIYA uses a local tokenizer directory with network access and remote code disabled. Choose a new output path; existing files are rejected and never overwritten. Only token IDs and row metadata are written to the output.</p>
-      <div className="two-column-grid">
-        <label className="field"><span className="field-label-row"><span>Source dataset</span></span><select aria-label="Dataset to tokenize" value={tokenizeSourcePath} onChange={(event) => { setTokenizeSourcePath(event.target.value); setTokenizeConfirmed(false); }}><option value="">Choose a local JSONL dataset</option>{datasets.map((dataset) => <option key={dataset.path} value={dataset.path}>{dataset.path}</option>)}</select></label>
-        <label className="field"><span className="field-label-row"><span>Local tokenizer directory</span></span><input aria-label="Local tokenizer directory" value={tokenizerPath} onChange={(event) => { setTokenizerPath(event.target.value); setTokenizeConfirmed(false); }} maxLength={512} placeholder="models/local-tokenizer" /></label>
-        <label className="field"><span className="field-label-row"><span>New output JSONL path</span></span><input aria-label="Tokenized dataset output path" value={tokenizeOutputPath} onChange={(event) => { setTokenizeOutputPath(event.target.value); setTokenizeConfirmed(false); }} maxLength={512} placeholder="data/train-tokenized.jsonl" /></label>
-        <label className="field"><span className="field-label-row"><span>Text field</span></span><input aria-label="Dataset text field" value={tokenizeTextField} onChange={(event) => setTokenizeTextField(event.target.value)} maxLength={160} /></label>
-        <label className="field"><span className="field-label-row"><span>Maximum sequence length</span></span><input aria-label="Maximum tokenized sequence length" type="number" min="1" max="131072" step="1" value={tokenizeSequenceLength} onChange={(event) => { setTokenizeSequenceLength(event.target.value); setTokenizeConfirmed(false); }} /></label>
-      </div>
-      <label className="setting-row"><span><b>Create this new tokenized file</b><span>KRIYA will write to the chosen path only after local tokenization succeeds. It will reject an existing output path.</span></span><input aria-label="Confirm tokenized dataset file creation" type="checkbox" checked={tokenizeConfirmed} onChange={(event) => setTokenizeConfirmed(event.target.checked)} /></label>
-      <button type="button" className="button primary-button" onClick={() => void runTokenization()} disabled={tokenizeBusy || !tokenizeConfirmed || !tokenizeSourcePath || !tokenizerPath.trim() || !tokenizeOutputPath.trim()}>{tokenizeBusy ? "Tokenizing locally…" : "Create tokenized dataset"}</button>
-      {tokenizeResult && <div className="module-row" role="status"><span className="module-icon"><Check size={16} /></span><span className="module-copy"><b>{tokenizeResult.output_path} · {tokenizeResult.manifest.prepared_rows.toLocaleString()} rows · {tokenizeResult.manifest.tokens.total.toLocaleString()} tokens</b><small>Output SHA-256 · {tokenizeResult.manifest.output_sha256} · {tokenizeResult.manifest.truncated_rows.toLocaleString()} truncated rows</small></span></div>}
-    </Surface>
     <Surface title="Immutable snapshot history" eyebrow="CONTENT-ADDRESSED / HASH-VERIFIED" action={<button type="button" className="button secondary-button" onClick={() => void refreshSnapshots()} disabled={snapshotLoading}>{snapshotLoading ? "Refreshing…" : "Refresh history"}</button>}>
       <p className="quiet-note">Snapshots copy the selected JSONL content into read-only, SHA-256-addressed workspace storage. The append-only manifest index records the content hash and parent lineage; the source dataset is never changed. Snapshot count, per-file size and total stored bytes are bounded.</p>
       {snapshotError && <InlineAlert tone="warning" role="alert">{snapshotError}</InlineAlert>}
@@ -3381,16 +3253,6 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
   const [planDiff, setPlanDiff] = useState<SavedPlanDiff | null>(null);
   const [planToolsBusy, setPlanToolsBusy] = useState(false);
   const [error, setError] = useState("");
-  const [adapterTargetsJson, setAdapterTargetsJson] = useState("");
-  const [adapterBudgetGb, setAdapterBudgetGb] = useState("");
-  const [adapterMinimumRank, setAdapterMinimumRank] = useState("1");
-  const [adapterPreferredRank, setAdapterPreferredRank] = useState("16");
-  const [adapterAllocation, setAdapterAllocation] = useState<AdapterAllocationPlan | null>(null);
-  const [adapterBusy, setAdapterBusy] = useState(false);
-  const [measuredTrialsJson, setMeasuredTrialsJson] = useState("");
-  const [measuredTrialPriority, setMeasuredTrialPriority] = useState<"balanced" | "speed" | "quality" | "memory">("balanced");
-  const [measuredRanking, setMeasuredRanking] = useState<RankMeasuredTrialsResult | null>(null);
-  const [measuredRankingBusy, setMeasuredRankingBusy] = useState(false);
 
   const refreshSavedPlans = useCallback(async () => {
     setSavedPlansLoading(true);
@@ -3516,79 +3378,6 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
     onNotify("Reproducibility manifest downloaded as canonical JSON.", "success");
   };
 
-  const runAdapterAllocation = async () => {
-    let targets: Array<{ name: string; in_features: number; out_features: number; copies?: number }>;
-    try {
-      const parsed: unknown = JSON.parse(adapterTargetsJson);
-      if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 256) throw new Error("Enter 1 to 256 adapter target shapes as a JSON array.");
-      targets = parsed as typeof targets;
-      if (targets.some((target) => !target || typeof target !== "object" || typeof target.name !== "string" || !target.name.trim() || !Number.isSafeInteger(target.in_features) || target.in_features < 1 || target.in_features > 1_000_000 || !Number.isSafeInteger(target.out_features) || target.out_features < 1 || target.out_features > 1_000_000 || (target.copies !== undefined && (!Number.isSafeInteger(target.copies) || target.copies < 1 || target.copies > 100_000)))) {
-        throw new Error("Each target needs a unique name, positive input/output dimensions, and optional positive copies.");
-      }
-      if (new Set(targets.map((target) => target.name.trim())).size !== targets.length) throw new Error("Adapter target names must be unique.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Adapter targets are not valid JSON.");
-      return;
-    }
-    const budget = adapterBudgetGb.trim() ? Number(adapterBudgetGb) : null;
-    const minimumRank = Number(adapterMinimumRank);
-    const preferredRank = Number(adapterPreferredRank);
-    if ((budget !== null && (!Number.isFinite(budget) || budget < 0 || budget > 1_000_000)) || !Number.isSafeInteger(minimumRank) || !Number.isSafeInteger(preferredRank) || minimumRank < 1 || preferredRank > 64 || minimumRank > preferredRank) {
-      setError("Enter a non-negative adapter-state budget and ranks from 1 to 64 with minimum at or below preferred.");
-      return;
-    }
-    setAdapterBusy(true);
-    setAdapterAllocation(null);
-    setError("");
-    try {
-      const result = await kriyaApi.allocateAdapter({
-        schema_version: 1,
-        targets,
-        remaining_memory_bytes: budget === null ? null : Math.floor(budget * 1024 ** 3),
-        minimum_rank: minimumRank,
-        preferred_rank: preferredRank,
-      });
-      setAdapterAllocation(result.plan);
-      onNotify(result.plan.status === "ready" ? `Adapter rank ${result.plan.selected_rank} fits the stated adapter-state budget.` : "Adapter rank estimates ready; review the budget status.", result.plan.status === "ready" ? "success" : "warning");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Adapter allocation estimate failed.");
-    } finally {
-      setAdapterBusy(false);
-    }
-  };
-
-  const runMeasuredRanking = async () => {
-    let trials: Array<{ config: Record<string, string | number | boolean>; metrics: Record<string, number> }>;
-    try {
-      const parsed: unknown = JSON.parse(measuredTrialsJson);
-      if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 64) throw new Error("Enter 1 to 64 measured trial objects. The UI requires every supplied trial to be ranked.");
-      trials = parsed as typeof trials;
-      const supportedMetrics = new Set(["tokens_per_second", "peak_memory_gb", "quality_score"]);
-      if (trials.some((trial) => {
-        if (!trial || typeof trial !== "object" || !trial.config || typeof trial.config !== "object" || Array.isArray(trial.config) || !Object.keys(trial.config).length || Object.keys(trial.config).length > 32 || !trial.metrics || typeof trial.metrics !== "object" || Array.isArray(trial.metrics) || Object.keys(trial.metrics).length < 1 || Object.keys(trial.metrics).length > 3) return true;
-        if (Object.entries(trial.config).some(([key, value]) => !key || key.length > 100 || (typeof value === "string" && value.length > 256) || (typeof value === "number" && (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value)))) || (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean"))) return true;
-        return Object.entries(trial.metrics).some(([key, value]) => !supportedMetrics.has(key) || typeof value !== "number" || !Number.isFinite(value) || value < 0 || (key === "peak_memory_gb" && value === 0) || (key === "quality_score" && value > 1));
-      })) {
-        throw new Error("Each trial needs 1 to 32 config fields and one or more supported finite metrics: tokens_per_second, peak_memory_gb, quality_score.");
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Measured trials are not valid JSON.");
-      return;
-    }
-    setMeasuredRankingBusy(true);
-    setMeasuredRanking(null);
-    setError("");
-    try {
-      const result = await kriyaApi.rankMeasuredTrials({ schema_version: 1, trials, priority: measuredTrialPriority, max_evaluations: trials.length });
-      setMeasuredRanking(result);
-      onNotify(`Ranked all ${result.ranking.candidate_count.toLocaleString()} supplied measurements. No benchmark or training job was started.`, "success");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Measured trial ranking failed.");
-    } finally {
-      setMeasuredRankingBusy(false);
-    }
-  };
-
   return <FeaturePage page="training" actions={<button type="button" className="button primary-button" onClick={() => void createPlan()} disabled={busy}><Play size={16} /> {busy ? "Building plan…" : "Build plan"}</button>}>
     <div className="info-grid">
       <InfoCard icon={Zap} label="Method" value={plan?.method.toUpperCase() || method.toUpperCase()} detail={plan ? plan.precision : "Choose a planning method"} tone={plan?.fits_hardware === true ? "success" : "neutral"} />
@@ -3691,28 +3480,6 @@ function Training({ onNotify }: { onNotify: (message: string, tone?: Tone) => vo
         <p className="quiet-note">{planDiff.scope_note}</p>
       </div>}
     </Surface>
-    <Surface title="Adapter rank allocation" eyebrow="TRAINING-STATE ESTIMATE ONLY">
-      <p className="quiet-note">Enter projection dimensions from the local model architecture. The estimate covers LoRA parameters, gradients, and optimizer state. Leave the budget blank to see per-rank estimates without a fit recommendation; reserve separate memory for base weights, activations, and runtime overhead.</p>
-      <label className="field"><span className="field-label-row"><span>Projection targets (JSON array)</span></span><textarea aria-label="Adapter projection targets" rows={5} value={adapterTargetsJson} onChange={(event) => setAdapterTargetsJson(event.target.value)} placeholder={'[{"name":"q_proj","in_features":4096,"out_features":4096,"copies":32}]'} /></label>
-      <div className="two-column-grid">
-        <label className="field"><span className="field-label-row"><span>Remaining adapter-state budget (GiB; blank means unknown)</span></span><input aria-label="Adapter-state budget in GiB" type="number" min="0" max="1000000" step="0.1" value={adapterBudgetGb} onChange={(event) => setAdapterBudgetGb(event.target.value)} /></label>
-        <label className="field"><span className="field-label-row"><span>Minimum rank</span></span><input aria-label="Minimum LoRA rank" type="number" min="1" max="64" step="1" value={adapterMinimumRank} onChange={(event) => setAdapterMinimumRank(event.target.value)} /></label>
-        <label className="field"><span className="field-label-row"><span>Preferred maximum rank</span></span><input aria-label="Preferred LoRA rank" type="number" min="1" max="64" step="1" value={adapterPreferredRank} onChange={(event) => setAdapterPreferredRank(event.target.value)} /></label>
-      </div>
-      <button type="button" className="button secondary-button" onClick={() => void runAdapterAllocation()} disabled={adapterBusy || !adapterTargetsJson.trim()}>{adapterBusy ? "Estimating adapter state…" : "Estimate adapter ranks"}</button>
-      {adapterAllocation && <div className="surface-divider" role="status">
-        <div className="diagnostic-row"><span className={`diagnostic-icon ${adapterAllocation.status === "ready" ? "success" : "warning"}`}><Cpu size={16} /></span><div><b>{adapterAllocation.selected_rank === null ? adapterAllocation.status.replaceAll("_", " ") : `Recommended rank ${adapterAllocation.selected_rank}`}</b><span>Estimated adapter state only; this does not establish full model fit.</span></div><StatusPill tone={adapterAllocation.status === "ready" ? "success" : "warning"}>{adapterAllocation.status.replaceAll("_", " ").toUpperCase()}</StatusPill></div>
-        <div className="table-scroll"><table className="data-table"><caption>Estimated LoRA training state by rank</caption><thead><tr><th>Rank</th><th>Trainable parameters</th><th>Estimated state</th><th>Budget fit</th></tr></thead><tbody>{adapterAllocation.rank_estimates.map((estimate) => <tr key={estimate.rank}><td>{estimate.rank}</td><td>{estimate.trainable_parameters.toLocaleString()}</td><td>{formatBytes(estimate.estimated_training_state_bytes)}</td><td>{estimate.fits_budget === null ? "Unknown" : estimate.fits_budget ? "Fits stated budget" : "Over stated budget"}</td></tr>)}</tbody></table></div>
-        <ul className="quiet-note">{adapterAllocation.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}</ul>
-      </div>}
-    </Surface>
-    <Surface title="Rank measured configuration trials" eyebrow="USES SUPPLIED METRICS · NO NEW RUNS">
-      <p className="quiet-note">Paste configurations with measurements you already collected. KRIYA ranks only the supplied values; this action does not start a benchmark, training, or inference job.</p>
-      <label className="field"><span className="field-label-row"><span>Measured trial JSON</span></span><textarea aria-label="Measured configuration trials" rows={8} value={measuredTrialsJson} onChange={(event) => setMeasuredTrialsJson(event.target.value)} placeholder={'[{"config":{"batch_size":1,"precision":"fp16"},"metrics":{"tokens_per_second":12.4,"peak_memory_gb":8.1,"quality_score":0.92}},{"config":{"batch_size":2,"precision":"bf16"},"metrics":{"tokens_per_second":15.2,"peak_memory_gb":10.4,"quality_score":0.91}}]'} /></label>
-      <label className="field"><span className="field-label-row"><span>Priority</span></span><select aria-label="Measured trial ranking priority" value={measuredTrialPriority} onChange={(event) => setMeasuredTrialPriority(event.target.value as typeof measuredTrialPriority)}><option value="balanced">Balanced</option><option value="speed">Speed</option><option value="quality">Quality</option><option value="memory">Memory</option></select></label>
-      <button type="button" className="button secondary-button" onClick={() => void runMeasuredRanking()} disabled={measuredRankingBusy || !measuredTrialsJson.trim()}>{measuredRankingBusy ? "Ranking supplied measurements…" : "Rank measured trials"}</button>
-      {measuredRanking && <div className="surface-divider" role="status"><div className="diagnostic-row"><span className="diagnostic-icon success"><BarChart3 size={16} /></span><div><b>{measuredRanking.ranking.selected ? "Top supplied configuration" : "No feasible configuration"}</b><span>{measuredRanking.ranking.evaluations.length.toLocaleString()} evaluation record(s) · {measuredRanking.ranking.objective}</span></div><StatusPill tone={measuredRanking.ranking.selected ? "success" : "warning"}>{measuredRanking.ranking.status.toUpperCase()}</StatusPill></div>{measuredRanking.ranking.selected && <pre className="plan-reproducible-json"><code>{JSON.stringify(measuredRanking.ranking.selected, null, 2)}</code></pre>}<p className="quiet-note">{measuredRanking.scope.new_benchmark_runs} new benchmark runs · no training or inference started.</p></div>}
-    </Surface>
     <LocalFineTuningPanel />
   </FeaturePage>;
 }
@@ -3758,14 +3525,6 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
   const [calibrationBinCount, setCalibrationBinCount] = useState("10");
   const [calibrationEvaluationBusy, setCalibrationEvaluationBusy] = useState(false);
   const [calibrationReport, setCalibrationReport] = useState<CalibrationEvaluationReport | null>(null);
-  const [pairedBaselineJson, setPairedBaselineJson] = useState("");
-  const [pairedCandidateJson, setPairedCandidateJson] = useState("");
-  const [pairedMetric, setPairedMetric] = useState("token_f1_micro");
-  const [pairedSeed, setPairedSeed] = useState("42");
-  const [pairedReplicates, setPairedReplicates] = useState("1000");
-  const [pairedHigherIsBetter, setPairedHigherIsBetter] = useState(true);
-  const [pairedBusy, setPairedBusy] = useState(false);
-  const [pairedResult, setPairedResult] = useState<PairedScoresResult | null>(null);
   const calibrationFieldsValid = [calibrationExampleIdField, calibrationLabelField, calibrationProbabilitiesField]
     .every((value) => Boolean(value.trim()))
     && new Set([calibrationExampleIdField.trim(), calibrationLabelField.trim(), calibrationProbabilitiesField.trim()]).size === 3;
@@ -3972,46 +3731,6 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
     }
   };
 
-  const runPairedScoreComparison = async () => {
-    let baseline: Array<{ row_id: string; score: number }>;
-    let candidate: Array<{ row_id: string; score: number }>;
-    try {
-      const parseRows = (raw: string, label: string) => {
-        const parsed: unknown = JSON.parse(raw);
-        if (!Array.isArray(parsed) || parsed.length < 2 || parsed.length > 10_000) throw new Error(`${label} scores must be a JSON array of 2 to 10000 rows.`);
-        const rows = parsed as Array<{ row_id: string; score: number }>;
-        if (rows.some((row) => !row || typeof row !== "object" || typeof row.row_id !== "string" || !row.row_id.trim() || row.row_id.length > 256 || typeof row.score !== "number" || !Number.isFinite(row.score) || Math.abs(row.score) > 1_000_000) || new Set(rows.map((row) => row.row_id)).size !== rows.length) {
-          throw new Error(`${label} rows need unique row_id strings and finite numeric scores within ±1000000.`);
-        }
-        return rows;
-      };
-      baseline = parseRows(pairedBaselineJson, "Baseline");
-      candidate = parseRows(pairedCandidateJson, "Candidate");
-      if (baseline.length !== candidate.length || baseline.some((row) => !candidate.some((other) => other.row_id === row.row_id))) throw new Error("Baseline and candidate must contain exactly the same row IDs.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Paired score rows are not valid JSON.");
-      return;
-    }
-    const seedValue = Number(pairedSeed);
-    const replicateValue = Number(pairedReplicates);
-    if (!/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(pairedMetric.trim()) || !Number.isSafeInteger(seedValue) || seedValue < 0 || !Number.isSafeInteger(replicateValue) || replicateValue < 100 || replicateValue > 5000) {
-      setError("Enter a valid metric name, non-negative seed, and 100 to 5000 bootstrap replicates.");
-      return;
-    }
-    setPairedBusy(true);
-    setPairedResult(null);
-    setError("");
-    try {
-      const result = await kriyaApi.comparePairedScores({ schema_version: 1, baseline, candidate, metric: pairedMetric.trim(), seed: seedValue, replicates: replicateValue, higher_is_better: pairedHigherIsBetter });
-      setPairedResult(result);
-      onNotify(`Paired bootstrap ready for ${result.comparison.row_count.toLocaleString()} matched rows.`, "success");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Paired score comparison failed.");
-    } finally {
-      setPairedBusy(false);
-    }
-  };
-
   const compareSavedExperiments = async () => {
     if (!comparisonBaselineExperimentId || !comparisonCandidateExperimentId) return;
     setComparisonBusy(true);
@@ -4128,24 +3847,6 @@ function Evaluation({ onNotify }: { onNotify: (message: string, tone?: Tone) => 
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Confidence bin</th><th>Examples</th><th>Mean confidence</th><th>Accuracy</th><th>Absolute gap</th></tr></thead><tbody>{calibrationReport.calibration_bins.map((bin) => <tr key={bin.index}><td>{bin.lower_bound.toFixed(2)}–{bin.upper_bound.toFixed(2)}{bin.upper_inclusive ? " (inclusive)" : ""}</td><td>{bin.count.toLocaleString()}</td><td>{bin.average_confidence === null ? "—" : bin.average_confidence.toFixed(3)}</td><td>{bin.accuracy === null ? "—" : bin.accuracy.toFixed(3)}</td><td>{bin.absolute_gap === null ? "—" : bin.absolute_gap.toFixed(3)}</td></tr>)}</tbody></table></div>
         <p className="quiet-note">{calibrationReport.scope_note}</p>
       </div>}
-    </Surface>
-    <Surface title="Paired score bootstrap" eyebrow="PRECOMPUTED SCORES · ROW-ALIGNED">
-      <p className="quiet-note">Paste baseline and candidate score rows with stable row IDs. KRIYA checks that the IDs match, bootstraps paired differences, and returns aggregate statistics only. It does not load a model, run inference, write files, or return the row IDs.</p>
-      <div className="two-column-grid">
-        <label className="field"><span className="field-label-row"><span>Baseline score rows (JSON array)</span></span><textarea aria-label="Baseline paired score rows" rows={7} value={pairedBaselineJson} onChange={(event) => setPairedBaselineJson(event.target.value)} placeholder={'[{"row_id":"example-1","score":0.7},{"row_id":"example-2","score":0.8}]'} /></label>
-        <label className="field"><span className="field-label-row"><span>Candidate score rows (JSON array)</span></span><textarea aria-label="Candidate paired score rows" rows={7} value={pairedCandidateJson} onChange={(event) => setPairedCandidateJson(event.target.value)} placeholder={'[{"row_id":"example-1","score":0.75},{"row_id":"example-2","score":0.82}]'} /></label>
-        <label className="field"><span className="field-label-row"><span>Metric name</span></span><input aria-label="Paired score metric" value={pairedMetric} maxLength={64} onChange={(event) => setPairedMetric(event.target.value)} /></label>
-        <label className="field"><span className="field-label-row"><span>Bootstrap seed</span></span><input aria-label="Paired bootstrap seed" type="number" min="0" step="1" value={pairedSeed} onChange={(event) => setPairedSeed(event.target.value)} /></label>
-        <label className="field"><span className="field-label-row"><span>Bootstrap replicates</span></span><input aria-label="Paired bootstrap replicates" type="number" min="100" max="5000" step="100" value={pairedReplicates} onChange={(event) => setPairedReplicates(event.target.value)} /></label>
-      </div>
-      <label className="setting-row"><span><b>Higher scores are better</b><span>Uncheck for metrics where lower scores represent improvement.</span></span><input aria-label="Higher paired scores are better" type="checkbox" checked={pairedHigherIsBetter} onChange={(event) => setPairedHigherIsBetter(event.target.checked)} /></label>
-      <button type="button" className="button primary-button" onClick={() => void runPairedScoreComparison()} disabled={pairedBusy || !pairedBaselineJson.trim() || !pairedCandidateJson.trim()}>{pairedBusy ? "Bootstrapping paired scores…" : "Compare paired scores"}</button>
-      {pairedResult && <div className="surface-divider" role="status"><div className="info-grid">
-        <InfoCard icon={Gauge} label="Baseline mean" value={pairedResult.comparison.baseline_mean.toFixed(4)} detail={pairedResult.comparison.metric} tone="neutral" />
-        <InfoCard icon={BarChart3} label="Candidate mean" value={pairedResult.comparison.candidate_mean.toFixed(4)} detail={`${pairedResult.comparison.row_count.toLocaleString()} matched rows`} tone="neutral" />
-        <InfoCard icon={CircleGauge} label="Effect" value={pairedResult.comparison.effect.candidate_minus_baseline.toFixed(4)} detail={pairedResult.comparison.effect.direction} tone={pairedResult.comparison.effect.direction === "regressed" ? "warning" : "success"} />
-        <InfoCard icon={Activity} label="95% interval" value={`${pairedResult.comparison.confidence_interval.low.toFixed(4)} to ${pairedResult.comparison.confidence_interval.high.toFixed(4)}`} detail="Paired percentile bootstrap" tone="neutral" />
-      </div><p className="quiet-note">{pairedResult.comparison.scope_note}</p></div>}
     </Surface>
     <Surface title="Evaluation reports" eyebrow="IMMUTABLE / LOCAL HISTORY">
       {evaluationRuns.length ? <div className="module-list">{evaluationRuns.map((run) => <div className="module-row experiment-row" key={run.id}>
@@ -6549,7 +6250,7 @@ function SoftwareUpdatesPage({ onNotify }: { onNotify: (message: string, tone?: 
             <option value="stable">Stable only</option>
           </select>
         </div>
-        {status.installation.source_ref && status.installation.source_ref !== status.installation.release_tag && <p className="quiet-note">Install source reference: <code>{status.installation.source_ref}</code></p>}
+        {status.installation.source_ref && <p className="quiet-note">Install source reference: <code>{status.installation.source_ref}</code></p>}
         {status.release?.html_url && <p className="quiet-note">Release notes: <a href={status.release.html_url} target="_blank" rel="noreferrer">{status.release.name}</a></p>}
         {status.update_note && <InlineAlert tone="info">{status.update_note}</InlineAlert>}
         {status.update_available && supported ? <div className="integration-form-actions">

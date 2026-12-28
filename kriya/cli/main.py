@@ -37,7 +37,6 @@ from kriya.cli.evaluation import register_evaluation_cli
 from kriya.cli.inference import infer_app
 from kriya.cli.llm import llm_app
 from kriya.cli.api import api_app
-from kriya.cli.intelligence import intelligence_app
 from kriya.cli.mobile_bridge import register_mobile_bridge
 from kriya.cli.engine import engine_app
 from kriya.core.hardware import detect_hardware, estimate_model_fit
@@ -117,7 +116,6 @@ app.add_typer(workflow_app, name="workflow")
 app.add_typer(evaluation_app, name="evaluation")
 app.add_typer(infer_app, name="infer")
 app.add_typer(engine_app, name="engine")
-app.add_typer(intelligence_app, name="intelligence")
 register_workflow_cli(workflow_app)
 register_evaluation_cli(evaluation_app)
 

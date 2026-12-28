@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, Field, StrictInt, field_validator
+from pydantic import BaseModel, Field
 
 from kriya.core.fine_tuning import (
     ActiveFineTuningJobError,
@@ -20,36 +20,16 @@ router = APIRouter(prefix="/api/fine-tuning", tags=["local-fine-tuning"])
 
 
 class StartFineTuningRequest(BaseModel):
-    model_config = {"extra": "forbid"}
-
     model_path: str = Field(min_length=1, max_length=4096)
     dataset_path: str = Field(min_length=1, max_length=4096)
     output_dir: str = Field(min_length=1, max_length=4096)
     text_field: str = Field(default="text", min_length=1, max_length=64)
-    max_steps: StrictInt = Field(default=20, ge=1, le=1000)
-    sequence_length: StrictInt = Field(default=512, ge=32, le=2048)
+    max_steps: int = Field(default=20, ge=1, le=1000)
+    sequence_length: int = Field(default=512, ge=32, le=2048)
     learning_rate: float = Field(default=0.0001, ge=0.000001, le=0.01)
-    learning_rate_policy: Literal["constant", "loss_plateau"] = "constant"
-    learning_rate_factor: float = Field(default=0.5, ge=0.1, le=0.9, allow_inf_nan=False)
-    learning_rate_patience: StrictInt = Field(default=2, ge=1, le=100)
-    minimum_learning_rate: float = Field(default=0.000001, ge=0.000001, le=0.01, allow_inf_nan=False)
-    learning_rate_improvement_threshold: float = Field(default=0.001, ge=0, le=0.5, allow_inf_nan=False)
-    lora_rank: StrictInt = Field(default=8, ge=1, le=64)
-    checkpoint_interval: StrictInt = Field(default=0, ge=0, le=1000)
+    lora_rank: int = Field(default=8, ge=1, le=64)
+    checkpoint_interval: int = Field(default=0, ge=0, le=1000)
     output_policy: Literal["new", "empty", "resume"] = "empty"
-
-    @field_validator(
-        "learning_rate_factor",
-        "learning_rate",
-        "minimum_learning_rate",
-        "learning_rate_improvement_threshold",
-        mode="before",
-    )
-    @classmethod
-    def reject_boolean_adaptive_values(cls, value):
-        if isinstance(value, bool):
-            raise ValueError("Adaptive learning-rate values must be numeric, not boolean.")
-        return value
 
 
 @router.get("/runtime")

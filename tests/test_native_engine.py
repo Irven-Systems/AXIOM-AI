@@ -2431,13 +2431,10 @@ def test_qwen2_prompt_uses_chatml_when_template_metadata_is_missing(tmp_path: Pa
     assert source == "qwen2-chatml-fallback"
 
 
-def test_native_prompt_renders_checkpoint_chat_template_in_sandbox(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_native_prompt_renders_checkpoint_chat_template_in_sandbox(tmp_path: Path) -> None:
     pytest.importorskip("jinja2")
     from kriya.core.engine import _format_prompt_for_native_model
 
-    monkeypatch.setenv("KRIYA_MODEL_ROOTS", str(tmp_path))
     template = "{% for message in messages %}{{ '<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>\\n' }}{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{% endif %}"
     (tmp_path / "tokenizer_config.json").write_text(json.dumps({
         "chat_template": template,

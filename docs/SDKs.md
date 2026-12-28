@@ -58,8 +58,6 @@ Both clients expose:
 - Read-only workspace diagnostics, scoped-roadmap audit, bounded privacy-filtered runtime traces, security posture audit and SPDX 2.3 SBOM inventory.
 - Full workspace backup download and restore as a new workspace.
 - Local prediction-job start, list, status, cooperative cancellation and verified restart-resume.
-- Dataset split manifests and local tokenization, adapter allocation plans,
-  paired-score comparisons, and ranking caller-measured training trials.
 
 They do not start telemetry sampling, run model generation, install models,
 call cloud providers, or alter workspace state unless the caller invokes the
@@ -104,45 +102,6 @@ try {
 For very large archives, `downloadWorkspaceBackupStream(workspaceId)`
 returns a standard `ReadableStream<Uint8Array>`. Consume it or cancel it so
 the associated request timeout and response resources are released.
-
-## Dataset and training intelligence
-
-The intelligence methods map to the bounded routes under
-`/api/intelligence`. Split, adapter-allocation, paired-score, and measured-
-trial ranking calls use the read token when API scope enforcement is enabled.
-`tokenize_dataset` / `tokenizeDataset` writes a new token-only dataset and
-requires the write token. Tokenization accepts workspace-relative paths under
-`data/` and `models/`; it does not download a tokenizer or train a model.
-
-| Operation | Python | TypeScript |
-| --- | --- | --- |
-| Create split manifest | `dataset_split_manifest` | `datasetSplitManifest` |
-| Tokenize local dataset | `tokenize_dataset` | `tokenizeDataset` |
-| Estimate adapter rank | `allocate_adapter` | `allocateAdapter` |
-| Compare paired scores | `paired_scores` | `pairedScores` |
-| Rank supplied measurements | `rank_measured_trials` | `rankMeasuredTrials` |
-
-Every request is schema-versioned. For example:
-
-```python
-from kriya_sdk import KriyaClient
-
-with KriyaClient(token="READ_TOKEN", workspace_id="ws-example") as kriya:
-    result = kriya.dataset_split_manifest({
-        "schema_version": 1,
-        "path": "data/train.jsonl",
-        "seed": 42,
-        "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1},
-        "group_field": "document_id",
-    })
-    print(result["manifest"]["splits"]["train"]["row_count"])
-```
-
-Use a write token only for the tokenization method. The SDK does not provide a
-training sweep runner; `rank_measured_trials` ranks measurement records that
-the caller already has. See the [training and dataset intelligence guide](Training-Intelligence.md)
-for row limits, privacy behavior, and details on what each result does not
-prove.
 
 ## Backup and restore
 

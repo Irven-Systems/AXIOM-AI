@@ -1,4 +1,4 @@
-"""Interactive CLI welcome rendered from KRIYA's packaged SVG logo asset."""
+"""Interactive CLI welcome rendered from KRIYA's canonical README SVG."""
 
 from __future__ import annotations
 
