@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import stat
+import threading
+from collections import OrderedDict
 from collections.abc import Collection
 from pathlib import Path
 from typing import BinaryIO
@@ -13,6 +15,14 @@ DEFAULT_SKIP_DIRECTORIES = frozenset({
     ".git", ".venv", "node_modules", "__pycache__",
     "dist", "build", ".kriya",
 })
+_DIRECTORY_ENTRY_CACHE_DIRECTORY_LIMIT = 64
+_DIRECTORY_ENTRY_CACHE_ENTRY_LIMIT = 200_000
+_DIRECTORY_ENTRY_CACHE_ENTRY_COUNT = 0
+_DIRECTORY_ENTRY_CACHE: OrderedDict[
+    tuple[int, int, int, int, int],
+    dict[str, tuple[str, str | os.PathLike[str], os.stat_result, bool]],
+] = OrderedDict()
+_DIRECTORY_ENTRY_CACHE_LOCK = threading.Lock()
 
 
 class SafePathError(ValueError):
@@ -38,6 +48,63 @@ def _parts(raw: str) -> tuple[str, ...]:
     if len(parts[0]) >= 2 and parts[0][1] == ":":
         raise SafePathError("absolute paths are not supported")
     return parts
+
+
+def validate_workspace_output_directory(raw: str, root: Path) -> None:
+    """Validate an existing or new workspace output directory without joining request parts.
+
+    Existing components are selected from directory entries and checked for
+    links. A missing component ends the walk; the core rechecks and creates the
+    destination immediately before starting work.
+    """
+    parts = _parts(raw)
+    if parts[0] == ".kriya":
+        raise SafePathError("Output directory must be outside KRIYA's private metadata directory.")
+
+    supplied_root = Path(root)
+    if supplied_root.is_symlink():
+        raise SafePathError("The workspace root must not be a symbolic link.")
+    try:
+        workspace = supplied_root.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise SafePathError("The workspace root is unavailable.") from exc
+    if workspace != supplied_root or not workspace.is_dir():
+        raise SafePathError("The workspace root must be a canonical directory.")
+
+    current = workspace
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    for part in parts:
+        try:
+            with os.scandir(current) as entries:
+                selected = next((entry for entry in entries if entry.name == part), None)
+        except OSError as exc:
+            raise SafePathError("A workspace output parent could not be inspected safely.") from exc
+        if selected is None:
+            return
+
+        try:
+            metadata = selected.stat(follow_symlinks=False)
+        except OSError as exc:
+            raise SafePathError("A workspace output component changed during validation.") from exc
+        candidate = Path(selected.path)
+        is_junction = getattr(candidate, "is_junction", None)
+        is_reparse_point = bool(
+            (reparse_flag and getattr(metadata, "st_file_attributes", 0) & reparse_flag)
+            or getattr(metadata, "st_reparse_tag", 0)
+        )
+        if selected.is_symlink() or stat.S_ISLNK(metadata.st_mode) or is_reparse_point or (
+            is_junction is not None and is_junction()
+        ):
+            raise SafePathError("Symbolic links and junctions are not supported in output paths.")
+        if not stat.S_ISDIR(metadata.st_mode):
+            raise SafePathError("Output path components must be directories.")
+
+        try:
+            current = Path(os.path.realpath(candidate, strict=True))
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise SafePathError("A workspace output component could not be canonicalized safely.") from exc
+        if current == workspace or not current.is_relative_to(workspace):
+            raise SafePathError("The output path must stay inside the workspace.")
 
 
 def find_existing_relative_path(
@@ -253,7 +320,78 @@ def _selected_entry(directory: int | Path, requested_name: str) -> tuple[str, st
     The request string is never used as a filesystem operand. Only the name
     and path returned by the enumerated directory entry cross the open boundary.
     """
+    global _DIRECTORY_ENTRY_CACHE_ENTRY_COUNT
     try:
+        if isinstance(directory, int):
+            directory_info = os.fstat(directory)
+            cache_key = (
+                directory_info.st_dev,
+                directory_info.st_ino,
+                directory_info.st_mtime_ns,
+                directory_info.st_ctime_ns,
+                getattr(
+                    directory_info,
+                    "st_birthtime_ns",
+                    int(getattr(directory_info, "st_birthtime", 0) * 1_000_000_000),
+                ),
+            )
+            with _DIRECTORY_ENTRY_CACHE_LOCK:
+                selected_index = _DIRECTORY_ENTRY_CACHE.get(cache_key)
+                if selected_index is not None:
+                    _DIRECTORY_ENTRY_CACHE.move_to_end(cache_key)
+            if selected_index is None:
+                selected_index = {}
+                with os.scandir(directory) as entries:
+                    for entry in entries:
+                        metadata = entry.stat(follow_symlinks=False)
+                        reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+                        is_link_like = (
+                            entry.is_symlink()
+                            or stat.S_ISLNK(metadata.st_mode)
+                            or bool(getattr(metadata, "st_reparse_tag", 0))
+                            or bool(
+                                reparse_flag
+                                and getattr(metadata, "st_file_attributes", 0) & reparse_flag
+                            )
+                        )
+                        selected_index[entry.name] = (
+                            entry.name,
+                            entry.path,
+                            metadata,
+                            is_link_like,
+                        )
+                after_scan = os.fstat(directory)
+                after_key = (
+                    after_scan.st_dev,
+                    after_scan.st_ino,
+                    after_scan.st_mtime_ns,
+                    after_scan.st_ctime_ns,
+                    getattr(
+                        after_scan,
+                        "st_birthtime_ns",
+                        int(getattr(after_scan, "st_birthtime", 0) * 1_000_000_000),
+                    ),
+                )
+                if after_key == cache_key:
+                    with _DIRECTORY_ENTRY_CACHE_LOCK:
+                        if len(selected_index) <= _DIRECTORY_ENTRY_CACHE_ENTRY_LIMIT:
+                            if cache_key in _DIRECTORY_ENTRY_CACHE:
+                                replaced = _DIRECTORY_ENTRY_CACHE.pop(cache_key)
+                                _DIRECTORY_ENTRY_CACHE_ENTRY_COUNT -= len(replaced)
+                            _DIRECTORY_ENTRY_CACHE[cache_key] = selected_index
+                            _DIRECTORY_ENTRY_CACHE_ENTRY_COUNT += len(selected_index)
+                            _DIRECTORY_ENTRY_CACHE.move_to_end(cache_key)
+                            while (
+                                len(_DIRECTORY_ENTRY_CACHE) > _DIRECTORY_ENTRY_CACHE_DIRECTORY_LIMIT
+                                or _DIRECTORY_ENTRY_CACHE_ENTRY_COUNT > _DIRECTORY_ENTRY_CACHE_ENTRY_LIMIT
+                            ):
+                                _key, removed = _DIRECTORY_ENTRY_CACHE.popitem(last=False)
+                                _DIRECTORY_ENTRY_CACHE_ENTRY_COUNT -= len(removed)
+            selected = selected_index.get(requested_name)
+            if selected is None:
+                raise FileNotFoundError("Workspace path component was not found.")
+            return selected
+
         with os.scandir(directory) as entries:
             selected = next((entry for entry in entries if entry.name == requested_name), None)
             if selected is None:

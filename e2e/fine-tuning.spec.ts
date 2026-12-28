@@ -28,6 +28,11 @@ test("Training page submits a bounded local LoRA job and displays its status", a
       max_steps: 3,
       sequence_length: 64,
       learning_rate: 0.0001,
+      learning_rate_policy: "constant",
+      learning_rate_factor: 0.5,
+      learning_rate_patience: 2,
+      minimum_learning_rate: 0.000001,
+      learning_rate_improvement_threshold: 0.001,
       lora_rank: 4,
       checkpoint_interval: 2,
       output_policy: "empty",
@@ -157,8 +162,8 @@ test("Training page submits a bounded local LoRA job and displays its status", a
   await page.getByLabel("JSONL training dataset").fill("/data/train.jsonl");
   await page.getByLabel("Adapter output directory").fill("/runs/adapter");
   await page.getByLabel("Maximum optimization steps").fill("3");
-  await page.getByLabel("Sequence length").fill("64");
-  await page.getByLabel("LoRA rank").fill("4");
+  await page.getByLabel("Sequence length", { exact: true }).fill("64");
+  await page.getByLabel("LoRA rank", { exact: true }).fill("4");
   await page.getByLabel("Checkpoint interval (steps)").fill("2");
   await page.getByLabel("Output path policy").selectOption("empty");
 
@@ -194,6 +199,11 @@ test("Training page submits a bounded local LoRA job and displays its status", a
     max_steps: 3,
     sequence_length: 64,
     learning_rate: 0.0001,
+    learning_rate_policy: "constant",
+    learning_rate_factor: 0.5,
+    learning_rate_patience: 2,
+    minimum_learning_rate: 0.000001,
+    learning_rate_improvement_threshold: 0.001,
     lora_rank: 4,
     checkpoint_interval: 2,
     output_policy: "empty",
@@ -210,4 +220,75 @@ test("Training page submits a bounded local LoRA job and displays its status", a
   expect((await cancellationResponse).status()).toBe(200);
   await expect(jobStatus).toContainText(/cancelling/i);
   await expect(page.getByRole("button", { name: "Cancel training" })).toHaveCount(0);
+});
+
+test("Training page submits bounded adaptive learning-rate settings", async ({ page }) => {
+  let submitted: Record<string, unknown> | undefined;
+  const job = {
+    schema_version: 1,
+    id: "cccccccccccccccccccccccccccccccc",
+    status: "queued",
+    config: {
+      model_path: "/models/base",
+      dataset_path: "/data/train.jsonl",
+      output_dir: "/runs/adapter",
+      text_field: "text",
+      max_steps: 20,
+      sequence_length: 512,
+      learning_rate: 0.0001,
+      learning_rate_policy: "loss_plateau",
+      learning_rate_factor: 0.4,
+      learning_rate_patience: 5,
+      minimum_learning_rate: 0.00001,
+      learning_rate_improvement_threshold: 0.002,
+      lora_rank: 8,
+      checkpoint_interval: 0,
+      output_policy: "empty",
+    },
+    cancellation: { requestable: false },
+    completed_steps: 0,
+    loss: null,
+    error: null,
+    logs: ["Job queued."],
+  };
+  await ensureAuthenticated(page);
+  await page.route("**/api/fine-tuning/**", async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    if (pathname.endsWith("/runtime") && request.method() === "GET") {
+      await route.fulfill({ json: { backend: "transformers-peft-local-lora", can_start: true, packages: { torch: true, transformers: true, peft: true }, model_loading: "local_files_only", scope_note: "Local model only." } });
+      return;
+    }
+    if (pathname.endsWith("/jobs") && request.method() === "GET") {
+      await route.fulfill({ json: { jobs: [] } });
+      return;
+    }
+    if (pathname.endsWith("/jobs") && request.method() === "POST") {
+      submitted = request.postDataJSON() as Record<string, unknown>;
+      await route.fulfill({ status: 202, json: job });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/?page=training");
+  await page.getByLabel("Local base model directory").fill("/models/base");
+  await page.getByLabel("JSONL training dataset").fill("/data/train.jsonl");
+  await page.getByLabel("Adapter output directory").fill("/runs/adapter");
+  await page.getByLabel("Learning-rate policy").selectOption("loss_plateau");
+  await page.getByLabel("Learning-rate reduction factor").fill("0.4");
+  await page.getByLabel("Learning-rate plateau patience").fill("5");
+  await page.getByLabel("Minimum learning rate").fill("0.00001");
+  await page.getByLabel("Learning-rate improvement threshold").fill("0.002");
+  await expect(page.getByLabel("Learning-rate reduction factor")).toBeEnabled();
+  const startButton = page.getByRole("button", { name: "Start local fine-tuning" });
+  await expect(startButton).toBeEnabled({ timeout: 10_000 });
+  await startButton.click();
+  await expect.poll(() => submitted).toMatchObject({
+    learning_rate_policy: "loss_plateau",
+    learning_rate_factor: 0.4,
+    learning_rate_patience: 5,
+    minimum_learning_rate: 0.00001,
+    learning_rate_improvement_threshold: 0.002,
+  });
 });

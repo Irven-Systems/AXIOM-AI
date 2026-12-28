@@ -9,6 +9,7 @@ export default defineConfig([
       "dist/**",
       "coverage/**",
       "kriya/webui/**",
+      ".venv/**",
     ],
   },
   {

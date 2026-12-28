@@ -1,12 +1,26 @@
 import { KriyaAPIError, KriyaConfigurationError, KriyaNetworkError, type KriyaErrorEnvelope } from "./errors.js";
 import type {
   KriyaAPIContractMetadata,
+  KriyaAutonomousExperimentResult,
+  KriyaAutonomousExperimentStartRequest,
+  KriyaAdapterAllocationRequest,
+  KriyaAdapterAllocationResult,
   KriyaClientOptions,
+  KriyaDatasetSplitRequest,
+  KriyaDatasetSplitResult,
+  KriyaDatasetTokenizeRequest,
+  KriyaDatasetTokenizeResult,
   KriyaEngineStatus,
   KriyaEngineTelemetry,
+  KriyaFineTuningJob,
+  KriyaFineTuningStartRequest,
   KriyaHealth,
   KriyaKnowledgeBase,
+  KriyaPairedScoresRequest,
+  KriyaPairedScoresResult,
   KriyaPluginManifestRegistry,
+  KriyaRankMeasuredTrialsRequest,
+  KriyaRankMeasuredTrialsResult,
   KriyaPredictionJobCancelResult,
   KriyaPredictionJobPage,
   KriyaPredictionJobStartRequest,
@@ -506,6 +520,255 @@ export class KriyaClient {
       `/api/workspace/knowledge-bases/${encodeURIComponent(baseId)}/search`,
       { jsonBody: { query, ...options } },
     );
+  }
+
+  datasetSplitManifest(request: KriyaDatasetSplitRequest): Promise<KriyaDatasetSplitResult> {
+    if (!request || request.schema_version !== 1 || !request.path?.trim() || request.path.length > 512) {
+      throw new KriyaConfigurationError("Dataset split request needs schema_version 1 and a path of 1 to 512 characters.");
+    }
+    if (!request.path.toLowerCase().endsWith(".jsonl")) {
+      throw new KriyaConfigurationError("Dataset split path must end in .jsonl.");
+    }
+    if (request.seed !== undefined && !((typeof request.seed === "string" && request.seed.length <= 128) || (typeof request.seed === "number" && Number.isSafeInteger(request.seed)))) {
+      throw new KriyaConfigurationError("Dataset split seed must be a short string or safe integer.");
+    }
+    if (request.ratios) {
+      const values = [request.ratios.train, request.ratios.validation, request.ratios.test];
+      if (values.some((value) => !Number.isFinite(value) || value < 0 || value > 1) || Math.abs(values.reduce((sum, value) => sum + value, 0) - 1) > 1e-9 || request.ratios.train <= 0) {
+        throw new KriyaConfigurationError("Dataset split ratios must be finite, sum to 1, and allocate rows to training.");
+      }
+    }
+    return this.request("POST", "/api/intelligence/dataset/splits", { jsonBody: request });
+  }
+
+  tokenizeDataset(request: KriyaDatasetTokenizeRequest): Promise<KriyaDatasetTokenizeResult> {
+    if (!request || request.schema_version !== 1) {
+      throw new KriyaConfigurationError("Dataset tokenization request needs schema_version 1.");
+    }
+    for (const [field, value] of [["source_path", request.source_path], ["tokenizer_path", request.tokenizer_path], ["output_path", request.output_path]] as const) {
+      if (typeof value !== "string" || !value.trim() || value.length > 512) {
+        throw new KriyaConfigurationError(`${field} must contain 1 to 512 characters.`);
+      }
+    }
+    if (!request.source_path.toLowerCase().endsWith(".jsonl") || !request.output_path.toLowerCase().endsWith(".jsonl")) {
+      throw new KriyaConfigurationError("Dataset source and output paths must end in .jsonl.");
+    }
+    if (request.source_path === request.output_path) {
+      throw new KriyaConfigurationError("Tokenized output path must differ from the source dataset.");
+    }
+    return this.request("POST", "/api/intelligence/dataset/tokenize", { jsonBody: request });
+  }
+
+  allocateAdapter(request: KriyaAdapterAllocationRequest): Promise<KriyaAdapterAllocationResult> {
+    if (!request || request.schema_version !== 1 || !Array.isArray(request.targets) || request.targets.length < 1 || request.targets.length > 256) {
+      throw new KriyaConfigurationError("Adapter allocation requires schema_version 1 and between 1 and 256 targets.");
+    }
+    const names = new Set<string>();
+    for (const target of request.targets) {
+      if (!target.name?.trim() || target.name.length > 128 || names.has(target.name.trim())) {
+        throw new KriyaConfigurationError("Adapter target names must be unique and contain 1 to 128 characters.");
+      }
+      names.add(target.name.trim());
+      for (const [field, value, maximum] of [["in_features", target.in_features, 1_000_000], ["out_features", target.out_features, 1_000_000], ["copies", target.copies ?? 1, 100_000]] as const) {
+        if (!Number.isSafeInteger(value) || value < 1 || value > maximum) {
+          throw new KriyaConfigurationError(`Adapter target ${field} must be an integer from 1 to ${maximum}.`);
+        }
+      }
+    }
+    const memory = request.remaining_memory_bytes;
+    if (memory !== undefined && memory !== null && (!Number.isSafeInteger(memory) || memory < 0)) {
+      throw new KriyaConfigurationError("remaining_memory_bytes must be a non-negative safe integer or null.");
+    }
+    return this.request("POST", "/api/intelligence/adapters/allocate", { jsonBody: request });
+  }
+
+  pairedScores(request: KriyaPairedScoresRequest): Promise<KriyaPairedScoresResult> {
+    if (!request || request.schema_version !== 1 || !request.metric?.trim() || !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(request.metric)) {
+      throw new KriyaConfigurationError("Paired score comparison needs schema_version 1 and a valid metric name.");
+    }
+    if (!Array.isArray(request.baseline) || !Array.isArray(request.candidate) || request.baseline.length < 2 || request.baseline.length > 10_000 || request.baseline.length !== request.candidate.length) {
+      throw new KriyaConfigurationError("Paired scores require matching baseline and candidate rows between 2 and 10000.");
+    }
+    const baselineIds = new Set<string>();
+    const candidateIds = new Set<string>();
+    for (const [label, rows, ids] of [["Baseline", request.baseline, baselineIds], ["Candidate", request.candidate, candidateIds]] as const) {
+      for (const row of rows) {
+        if (!row.row_id?.trim() || row.row_id.length > 256 || !Number.isFinite(row.score) || Math.abs(row.score) > 1_000_000 || ids.has(row.row_id)) {
+          throw new KriyaConfigurationError(`${label} score rows require unique IDs and finite scores within ±1000000.`);
+        }
+        ids.add(row.row_id);
+      }
+    }
+    if (baselineIds.size !== candidateIds.size || [...baselineIds].some((id) => !candidateIds.has(id))) {
+      throw new KriyaConfigurationError("Baseline and candidate score rows must have identical row IDs.");
+    }
+    return this.request("POST", "/api/intelligence/evaluation/paired-scores", { jsonBody: request });
+  }
+
+  rankMeasuredTrials(request: KriyaRankMeasuredTrialsRequest): Promise<KriyaRankMeasuredTrialsResult> {
+    if (!request || request.schema_version !== 1 || !Array.isArray(request.trials) || request.trials.length < 1 || request.trials.length > 64) {
+      throw new KriyaConfigurationError("Measured trial ranking requires schema_version 1 and between 1 and 64 trials.");
+    }
+    for (const trial of request.trials) {
+      const config = trial?.config;
+      if (!config || Object.keys(config).length === 0 || Object.keys(config).length > 32 || Object.entries(config).some(([key, value]) => !key || key.length > 100 || (typeof value === "string" && value.length > 256) || (typeof value !== "string" && typeof value !== "boolean" && (typeof value !== "number" || !Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value)))))) {
+        throw new KriyaConfigurationError("Measured trial configurations need 1 to 32 fields with finite, JSON-safe scalar values.");
+      }
+      const metrics = trial.metrics;
+      const supportedMetrics = new Set(["tokens_per_second", "peak_memory_gb", "quality_score"]);
+      if (!metrics || Object.keys(metrics).length < 1 || Object.keys(metrics).length > 3 || Object.keys(metrics).some((key) => !supportedMetrics.has(key)) || Object.entries(metrics).some(([key, value]) => !Number.isFinite(value) || value < 0 || (key === "peak_memory_gb" && value === 0) || (key === "quality_score" && value > 1))) {
+        throw new KriyaConfigurationError("Measured trial metrics must use supported names and finite values within their documented ranges.");
+      }
+    }
+    const maxEvaluations = request.max_evaluations ?? 64;
+    if (!Number.isSafeInteger(maxEvaluations) || maxEvaluations < request.trials.length || maxEvaluations > 64) {
+      throw new KriyaConfigurationError("max_evaluations must be an integer from the number of trials through 64.");
+    }
+    return this.request("POST", "/api/intelligence/optimizer/rank-measured-trials", { jsonBody: { ...request, max_evaluations: maxEvaluations } });
+  }
+
+  startFineTuningJob(request: KriyaFineTuningStartRequest): Promise<KriyaFineTuningJob> {
+    if (!request || typeof request !== "object") {
+      throw new KriyaConfigurationError("Fine-tuning request must be an object.");
+    }
+    const allowedFields = new Set([
+      "model_path", "dataset_path", "output_dir", "text_field", "max_steps", "sequence_length",
+      "learning_rate", "learning_rate_policy", "learning_rate_factor", "learning_rate_patience",
+      "minimum_learning_rate", "learning_rate_improvement_threshold", "lora_rank", "checkpoint_interval", "output_policy",
+    ]);
+    if (Object.keys(request).some((key) => !allowedFields.has(key))) {
+      throw new KriyaConfigurationError("Fine-tuning request contains unsupported fields.");
+    }
+    for (const [field, value] of [["model_path", request.model_path], ["dataset_path", request.dataset_path], ["output_dir", request.output_dir]] as const) {
+      if (typeof value !== "string" || !value.trim() || value.length > 4096) {
+        throw new KriyaConfigurationError(`${field} must contain 1 to 4096 characters.`);
+      }
+    }
+    if (request.text_field !== undefined && (typeof request.text_field !== "string" || !request.text_field.trim() || request.text_field.length > 64)) {
+      throw new KriyaConfigurationError("text_field must contain 1 to 64 characters.");
+    }
+    const integerBounds = [
+      ["max_steps", request.max_steps ?? 20, 1, 1000],
+      ["sequence_length", request.sequence_length ?? 512, 32, 2048],
+      ["lora_rank", request.lora_rank ?? 8, 1, 64],
+      ["checkpoint_interval", request.checkpoint_interval ?? 0, 0, 1000],
+      ["learning_rate_patience", request.learning_rate_patience ?? 2, 1, 100],
+    ] as const;
+    for (const [field, value, minimum, maximum] of integerBounds) {
+      if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+        throw new KriyaConfigurationError(`${field} must be an integer between ${minimum} and ${maximum}.`);
+      }
+    }
+    const learningRate = request.learning_rate ?? 0.0001;
+    const factor = request.learning_rate_factor ?? 0.5;
+    const minimumRate = request.minimum_learning_rate ?? 0.000001;
+    const improvementThreshold = request.learning_rate_improvement_threshold ?? 0.001;
+    const policy = request.learning_rate_policy ?? "constant";
+    if (!Number.isFinite(learningRate) || learningRate < 0.000001 || learningRate > 0.01) {
+      throw new KriyaConfigurationError("learning_rate must be finite and between 0.000001 and 0.01.");
+    }
+    if (policy !== "constant" && policy !== "loss_plateau") {
+      throw new KriyaConfigurationError("learning_rate_policy must be constant or loss_plateau.");
+    }
+    if (!Number.isFinite(factor) || factor < 0.1 || factor > 0.9) {
+      throw new KriyaConfigurationError("learning_rate_factor must be finite and between 0.1 and 0.9.");
+    }
+    if (!Number.isFinite(minimumRate) || minimumRate < 0.000001 || minimumRate > learningRate) {
+      throw new KriyaConfigurationError("minimum_learning_rate must be at least 0.000001 and no greater than learning_rate.");
+    }
+    if (!Number.isFinite(improvementThreshold) || improvementThreshold < 0 || improvementThreshold > 0.5) {
+      throw new KriyaConfigurationError("learning_rate_improvement_threshold must be finite and between 0 and 0.5.");
+    }
+    if (request.output_policy !== undefined && !["new", "empty", "resume"].includes(request.output_policy)) {
+      throw new KriyaConfigurationError("output_policy must be new, empty or resume.");
+    }
+    if (request.output_policy === "resume" && (request.checkpoint_interval ?? 0) === 0) {
+      throw new KriyaConfigurationError("Resume policy requires a non-zero checkpoint interval.");
+    }
+    return this.request("POST", "/api/fine-tuning/jobs", { jsonBody: request });
+  }
+
+  private validateAutonomousExperimentId(experimentId: string): void {
+    if (typeof experimentId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(experimentId)) {
+      throw new KriyaConfigurationError("Autonomous experiment ID must contain 1 to 64 safe identifier characters.");
+    }
+  }
+
+  startAutonomousExperiment(request: KriyaAutonomousExperimentStartRequest): Promise<KriyaAutonomousExperimentResult> {
+    if (!request || typeof request !== "object" || Array.isArray(request)) {
+      throw new KriyaConfigurationError("Autonomous experiment request must be an object.");
+    }
+    const allowedFields = new Set([
+      "model_path", "dataset_path", "output_dir", "objective", "time_budget_seconds",
+      "memory_budget_bytes", "max_steps", "max_trials", "sequence_length", "text_field",
+      "seed", "experiment_id",
+    ]);
+    if (Object.keys(request).some((key) => !allowedFields.has(key))) {
+      throw new KriyaConfigurationError("Autonomous experiment request contains unsupported fields.");
+    }
+    for (const [field, value] of [["model_path", request.model_path], ["dataset_path", request.dataset_path], ["output_dir", request.output_dir]] as const) {
+      if (value === undefined || value === null) {
+        if (field === "output_dir") continue;
+        throw new KriyaConfigurationError(`${field} must be a workspace-relative path.`);
+      }
+      if (
+        typeof value !== "string" || !value || value.length > 4096
+        || value.trim() !== value
+        || value.startsWith("/") || value.startsWith("\\") || value.includes("\\")
+        || value.startsWith("~") || /^[A-Za-z]:/.test(value)
+        || Array.from(value).some((character) => {
+          const code = character.codePointAt(0) ?? 0;
+          return code < 32 || code === 127;
+        })
+        || value.split("/").some((part) => part === "" || part === "." || part === "..")
+      ) {
+        throw new KriyaConfigurationError(`${field} must be a safe workspace-relative path.`);
+      }
+    }
+    const objective = request.objective ?? "accuracy";
+    if (!["accuracy", "quality", "speed", "balanced"].includes(objective)) {
+      throw new KriyaConfigurationError("objective must be accuracy, quality, speed or balanced.");
+    }
+    const integerBounds = [
+      ["time_budget_seconds", request.time_budget_seconds ?? 3600, 15, 604800],
+      ["max_steps", request.max_steps ?? 12, 1, 1000],
+      ["max_trials", request.max_trials ?? 6, 2, 12],
+      ["sequence_length", request.sequence_length ?? 128, 32, 2048],
+      ["seed", request.seed ?? 1729, 0, 2 ** 31 - 1],
+    ] as const;
+    for (const [field, value, minimum, maximum] of integerBounds) {
+      if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+        throw new KriyaConfigurationError(`${field} must be an integer between ${minimum} and ${maximum}.`);
+      }
+    }
+    if (request.memory_budget_bytes !== undefined && request.memory_budget_bytes !== null && (
+      !Number.isSafeInteger(request.memory_budget_bytes)
+      || request.memory_budget_bytes < 256 * 1024 * 1024
+      || request.memory_budget_bytes > Number.MAX_SAFE_INTEGER
+    )) {
+      throw new KriyaConfigurationError("memory_budget_bytes must be a safe integer of at least 256 MiB.");
+    }
+    const textField = request.text_field ?? "text";
+    if (!/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(textField)) {
+      throw new KriyaConfigurationError("text_field must be a valid JSON field name of at most 64 characters.");
+    }
+    if (request.experiment_id !== undefined) this.validateAutonomousExperimentId(request.experiment_id);
+    return this.request("POST", "/api/autonomous-experiments", { jsonBody: request });
+  }
+
+  autonomousExperiment(experimentId: string): Promise<KriyaAutonomousExperimentResult> {
+    this.validateAutonomousExperimentId(experimentId);
+    return this.request("GET", `/api/autonomous-experiments/${encodeURIComponent(experimentId)}`);
+  }
+
+  cancelAutonomousExperiment(experimentId: string): Promise<KriyaAutonomousExperimentResult> {
+    this.validateAutonomousExperimentId(experimentId);
+    return this.request("POST", `/api/autonomous-experiments/${encodeURIComponent(experimentId)}/cancel`, { jsonBody: {} });
+  }
+
+  resumeAutonomousExperiment(experimentId: string): Promise<KriyaAutonomousExperimentResult> {
+    this.validateAutonomousExperimentId(experimentId);
+    return this.request("POST", `/api/autonomous-experiments/${encodeURIComponent(experimentId)}/resume`, { jsonBody: {} });
   }
 
 

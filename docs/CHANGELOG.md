@@ -1,5 +1,58 @@
 # Changelog
 
+## Unreleased — autonomous local training
+
+- Added `kriya train auto` and shared HTTP, MCP, Python SDK, TypeScript SDK,
+  and Control Center operations for starting, inspecting, pausing, and resuming
+  one durable local experiment through the same orchestration engine.
+- Added persistent experiment/trial state, leakage-aware split artifacts,
+  worker checkpoint lineage, measured validation and memory observations,
+  bounded time and memory budgets, adapter export hashes, and reload checks.
+- Connected training and evaluation to a durable per-workspace SQLite compute
+  lease scheduler. Lease loss cooperatively stops active work; capacity and
+  measured memory remain explicitly separated from heuristic estimates.
+- Added an executable benchmark harness for local PEFT and Kriya trials. It
+  records unsupported backends and unrun ablations instead of fabricating
+  results; comparative benchmark matrices remain operator-run.
+- The synthetic local end-to-end test exercises candidate workers, measured
+  selection, durable admission, persisted experiment reuse, held-out evaluation,
+  export, and adapter reload. Physical CUDA/ROCm verification is still pending.
+- Safe workspace file opens now reuse bounded directory-entry indexes keyed by
+  pinned directory identity and change times; a changed directory is rescanned,
+  and every file is still opened without following symlinks and checked against
+  the enumerated entry. Plugin manifest writes also serialize threads per
+  workspace before taking the inter-process lock.
+
+## Unreleased — bounded training and dataset intelligence
+
+- Added local tokenized-JSONL preparation with injected/local-only tokenizers,
+  bounded rows/bytes/tokens, truncation accounting, tokenization and source
+  fingerprints, privacy-aware manifests, atomic new-file publication, and
+  deterministic train/validation/test row-index manifests. Exact duplicates
+  remain in one split; null group keys remain unassigned unless exact duplicate
+  detection groups the rows. Dataset values are omitted from manifests.
+- Added schema-versioned API, CLI, and MCP surfaces for split manifests,
+  local tokenization, adapter-state rank estimates, paired score bootstraps,
+  and ranking caller-measured trials; added typed Python and TypeScript SDK
+  methods. Tokenization is the only file-writing operation in this group.
+- Added bounded in-memory configuration search with an injected evaluator,
+  resource ceilings, elapsed-time and evaluation limits, cooperative
+  cancellation, and result ranking. The optimizer route ranks metrics already
+  supplied by the caller; it does not start benchmark or training trials.
+- Added optional loss-plateau learning-rate recovery to local LoRA fine-tuning.
+  Constant-rate behavior remains the default, and policy/controller state is
+  checkpointed for compatible resume.
+- Added an in-process per-device FIFO memory-reservation scheduler and an
+  explicit `run_finetuning_with_compute_reservation(...)` wrapper for
+  synchronous local fine-tuning. The wrapper holds the caller-declared
+  reservation through the run; five focused integration tests passed. Capacity
+  and footprint are not inferred or verified. Standard CLI/API jobs and
+  inference runners do not use the wrapper. Also added a synthetic local
+  training-backend smoke script with explicit CPU/MPS/CUDA/ROCm selection; the
+  smoke is not a benchmark, model-fit check, or quality evaluation. See
+  [Training and dataset intelligence](Training-Intelligence.md) for the full
+  limits and integration boundaries.
+
 ## Unreleased — redacted local frontend error reporting
 
 - Added a 50-entry in-memory frontend error ring buffer that stores only timestamps, allowlisted source/category/error names, page IDs, and HTTP status codes; ignores raw messages, stacks, URLs, request IDs, headers, request bodies, prompts, dataset values, credentials, and environment values.

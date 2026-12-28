@@ -1,8 +1,24 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Activity, Cpu, Play, RefreshCcw, Square } from "lucide-react";
-import { kriyaApi, type FineTuningJob, type FineTuningRuntime } from "../api/client";
+import { kriyaApi, type AutonomousExperimentSummary, type FineTuningJob, type FineTuningRuntime } from "../api/client";
 
 const activeStates = new Set(["queued", "running", "cancelling", "finalizing"]);
+const activeExperimentStates = new Set(["created", "queued", "running"]);
+
+function isWorkspaceRelativePath(value: string): boolean {
+  return Boolean(value.trim())
+    && value === value.trim()
+    && !value.startsWith("/")
+    && !value.startsWith("\\")
+    && !value.startsWith("~")
+    && !/^[A-Za-z]:/.test(value)
+    && !value.includes("\\")
+    && !Array.from(value).some((character) => {
+      const code = character.codePointAt(0) ?? 0;
+      return code < 32 || code === 127;
+    })
+    && value.split("/").every((part) => part && part !== "." && part !== "..");
+}
 
 export default function LocalFineTuningPanel() {
   const [runtime, setRuntime] = useState<FineTuningRuntime | null>(null);
@@ -18,9 +34,28 @@ export default function LocalFineTuningPanel() {
   const [maxSteps, setMaxSteps] = useState("20");
   const [sequenceLength, setSequenceLength] = useState("512");
   const [learningRate, setLearningRate] = useState("0.0001");
+  const [learningRatePolicy, setLearningRatePolicy] = useState<"constant" | "loss_plateau">("constant");
+  const [learningRateFactor, setLearningRateFactor] = useState("0.5");
+  const [learningRatePatience, setLearningRatePatience] = useState("2");
+  const [minimumLearningRate, setMinimumLearningRate] = useState("0.000001");
+  const [learningRateImprovementThreshold, setLearningRateImprovementThreshold] = useState("0.001");
   const [loraRank, setLoraRank] = useState("8");
   const [checkpointInterval, setCheckpointInterval] = useState("0");
   const [outputPolicy, setOutputPolicy] = useState<"new" | "empty" | "resume">("empty");
+  const [experiment, setExperiment] = useState<AutonomousExperimentSummary | null>(null);
+  const [autoModelPath, setAutoModelPath] = useState("models/");
+  const [autoDatasetPath, setAutoDatasetPath] = useState("data/");
+  const [autoOutputDir, setAutoOutputDir] = useState("");
+  const [autoObjective, setAutoObjective] = useState<"accuracy" | "quality" | "speed" | "balanced">("accuracy");
+  const [autoTimeMinutes, setAutoTimeMinutes] = useState("120");
+  const [autoMemoryMib, setAutoMemoryMib] = useState("");
+  const [autoMaxSteps, setAutoMaxSteps] = useState("12");
+  const [autoMaxTrials, setAutoMaxTrials] = useState("6");
+  const [autoSequenceLength, setAutoSequenceLength] = useState("128");
+  const [autoTextField, setAutoTextField] = useState("text");
+  const [autoSeed, setAutoSeed] = useState("1729");
+  const [autoStarting, setAutoStarting] = useState(false);
+  const [autoChangingState, setAutoChangingState] = useState(false);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -75,6 +110,18 @@ export default function LocalFineTuningPanel() {
     return () => window.clearInterval(timer);
   }, [job?.id, job?.status]);
 
+  useEffect(() => {
+    if (!experiment || !activeExperimentStates.has(experiment.status)) return;
+    const timer = window.setInterval(() => {
+      kriyaApi.autonomousExperiment(experiment.id).then((result) => {
+        setExperiment(result.experiment);
+      }).catch((cause: unknown) => {
+        setError(cause instanceof Error ? cause.message : "Could not refresh the autonomous experiment.");
+      });
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [experiment?.id, experiment?.status]);
+
   const run = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setStarting(true);
@@ -88,6 +135,11 @@ export default function LocalFineTuningPanel() {
         max_steps: Number(maxSteps),
         sequence_length: Number(sequenceLength),
         learning_rate: Number(learningRate),
+        learning_rate_policy: learningRatePolicy,
+        learning_rate_factor: Number(learningRateFactor),
+        learning_rate_patience: Number(learningRatePatience),
+        minimum_learning_rate: Number(minimumLearningRate),
+        learning_rate_improvement_threshold: Number(learningRateImprovementThreshold),
         lora_rank: Number(loraRank),
         checkpoint_interval: Number(checkpointInterval),
         output_policy: outputPolicy,
@@ -117,12 +169,91 @@ export default function LocalFineTuningPanel() {
     }
   };
 
+  const runAutonomous = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAutoStarting(true);
+    setError("");
+    try {
+      const result = await kriyaApi.startAutonomousExperiment({
+        model_path: autoModelPath.trim(),
+        dataset_path: autoDatasetPath.trim(),
+        output_dir: autoOutputDir.trim() || undefined,
+        objective: autoObjective,
+        time_budget_seconds: Number(autoTimeMinutes) * 60,
+        memory_budget_bytes: autoMemoryMib.trim() ? Number(autoMemoryMib) * 1024 * 1024 : null,
+        max_steps: Number(autoMaxSteps),
+        max_trials: Number(autoMaxTrials),
+        sequence_length: Number(autoSequenceLength),
+        text_field: autoTextField.trim() || "text",
+        seed: Number(autoSeed),
+      });
+      setExperiment(result.experiment);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Autonomous experiment could not be started.");
+    } finally {
+      setAutoStarting(false);
+    }
+  };
+
+  const changeExperimentState = async (action: "pause" | "resume") => {
+    if (!experiment) return;
+    setAutoChangingState(true);
+    setError("");
+    try {
+      const result = action === "pause"
+        ? await kriyaApi.cancelAutonomousExperiment(experiment.id)
+        : await kriyaApi.resumeAutonomousExperiment(experiment.id);
+      setExperiment(result.experiment);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : `Experiment ${action} request failed.`);
+    } finally {
+      setAutoChangingState(false);
+    }
+  };
+
   const busy = Boolean(job && activeStates.has(job.status));
   const checkpointControlsValid = Number.isInteger(Number(checkpointInterval))
     && Number(checkpointInterval) >= 0
     && Number(checkpointInterval) <= 1000
     && (outputPolicy !== "resume" || Number(checkpointInterval) > 0);
-  const canStart = Boolean(runtime?.can_start && !busy && !starting && checkpointControlsValid && modelPath.trim() && datasetPath.trim() && outputDir.trim());
+  const learningRateControlsValid = Number.isFinite(Number(learningRate))
+    && Number(learningRate) >= 0.000001
+    && Number(learningRate) <= 0.01
+    && Number.isFinite(Number(learningRateFactor))
+    && Number(learningRateFactor) >= 0.1
+    && Number(learningRateFactor) <= 0.9
+    && Number.isInteger(Number(learningRatePatience))
+    && Number(learningRatePatience) >= 1
+    && Number(learningRatePatience) <= 100
+    && Number.isFinite(Number(minimumLearningRate))
+    && Number(minimumLearningRate) >= 0.000001
+    && Number(minimumLearningRate) <= Number(learningRate)
+    && Number.isFinite(Number(learningRateImprovementThreshold))
+    && Number(learningRateImprovementThreshold) >= 0
+    && Number(learningRateImprovementThreshold) <= 0.5;
+  const canStart = Boolean(runtime?.can_start && !busy && !starting && checkpointControlsValid && learningRateControlsValid && modelPath.trim() && datasetPath.trim() && outputDir.trim());
+  const autoBudgetControlsValid = Number.isInteger(Number(autoTimeMinutes))
+    && Number(autoTimeMinutes) >= 1
+    && Number(autoTimeMinutes) <= 10080
+    && Number.isInteger(Number(autoMaxSteps))
+    && Number(autoMaxSteps) >= 1
+    && Number(autoMaxSteps) <= 1000
+    && Number.isInteger(Number(autoMaxTrials))
+    && Number(autoMaxTrials) >= 2
+    && Number(autoMaxTrials) <= 12
+    && Number.isInteger(Number(autoSequenceLength))
+    && Number(autoSequenceLength) >= 32
+    && Number(autoSequenceLength) <= 2048
+    && Number.isInteger(Number(autoSeed))
+    && Number(autoSeed) >= 0
+    && Number(autoSeed) <= 2_147_483_647
+    && /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(autoTextField.trim())
+    && (!autoMemoryMib.trim() || (Number.isSafeInteger(Number(autoMemoryMib)) && Number(autoMemoryMib) >= 256
+      && Number(autoMemoryMib) <= Math.floor(Number.MAX_SAFE_INTEGER / (1024 * 1024))));
+  const autoBusy = Boolean(experiment && activeExperimentStates.has(experiment.status));
+  const canStartAutonomous = Boolean(runtime?.can_start && !autoBusy && !autoStarting && autoBudgetControlsValid
+    && isWorkspaceRelativePath(autoModelPath) && isWorkspaceRelativePath(autoDatasetPath)
+    && (!autoOutputDir.trim() || isWorkspaceRelativePath(autoOutputDir)));
 
   return <section className="surface local-finetuning-panel" aria-label="Local LoRA fine-tuning">
     <div className="surface-head">
@@ -149,6 +280,11 @@ export default function LocalFineTuningPanel() {
         <label className="field"><span className="field-label-row"><span>Sequence length</span></span><input type="number" min={32} max={2048} step={1} value={sequenceLength} onChange={(event) => setSequenceLength(event.target.value)} required /></label>
         <label className="field"><span className="field-label-row"><span>LoRA rank</span></span><input type="number" min={1} max={64} step={1} value={loraRank} onChange={(event) => setLoraRank(event.target.value)} required /></label>
         <label className="field"><span className="field-label-row"><span>Learning rate</span></span><input type="number" min={0.000001} max={0.01} step={0.000001} value={learningRate} onChange={(event) => setLearningRate(event.target.value)} required /></label>
+        <label className="field"><span className="field-label-row"><span>Learning-rate policy</span></span><select aria-label="Learning-rate policy" value={learningRatePolicy} onChange={(event) => setLearningRatePolicy(event.target.value as typeof learningRatePolicy)}><option value="constant">Constant (default)</option><option value="loss_plateau">Reduce on loss plateau</option></select><small>The default keeps the configured learning rate constant. Adaptive controls below apply when loss plateau is selected.</small></label>
+        <label className="field"><span className="field-label-row"><span>Reduction factor</span></span><input aria-label="Learning-rate reduction factor" type="number" min={0.1} max={0.9} step={0.05} value={learningRateFactor} onChange={(event) => setLearningRateFactor(event.target.value)} required disabled={learningRatePolicy === "constant"} /><small>Multiply the current rate by this value after each plateau trigger.</small></label>
+        <label className="field"><span className="field-label-row"><span>Patience (training steps)</span></span><input aria-label="Learning-rate plateau patience" type="number" min={1} max={100} step={1} value={learningRatePatience} onChange={(event) => setLearningRatePatience(event.target.value)} required disabled={learningRatePolicy === "constant"} /></label>
+        <label className="field"><span className="field-label-row"><span>Minimum learning rate</span></span><input aria-label="Minimum learning rate" type="number" min={0.000001} max={0.01} step={0.000001} value={minimumLearningRate} onChange={(event) => setMinimumLearningRate(event.target.value)} required disabled={learningRatePolicy === "constant"} /><small>Cannot exceed the initial learning rate.</small></label>
+        <label className="field"><span className="field-label-row"><span>Minimum relative loss improvement</span></span><input aria-label="Learning-rate improvement threshold" type="number" min={0} max={0.5} step={0.001} value={learningRateImprovementThreshold} onChange={(event) => setLearningRateImprovementThreshold(event.target.value)} required disabled={learningRatePolicy === "constant"} /><small>A new best loss must improve by at least this fraction to reset patience.</small></label>
         <label className="field"><span className="field-label-row"><span>Checkpoint interval (steps)</span></span><input type="number" min={0} max={1000} step={1} value={checkpointInterval} onChange={(event) => setCheckpointInterval(event.target.value)} required /><small>0 disables checkpoints. KRIYA atomically retains the latest three checkpoints.</small></label>
         <label className="field"><span className="field-label-row"><span>Output path policy</span></span><select value={outputPolicy} onChange={(event) => setOutputPolicy(event.target.value as "new" | "empty" | "resume")}><option value="new">New path only</option><option value="empty">New or empty (default)</option><option value="resume">Resume latest checkpoint</option></select><small>Resume requires the same model, dataset, and training settings, plus a non-zero checkpoint interval.</small></label>
       </div>
@@ -158,6 +294,67 @@ export default function LocalFineTuningPanel() {
         {job && <span className="quiet-note"><Activity size={14} /> {job.completed_steps}/{job.config.max_steps} steps</span>}
       </div>
     </form>
+    <section className="local-autonomous-training" aria-label="Autonomous training experiment">
+      <div className="surface-head">
+        <div><p className="surface-eyebrow">MEASURED SEARCH · LOCAL WORKSPACE</p><h3>Autonomous training</h3></div>
+        {experiment && <span className={`status-pill ${experiment.status === "completed" ? "success" : experiment.status === "failed" ? "warning" : "neutral"}`}><i />{experiment.status.toUpperCase()}</span>}
+      </div>
+      <p>Search a bounded set of LoRA configurations, promote measured candidates, then validate and reload the selected adapter. Use workspace-relative paths such as <code>models/base</code> and <code>data/train.jsonl</code>.</p>
+      <form onSubmit={(event) => void runAutonomous(event)}>
+        <div className="two-column-grid">
+          <label className="field"><span className="field-label-row"><span>Workspace model path</span></span><input value={autoModelPath} onChange={(event) => setAutoModelPath(event.target.value)} required maxLength={4096} placeholder="models/my-causal-model" /><small>Local model folder inside the active workspace.</small></label>
+          <label className="field"><span className="field-label-row"><span>Workspace JSONL dataset</span></span><input value={autoDatasetPath} onChange={(event) => setAutoDatasetPath(event.target.value)} required maxLength={4096} placeholder="data/train.jsonl" /></label>
+          <label className="field"><span className="field-label-row"><span>Autonomous run output directory (optional)</span></span><input value={autoOutputDir} onChange={(event) => setAutoOutputDir(event.target.value)} maxLength={4096} placeholder="Default: outputs/kriya-auto/{experiment-id}" /><small>Leave blank to get a fresh directory for each experiment.</small></label>
+          <label className="field"><span className="field-label-row"><span>Objective</span></span><select value={autoObjective} onChange={(event) => setAutoObjective(event.target.value as typeof autoObjective)}><option value="accuracy">Accuracy</option><option value="quality">Quality</option><option value="speed">Speed</option><option value="balanced">Balanced</option></select></label>
+          <label className="field"><span className="field-label-row"><span>Time budget (minutes)</span></span><input type="number" min={1} max={10080} step={1} value={autoTimeMinutes} onChange={(event) => setAutoTimeMinutes(event.target.value)} required /></label>
+          <label className="field"><span className="field-label-row"><span>Memory budget (MiB, optional)</span></span><input type="number" min={256} step={1} value={autoMemoryMib} onChange={(event) => setAutoMemoryMib(event.target.value)} placeholder="Use detected available memory" /><small>When set, this is a hard VRAM budget for accelerator-backed training.</small></label>
+          <label className="field"><span className="field-label-row"><span>Maximum steps per promoted candidate</span></span><input type="number" min={1} max={1000} step={1} value={autoMaxSteps} onChange={(event) => setAutoMaxSteps(event.target.value)} required /></label>
+          <label className="field"><span className="field-label-row"><span>Maximum candidate trials</span></span><input type="number" min={2} max={12} step={1} value={autoMaxTrials} onChange={(event) => setAutoMaxTrials(event.target.value)} required /></label>
+          <label className="field"><span className="field-label-row"><span>Autonomous sequence length</span></span><input type="number" min={32} max={2048} step={1} value={autoSequenceLength} onChange={(event) => setAutoSequenceLength(event.target.value)} required /></label>
+          <label className="field"><span className="field-label-row"><span>Dataset text field</span></span><input value={autoTextField} onChange={(event) => setAutoTextField(event.target.value)} required maxLength={64} /></label>
+          <label className="field"><span className="field-label-row"><span>Deterministic seed</span></span><input type="number" min={0} max={2147483647} step={1} value={autoSeed} onChange={(event) => setAutoSeed(event.target.value)} required /></label>
+        </div>
+        <div className="integration-form-actions">
+          <button type="submit" className="button primary-button" disabled={!canStartAutonomous}><Play size={15} /> {autoStarting ? "Starting search…" : autoBusy ? "Search is active" : "Start autonomous search"}</button>
+          {experiment && activeExperimentStates.has(experiment.status) && <button type="button" className="button secondary-button" onClick={() => void changeExperimentState("pause")} disabled={autoChangingState}><Square size={13} /> {autoChangingState ? "Updating…" : "Pause search"}</button>}
+          {experiment?.status === "paused" && <button type="button" className="button secondary-button" onClick={() => void changeExperimentState("resume")} disabled={autoChangingState}><Play size={13} /> {autoChangingState ? "Resuming…" : "Resume search"}</button>}
+        </div>
+      </form>
+      {experiment && <section className="local-finetuning-job" role="region" aria-label="Autonomous experiment status">
+        <div className="surface-head"><div><p className="surface-eyebrow">EXPERIMENT {experiment.id.slice(0, 12)} · VERSION {experiment.version}</p><h4>Training search</h4></div><span className="quiet-note">{experiment.candidate_count ?? experiment.trials?.length ?? 0} candidates</span></div>
+        {experiment.status === "paused" && <p className="quiet-note">The experiment is paused. Resume to continue from its durable trial state.</p>}
+        {experiment.status === "completed" && <p className="quiet-note"><Cpu size={14} /> Search completed{experiment.artifact_path ? ` · adapter ${experiment.artifact_path}` : ""}</p>}
+        {experiment.status === "failed" && <p className="quiet-note">The experiment stopped. The service returns only a filtered status and candidate summaries.</p>}
+        {experiment.selected_validation_metrics && <div className="plan-result-grid">{Object.entries(experiment.selected_validation_metrics).slice(0, 4).map(([name, value]) => <div key={name}><small>{name.replaceAll("_", " ")}</small><b>{Number.isFinite(value) ? value.toFixed(4) : "—"}</b></div>)}</div>}
+        {experiment.held_out_test_metrics && <div className="plan-result-grid" aria-label="Selected adapter held-out test metrics">{Object.entries(experiment.held_out_test_metrics).slice(0, 4).map(([name, value]) => <div key={name}><small>Held-out {name.replaceAll("_", " ")}</small><b>{Number.isFinite(value) ? value.toFixed(4) : "—"}</b></div>)}</div>}
+        {experiment.resource_budget && <div className="plan-result-grid" aria-label="Experiment resource consumption">
+          {typeof experiment.resource_budget.elapsed_seconds === "number" && <div><small>Elapsed</small><b>{(experiment.resource_budget.elapsed_seconds / 60).toFixed(1)} min</b></div>}
+          {typeof experiment.resource_budget.measured_training_seconds === "number" && <div><small>Training</small><b>{(experiment.resource_budget.measured_training_seconds / 60).toFixed(1)} min</b></div>}
+          {typeof experiment.resource_budget.search_and_evaluation_overhead_seconds === "number" && <div><small>Search and evaluation overhead</small><b>{(experiment.resource_budget.search_and_evaluation_overhead_seconds / 60).toFixed(1)} min</b></div>}
+          {typeof experiment.resource_budget.memory_budget_bytes === "number" && <div><small>Memory budget</small><b>{(experiment.resource_budget.memory_budget_bytes / 1024 ** 3).toFixed(2)} GiB</b></div>}
+          {typeof experiment.resource_budget.memory_estimate?.estimated_peak_bytes === "number" && <div><small>Estimated peak · {String(experiment.resource_budget.memory_estimate.calibration_status ?? "uncalibrated")}</small><b>{(experiment.resource_budget.memory_estimate.estimated_peak_bytes / 1024 ** 3).toFixed(2)} GiB</b></div>}
+        </div>}
+        {experiment.compute_admission && <p className="quiet-note">Compute admission: {experiment.compute_admission.admitted ? "durable lease active" : "capacity unavailable"}{experiment.compute_admission.device_id ? ` · ${experiment.compute_admission.device_id}` : ""}{typeof experiment.compute_admission.reservation_bytes === "number" ? ` · ${(experiment.compute_admission.reservation_bytes / 1024 ** 3).toFixed(2)} GiB reserved` : ""}{experiment.compute_admission.shared_unified_memory ? " · shared system memory" : ""}</p>}
+        {experiment.artifact_sha256 && <div className="model-studio-result-copy" aria-label="Exported adapter SHA-256 checksums">
+          <small>Exported adapter SHA-256 checksums</small>
+          {Object.entries(experiment.artifact_sha256).slice(0, 8).map(([name, digest]) => <small className="quiet-note" key={name}><code>{name}: {digest}</code></small>)}
+        </div>}
+        {experiment.selected_config && <p className="quiet-note">Selected configuration: {Object.entries(experiment.selected_config).map(([name, value]) => `${name}=${String(value)}`).join(" · ")}</p>}
+        {(experiment.trials ?? []).slice(0, 12).map((trial, index) => <article className="model-studio-result" key={trial.id ?? `trial-${index}`}>
+          <div className="model-studio-result-copy"><b>{trial.id ? trial.id.slice(0, 12) : `Trial ${index + 1}`} · {trial.status ?? "measured"}</b><small>{trial.metrics ? Object.entries(trial.metrics).slice(0, 3).map(([name, value]) => `${name} ${Number.isFinite(value) ? value.toFixed(4) : "—"}`).join(" · ") : "No metric summary available"}</small></div>
+          {experiment.selected_trial_id === trial.id && <span className="status-pill success"><i />SELECTED</span>}
+          {trial.is_pareto && <span className="status-pill neutral"><i />PARETO</span>}
+          {trial.decision_reason && <small className="quiet-note">Decision: {trial.decision_reason}</small>}
+          {trial.search_selection && <small className="quiet-note">Search choice: {trial.search_selection.method ?? "measured candidate"} from {trial.search_selection.observation_count ?? 0} prior observations{typeof trial.search_selection.predicted_uncertainty === "number" ? ` · uncertainty ${trial.search_selection.predicted_uncertainty.toFixed(3)}` : ""}</small>}
+          {trial.memory_measurement && <small className="quiet-note">Memory: {trial.memory_measurement.source ?? "source unavailable"}{typeof trial.memory_measurement.peak_allocated_bytes === "number" ? ` · ${(trial.memory_measurement.peak_allocated_bytes / 1024 ** 3).toFixed(2)} GiB allocated peak` : typeof trial.memory_measurement.process_peak_rss_bytes === "number" ? ` · ${(trial.memory_measurement.process_peak_rss_bytes / 1024 ** 3).toFixed(2)} GiB process RSS` : ""}</small>}
+          {(trial.stages ?? []).map((stage, stageIndex) => <small className="quiet-note" key={`${trial.id ?? index}-stage-${stageIndex}`}>
+            Stage {stage.fidelity_steps ?? "?"} steps{stage.resumed ? " · continued checkpoint" : " · initial"}
+            {stage.validation_metrics?.quality_score !== undefined ? ` · validation ${stage.validation_metrics.quality_score.toFixed(4)}` : ""}
+            {stage.checkpoint?.completed_steps !== undefined ? ` · checkpoint ${stage.checkpoint.completed_steps}` : ""}
+          </small>)}
+        </article>)}
+      </section>}
+    </section>
     <section className="model-studio-history" aria-label="Fine-tuning job history">
       <div className="surface-head"><div><p className="surface-eyebrow">WORKSPACE JOBS</p><h3>Training history</h3></div><span className="quiet-note">{jobHistory.length} of {jobHistoryTotal}</span></div>
       {jobHistory.map((item) => (

@@ -211,6 +211,48 @@
       "path": "/api/prediction-jobs/{job_id}/cancel",
       "python": "cancel_prediction_job",
       "typescript": "cancelPredictionJob"
+    },
+    {
+      "name": "dataset_split_manifest",
+      "method": "POST",
+      "path": "/api/intelligence/dataset/splits",
+      "python": "dataset_split_manifest",
+      "typescript": "datasetSplitManifest"
+    },
+    {
+      "name": "tokenize_dataset",
+      "method": "POST",
+      "path": "/api/intelligence/dataset/tokenize",
+      "python": "tokenize_dataset",
+      "typescript": "tokenizeDataset"
+    },
+    {
+      "name": "allocate_adapter",
+      "method": "POST",
+      "path": "/api/intelligence/adapters/allocate",
+      "python": "allocate_adapter",
+      "typescript": "allocateAdapter"
+    },
+    {
+      "name": "paired_scores",
+      "method": "POST",
+      "path": "/api/intelligence/evaluation/paired-scores",
+      "python": "paired_scores",
+      "typescript": "pairedScores"
+    },
+    {
+      "name": "rank_measured_trials",
+      "method": "POST",
+      "path": "/api/intelligence/optimizer/rank-measured-trials",
+      "python": "rank_measured_trials",
+      "typescript": "rankMeasuredTrials"
+    },
+    {
+      "name": "start_fine_tuning_job",
+      "method": "POST",
+      "path": "/api/fine-tuning/jobs",
+      "python": "start_fine_tuning_job",
+      "typescript": "startFineTuningJob"
     }
   ]
 }

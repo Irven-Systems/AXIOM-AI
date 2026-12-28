@@ -13,13 +13,27 @@ from urllib.parse import quote
 
 from .errors import KriyaAPIError, KriyaConfigurationError, KriyaNetworkError
 from .types import (
+    AutonomousExperimentResult,
+    AutonomousExperimentStartRequest,
     APIContractMetadata,
+    AdapterAllocationRequest,
+    AdapterAllocationResult,
+    DatasetSplitRequest,
+    DatasetSplitResult,
+    DatasetTokenizeRequest,
+    DatasetTokenizeResult,
+    FineTuningJob,
+    FineTuningStartRequest,
+    PairedScoresRequest,
+    PairedScoresResult,
     PredictionJobCancelResult,
     PredictionJobPage,
     PredictionJobStartRequest,
     PredictionJobStartResult,
     PredictionJobResumeResult,
     PredictionJobStatusResult,
+    RankMeasuredTrialsRequest,
+    RankMeasuredTrialsResult,
     TelemetryHistory,
     WorkspaceBackupRestoreResult,
     WorkspaceCatalog,
@@ -27,6 +41,17 @@ from .types import (
 
 DEFAULT_BASE_URL = "http://127.0.0.1:40507"
 API_CONTRACT_VERSION = 1
+MAX_SIGNED_64 = 2**63 - 1
+
+
+def _is_finite_number(value: object) -> bool:
+    """Check JSON numeric inputs without allowing huge integers to raise."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except (OverflowError, TypeError, ValueError):
+        return False
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -464,6 +489,351 @@ class KriyaClient:
             json_body={"query": query, **options},
         )
 
+    def dataset_split_manifest(self, request: DatasetSplitRequest) -> DatasetSplitResult:
+        """Create a deterministic, value-free train/validation/test split manifest."""
+        if not isinstance(request, Mapping):
+            raise KriyaConfigurationError("Dataset split request must be a mapping.")
+        payload = dict(request)
+        allowed = {"schema_version", "path", "seed", "ratios", "label_field", "group_field", "max_bytes", "max_rows", "max_line_bytes"}
+        if set(payload) - allowed:
+            raise KriyaConfigurationError("Dataset split request contains unsupported fields.")
+        path = payload.get("path")
+        if payload.get("schema_version") != 1 or not isinstance(path, str) or not path.strip() or len(path) > 512 or not path.lower().endswith(".jsonl"):
+            raise KriyaConfigurationError("Dataset split request needs schema_version 1 and a .jsonl path of at most 512 characters.")
+        seed = payload.get("seed", 0)
+        if type(seed) not in {str, int} or len(str(seed)) > 128:
+            raise KriyaConfigurationError("Dataset split seed must be a short string or integer.")
+        ratios = payload.get("ratios")
+        if ratios is not None:
+            if not isinstance(ratios, Mapping) or set(ratios) != {"train", "validation", "test"}:
+                raise KriyaConfigurationError("Dataset split ratios need train, validation, and test values.")
+            values = [ratios[name] for name in ("train", "validation", "test")]
+            if any(not _is_finite_number(value) or not 0 <= value <= 1 for value in values) or abs(sum(values) - 1.0) > 1e-9 or values[0] <= 0:
+                raise KriyaConfigurationError("Dataset split ratios must be finite, sum to 1, and allocate rows to training.")
+        for field, maximum in (("max_bytes", 1024 * 1024 * 1024), ("max_rows", 1_000_000), ("max_line_bytes", 16 * 1024 * 1024)):
+            value = payload.get(field, {"max_bytes": 256 * 1024 * 1024, "max_rows": 100_000, "max_line_bytes": 1024 * 1024}[field])
+            if type(value) is not int or not 1 <= value <= maximum:
+                raise KriyaConfigurationError(f"{field} must be an integer between 1 and {maximum}.")
+        if payload.get("max_bytes", 256 * 1024 * 1024) < payload.get("max_line_bytes", 1024 * 1024):
+            raise KriyaConfigurationError("max_line_bytes cannot exceed max_bytes.")
+        for field in ("label_field", "group_field"):
+            value = payload.get(field)
+            if value is not None and (not isinstance(value, str) or not value.strip() or len(value) > 160):
+                raise KriyaConfigurationError(f"{field} must contain 1 to 160 characters when supplied.")
+        return self.request_json("POST", "/api/intelligence/dataset/splits", json_body=payload)
+
+    def tokenize_dataset(self, request: DatasetTokenizeRequest) -> DatasetTokenizeResult:
+        """Create a new tokenized JSONL file from a local tokenizer and chosen paths."""
+        if not isinstance(request, Mapping):
+            raise KriyaConfigurationError("Dataset tokenization request must be a mapping.")
+        payload = dict(request)
+        allowed = {"schema_version", "source_path", "tokenizer_path", "output_path", "text_field", "max_sequence_length", "max_total_tokens", "max_output_bytes", "max_bytes", "max_rows", "max_line_bytes", "add_special_tokens"}
+        if set(payload) - allowed:
+            raise KriyaConfigurationError("Dataset tokenization request contains unsupported fields.")
+        if payload.get("schema_version") != 1:
+            raise KriyaConfigurationError("Dataset tokenization request needs schema_version 1.")
+        for field in ("source_path", "tokenizer_path", "output_path"):
+            value = payload.get(field)
+            if not isinstance(value, str) or not value.strip() or len(value) > 512:
+                raise KriyaConfigurationError(f"{field} must contain 1 to 512 characters.")
+        if not payload["source_path"].lower().endswith(".jsonl") or not payload["output_path"].lower().endswith(".jsonl"):
+            raise KriyaConfigurationError("Dataset source and output paths must end in .jsonl.")
+        if payload["source_path"] == payload["output_path"]:
+            raise KriyaConfigurationError("Tokenized output path must differ from the source dataset.")
+        text_field = payload.get("text_field", "text")
+        if not isinstance(text_field, str) or not text_field.strip() or len(text_field) > 160:
+            raise KriyaConfigurationError("text_field must contain 1 to 160 characters.")
+        for field, maximum in (("max_sequence_length", 131_072), ("max_total_tokens", 100_000_000), ("max_output_bytes", 4 * 1024 * 1024 * 1024), ("max_bytes", 1024 * 1024 * 1024), ("max_rows", 1_000_000), ("max_line_bytes", 16 * 1024 * 1024)):
+            defaults = {"max_sequence_length": 4096, "max_total_tokens": 16_000_000, "max_output_bytes": 512 * 1024 * 1024, "max_bytes": 256 * 1024 * 1024, "max_rows": 100_000, "max_line_bytes": 1024 * 1024}
+            value = payload.get(field, defaults[field])
+            if type(value) is not int or not 1 <= value <= maximum:
+                raise KriyaConfigurationError(f"{field} must be an integer between 1 and {maximum}.")
+        if payload.get("max_bytes", 256 * 1024 * 1024) < payload.get("max_line_bytes", 1024 * 1024):
+            raise KriyaConfigurationError("max_line_bytes cannot exceed max_bytes.")
+        if "add_special_tokens" in payload and type(payload["add_special_tokens"]) is not bool:
+            raise KriyaConfigurationError("add_special_tokens must be a boolean.")
+        return self.request_json("POST", "/api/intelligence/dataset/tokenize", json_body=payload)
+
+    def allocate_adapter(self, request: AdapterAllocationRequest) -> AdapterAllocationResult:
+        """Estimate a bounded LoRA rank from explicit projection shapes and a budget."""
+        if not isinstance(request, Mapping):
+            raise KriyaConfigurationError("Adapter allocation request must be a mapping.")
+        payload = dict(request)
+        allowed = {"schema_version", "targets", "remaining_memory_bytes", "minimum_rank", "preferred_rank", "parameter_bytes", "gradient_bytes", "optimizer_state_bytes", "safety_factor"}
+        if set(payload) - allowed:
+            raise KriyaConfigurationError("Adapter allocation request contains unsupported fields.")
+        targets = payload.get("targets")
+        if payload.get("schema_version") != 1 or not isinstance(targets, list) or not 1 <= len(targets) <= 256:
+            raise KriyaConfigurationError("Adapter allocation needs schema_version 1 and between 1 and 256 targets.")
+        seen: set[str] = set()
+        for target in targets:
+            if not isinstance(target, Mapping):
+                raise KriyaConfigurationError("Each adapter target must be a mapping.")
+            name = target.get("name")
+            if not isinstance(name, str) or not name.strip() or len(name) > 128 or name.strip() in seen:
+                raise KriyaConfigurationError("Adapter target names must be unique and contain 1 to 128 characters.")
+            seen.add(name.strip())
+            for field, maximum in (("in_features", 1_000_000), ("out_features", 1_000_000), ("copies", 100_000)):
+                value = target.get(field, 1) if field == "copies" else target.get(field)
+                if type(value) is not int or not 1 <= value <= maximum:
+                    raise KriyaConfigurationError(f"Adapter target {field} must be an integer from 1 to {maximum}.")
+        for field, maximum in (("minimum_rank", 64), ("preferred_rank", 64), ("parameter_bytes", 64), ("gradient_bytes", 64), ("optimizer_state_bytes", 64)):
+            defaults = {"minimum_rank": 1, "preferred_rank": 16, "parameter_bytes": 4, "gradient_bytes": 4, "optimizer_state_bytes": 8}
+            value = payload.get(field, defaults[field])
+            if type(value) is not int or not 1 <= value <= maximum:
+                raise KriyaConfigurationError(f"{field} must be an integer from 1 to {maximum}.")
+        if payload.get("minimum_rank", 1) > payload.get("preferred_rank", 16):
+            raise KriyaConfigurationError("minimum_rank cannot exceed preferred_rank.")
+        budget = payload.get("remaining_memory_bytes")
+        if budget is not None and (type(budget) is not int or not 0 <= budget <= MAX_SIGNED_64):
+            raise KriyaConfigurationError("remaining_memory_bytes must be a non-negative signed-64 integer or None.")
+        safety = payload.get("safety_factor", 1.25)
+        if not _is_finite_number(safety) or not 1 <= safety <= 4:
+            raise KriyaConfigurationError("safety_factor must be finite and between 1 and 4.")
+        return self.request_json("POST", "/api/intelligence/adapters/allocate", json_body=payload)
+
+    def paired_scores(self, request: PairedScoresRequest) -> PairedScoresResult:
+        """Compare paired, precomputed score rows with a seeded bootstrap."""
+        if not isinstance(request, Mapping):
+            raise KriyaConfigurationError("Paired score request must be a mapping.")
+        payload = dict(request)
+        allowed = {"schema_version", "baseline", "candidate", "metric", "seed", "replicates", "confidence_level", "higher_is_better"}
+        if set(payload) - allowed:
+            raise KriyaConfigurationError("Paired score request contains unsupported fields.")
+        baseline = payload.get("baseline")
+        candidate = payload.get("candidate")
+        metric = payload.get("metric")
+        if payload.get("schema_version") != 1 or not isinstance(metric, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,63}", metric):
+            raise KriyaConfigurationError("Paired score request needs schema_version 1 and a valid metric name.")
+        if not isinstance(baseline, list) or not isinstance(candidate, list) or not 2 <= len(baseline) <= 10_000 or len(baseline) != len(candidate):
+            raise KriyaConfigurationError("Paired scores require matching baseline and candidate rows between 2 and 10000.")
+        id_sets: list[set[str]] = []
+        for label, rows in (("Baseline", baseline), ("Candidate", candidate)):
+            ids: set[str] = set()
+            for row in rows:
+                if not isinstance(row, Mapping):
+                    raise KriyaConfigurationError(f"{label} score rows must be mappings.")
+                row_id, score = row.get("row_id"), row.get("score")
+                if not isinstance(row_id, str) or not row_id.strip() or row_id != row_id.strip() or len(row_id) > 256 or row_id in ids or not _is_finite_number(score) or abs(score) > 1_000_000:
+                    raise KriyaConfigurationError(f"{label} score rows require unique IDs and finite scores within ±1000000.")
+                ids.add(row_id)
+            id_sets.append(ids)
+        if id_sets[0] != id_sets[1]:
+            raise KriyaConfigurationError("Baseline and candidate score rows must have identical row IDs.")
+        seed = payload.get("seed", 0)
+        replicates = payload.get("replicates", 1_000)
+        confidence = payload.get("confidence_level", 0.95)
+        if type(seed) is not int or not 0 <= seed <= 2**63 - 1:
+            raise KriyaConfigurationError("Paired bootstrap seed must be an integer between 0 and 2^63-1.")
+        if type(replicates) is not int or not 100 <= replicates <= 5_000:
+            raise KriyaConfigurationError("Paired bootstrap replicates must be an integer between 100 and 5000.")
+        if not _is_finite_number(confidence) or not 0.5 <= confidence <= 0.999:
+            raise KriyaConfigurationError("confidence_level must be finite and between 0.5 and 0.999.")
+        if "higher_is_better" in payload and type(payload["higher_is_better"]) is not bool:
+            raise KriyaConfigurationError("higher_is_better must be a boolean.")
+        return self.request_json("POST", "/api/intelligence/evaluation/paired-scores", json_body=payload)
+
+    def rank_measured_trials(self, request: RankMeasuredTrialsRequest) -> RankMeasuredTrialsResult:
+        """Rank caller-supplied measurements without starting a benchmark or model run."""
+        if not isinstance(request, Mapping):
+            raise KriyaConfigurationError("Measured trial ranking request must be a mapping.")
+        payload = dict(request)
+        allowed = {"schema_version", "trials", "priority", "target_tps", "max_memory_gb", "min_quality_score", "max_evaluations"}
+        if set(payload) - allowed:
+            raise KriyaConfigurationError("Measured trial ranking request contains unsupported fields.")
+        trials = payload.get("trials")
+        if payload.get("schema_version") != 1 or not isinstance(trials, list) or not 1 <= len(trials) <= 64:
+            raise KriyaConfigurationError("Measured trial ranking needs schema_version 1 and between 1 and 64 trials.")
+        for trial in trials:
+            if not isinstance(trial, Mapping) or not isinstance(trial.get("config"), Mapping) or not trial["config"]:
+                raise KriyaConfigurationError("Each measured trial needs a non-empty configuration mapping.")
+            config = trial["config"]
+            if len(config) > 32:
+                raise KriyaConfigurationError("Measured trial configurations cannot contain more than 32 fields.")
+            if any(not isinstance(key, str) or not key or len(key) > 100 for key in config):
+                raise KriyaConfigurationError("Measured trial configuration keys must contain 1 to 100 characters.")
+            if any(
+                isinstance(value, int) and not isinstance(value, bool) and not -(2**63) <= value <= MAX_SIGNED_64
+                or isinstance(value, float) and not _is_finite_number(value)
+                or isinstance(value, str) and len(value) > 256
+                or not isinstance(value, (str, int, float, bool))
+                for value in config.values()
+            ):
+                raise KriyaConfigurationError("Measured trial configurations must use finite JSON scalar values.")
+            metrics = trial.get("metrics")
+            supported_metrics = {"tokens_per_second", "peak_memory_gb", "quality_score"}
+            if not isinstance(metrics, Mapping) or not metrics or len(metrics) > 3 or set(metrics) - supported_metrics:
+                raise KriyaConfigurationError("Measured trial metrics must use one or more supported metric names.")
+            for name, value in metrics.items():
+                if not _is_finite_number(value) or value < 0 or (name == "peak_memory_gb" and value == 0) or (name == "quality_score" and value > 1):
+                    raise KriyaConfigurationError("Measured trial metrics are outside the supported ranges.")
+        priority = payload.get("priority", "balanced")
+        if not isinstance(priority, str) or priority not in {"balanced", "speed", "quality", "memory"}:
+            raise KriyaConfigurationError("Measured trial priority must be balanced, speed, quality or memory.")
+        for field, minimum, maximum in (("target_tps", 0.0, 100_000.0), ("max_memory_gb", 0.0, 1_000_000.0), ("min_quality_score", 0.0, 1.0)):
+            value = payload.get(field)
+            if value is None:
+                continue
+            if not _is_finite_number(value):
+                raise KriyaConfigurationError(f"{field} must be a finite number.")
+            in_range = 0 <= value <= maximum if field == "min_quality_score" else minimum < value <= maximum
+            if not in_range:
+                raise KriyaConfigurationError(f"{field} is outside the supported range.")
+        max_evaluations = payload.get("max_evaluations", 64)
+        if type(max_evaluations) is not int or not 1 <= max_evaluations <= 64:
+            raise KriyaConfigurationError("max_evaluations must be an integer between 1 and 64.")
+        if max_evaluations < len(trials):
+            raise KriyaConfigurationError("max_evaluations must be at least the number of supplied trials.")
+        payload.setdefault("max_evaluations", 64)
+        return self.request_json("POST", "/api/intelligence/optimizer/rank-measured-trials", json_body=payload)
+
+    def start_fine_tuning_job(self, request: FineTuningStartRequest) -> FineTuningJob:
+        """Start a bounded local LoRA job with optional adaptive learning-rate controls."""
+        if not isinstance(request, Mapping):
+            raise KriyaConfigurationError("Fine-tuning request must be a mapping.")
+        payload = dict(request)
+        allowed = {
+            "model_path", "dataset_path", "output_dir", "text_field", "max_steps",
+            "sequence_length", "learning_rate", "learning_rate_policy", "learning_rate_factor",
+            "learning_rate_patience", "minimum_learning_rate", "learning_rate_improvement_threshold",
+            "lora_rank", "checkpoint_interval", "output_policy",
+        }
+        if set(payload) - allowed:
+            raise KriyaConfigurationError("Fine-tuning request contains unsupported fields.")
+        for field in ("model_path", "dataset_path", "output_dir"):
+            value = payload.get(field)
+            if not isinstance(value, str) or not value.strip() or len(value) > 4096:
+                raise KriyaConfigurationError(f"{field} must contain 1 to 4096 characters.")
+        text_field = payload.get("text_field", "text")
+        if not isinstance(text_field, str) or not text_field.strip() or len(text_field) > 64:
+            raise KriyaConfigurationError("text_field must contain 1 to 64 characters.")
+        max_steps = payload.get("max_steps", 20)
+        sequence_length = payload.get("sequence_length", 512)
+        lora_rank = payload.get("lora_rank", 8)
+        checkpoint_interval = payload.get("checkpoint_interval", 0)
+        for field, value, minimum, maximum in (
+            ("max_steps", max_steps, 1, 1000),
+            ("sequence_length", sequence_length, 32, 2048),
+            ("lora_rank", lora_rank, 1, 64),
+            ("checkpoint_interval", checkpoint_interval, 0, 1000),
+        ):
+            if type(value) is not int or not minimum <= value <= maximum:
+                raise KriyaConfigurationError(f"{field} must be an integer between {minimum} and {maximum}.")
+        learning_rate = payload.get("learning_rate", 0.0001)
+        if not _is_finite_number(learning_rate) or not 0.000001 <= learning_rate <= 0.01:
+            raise KriyaConfigurationError("learning_rate must be finite and between 0.000001 and 0.01.")
+        policy = payload.get("learning_rate_policy", "constant")
+        if not isinstance(policy, str) or policy not in {"constant", "loss_plateau"}:
+            raise KriyaConfigurationError("learning_rate_policy must be constant or loss_plateau.")
+        factor = payload.get("learning_rate_factor", 0.5)
+        if not _is_finite_number(factor) or not 0.1 <= factor <= 0.9:
+            raise KriyaConfigurationError("learning_rate_factor must be finite and between 0.1 and 0.9.")
+        patience = payload.get("learning_rate_patience", 2)
+        if type(patience) is not int or not 1 <= patience <= 100:
+            raise KriyaConfigurationError("learning_rate_patience must be an integer between 1 and 100.")
+        minimum_rate = payload.get("minimum_learning_rate", 0.000001)
+        if not _is_finite_number(minimum_rate) or not 0.000001 <= minimum_rate <= learning_rate:
+            raise KriyaConfigurationError("minimum_learning_rate must be at least 0.000001 and no greater than learning_rate.")
+        improvement_threshold = payload.get("learning_rate_improvement_threshold", 0.001)
+        if not _is_finite_number(improvement_threshold) or not 0 <= improvement_threshold <= 0.5:
+            raise KriyaConfigurationError("learning_rate_improvement_threshold must be finite and between 0 and 0.5.")
+        output_policy = payload.get("output_policy", "empty")
+        if not isinstance(output_policy, str) or output_policy not in {"new", "empty", "resume"}:
+            raise KriyaConfigurationError("output_policy must be new, empty, or resume.")
+        if output_policy == "resume" and checkpoint_interval == 0:
+            raise KriyaConfigurationError("Resume policy requires a non-zero checkpoint interval.")
+        return self.request_json("POST", "/api/fine-tuning/jobs", json_body=payload)
+
+    @staticmethod
+    def _validate_autonomous_experiment_id(experiment_id: str) -> None:
+        if (
+            not isinstance(experiment_id, str)
+            or not 1 <= len(experiment_id) <= 64
+            or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", experiment_id) is None
+        ):
+            raise KriyaConfigurationError("Autonomous experiment ID must contain 1 to 64 safe identifier characters.")
+
+    @staticmethod
+    def _validate_workspace_relative_path(value: object, field: str) -> None:
+        if (
+            not isinstance(value, str)
+            or not value
+            or len(value) > 4096
+            or value != value.strip()
+            or value.startswith(("/", "\\"))
+            or value.startswith("~")
+            or "\\" in value
+            or "\x00" in value
+            or re.match(r"^[A-Za-z]:", value) is not None
+            or any(ord(character) < 32 or ord(character) == 127 for character in value)
+            or any(part in {"", ".", ".."} for part in value.split("/"))
+        ):
+            raise KriyaConfigurationError(f"{field} must be a safe workspace-relative path.")
+
+    def start_autonomous_experiment(
+        self, request: AutonomousExperimentStartRequest
+    ) -> AutonomousExperimentResult:
+        """Start a bounded local autonomous training experiment."""
+        if not isinstance(request, Mapping):
+            raise KriyaConfigurationError("Autonomous experiment request must be a mapping.")
+        payload = dict(request)
+        allowed = {
+            "model_path", "dataset_path", "output_dir", "objective", "time_budget_seconds",
+            "memory_budget_bytes", "max_steps", "max_trials", "sequence_length", "text_field",
+            "seed", "experiment_id",
+        }
+        if set(payload) - allowed:
+            raise KriyaConfigurationError("Autonomous experiment request contains unsupported fields.")
+        for field in ("model_path", "dataset_path"):
+            self._validate_workspace_relative_path(payload.get(field), field)
+        if payload.get("output_dir") is not None:
+            self._validate_workspace_relative_path(payload["output_dir"], "output_dir")
+        objective = payload.get("objective", "accuracy")
+        if not isinstance(objective, str) or objective not in {"accuracy", "quality", "speed", "balanced"}:
+            raise KriyaConfigurationError("objective must be accuracy, quality, speed or balanced.")
+        integer_bounds = (
+            ("time_budget_seconds", payload.get("time_budget_seconds", 3600), 15, 604800),
+            ("max_steps", payload.get("max_steps", 12), 1, 1000),
+            ("max_trials", payload.get("max_trials", 6), 2, 12),
+            ("sequence_length", payload.get("sequence_length", 128), 32, 2048),
+            ("seed", payload.get("seed", 1729), 0, 2**31 - 1),
+        )
+        for field, value, minimum, maximum in integer_bounds:
+            if type(value) is not int or not minimum <= value <= maximum:
+                raise KriyaConfigurationError(f"{field} must be an integer between {minimum} and {maximum}.")
+        memory_budget = payload.get("memory_budget_bytes")
+        if memory_budget is not None and (
+            type(memory_budget) is not int or not 256 * 1024 * 1024 <= memory_budget <= MAX_SIGNED_64
+        ):
+            raise KriyaConfigurationError("memory_budget_bytes must be an integer of at least 256 MiB within signed 64-bit bytes.")
+        text_field = payload.get("text_field", "text")
+        if not isinstance(text_field, str) or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,63}", text_field) is None:
+            raise KriyaConfigurationError("text_field must be a valid JSON field name of at most 64 characters.")
+        if payload.get("experiment_id") is not None:
+            self._validate_autonomous_experiment_id(payload["experiment_id"])
+        return self.request_json("POST", "/api/autonomous-experiments", json_body=payload)
+
+    def autonomous_experiment(self, experiment_id: str) -> AutonomousExperimentResult:
+        """Read one safe workspace-local autonomous experiment summary."""
+        self._validate_autonomous_experiment_id(experiment_id)
+        return self.request_json(
+            "GET", f"/api/autonomous-experiments/{quote(experiment_id, safe='')}"
+        )
+
+    def resume_autonomous_experiment(self, experiment_id: str) -> AutonomousExperimentResult:
+        """Resume a paused autonomous experiment after server-side validation."""
+        self._validate_autonomous_experiment_id(experiment_id)
+        return self.request_json(
+            "POST", f"/api/autonomous-experiments/{quote(experiment_id, safe='')}/resume"
+        )
+
+    def cancel_autonomous_experiment(self, experiment_id: str) -> AutonomousExperimentResult:
+        """Pause a running autonomous experiment at a safe trial boundary."""
+        self._validate_autonomous_experiment_id(experiment_id)
+        return self.request_json(
+            "POST", f"/api/autonomous-experiments/{quote(experiment_id, safe='')}/cancel"
+        )
+
 
     @staticmethod
     def _validate_prediction_job_id(job_id: str) -> None:
@@ -526,7 +896,7 @@ class KriyaClient:
         if "temperature" in payload and (
             isinstance(payload["temperature"], bool)
             or not isinstance(payload["temperature"], (int, float))
-            or not math.isfinite(payload["temperature"])
+            or not _is_finite_number(payload["temperature"])
             or not 0 <= payload["temperature"] <= 2
         ):
             raise KriyaConfigurationError("temperature must be a finite number between 0 and 2.")

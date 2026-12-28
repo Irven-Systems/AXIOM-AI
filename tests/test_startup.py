@@ -178,13 +178,16 @@ def test_daemon_json_option_passes_machine_readable_mode(monkeypatch):
 
 
 
-def test_cli_logo_matches_the_first_readme_svg():
+def test_cli_logo_uses_the_packaged_svg_and_readme_png_assets():
     from kriya.cli.startup import _read_logo_svg
 
     logo = _read_logo_svg()
-    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    root = Path(__file__).resolve().parents[1]
+    readme = (root / "README.md").read_text(encoding="utf-8")
 
-    assert "![Kriya. Know what fits before you train.](kriya/assets/kriya-logo.svg)" in readme
+    assert "![Kriya. Know what fits before you train.](kriya/assets/kriya-logo.png)" in readme
+    assert (root / "kriya/assets/kriya-logo.svg").is_file()
+    assert (root / "kriya/assets/kriya-logo.png").is_file()
     assert 'viewBox="690 255 790 215"' in logo
     assert 'aria-label="Kriya"' in logo
     assert 'href="./kriya-logo.png"' in logo

@@ -60,6 +60,53 @@ staged model downloads and temporary dataset-cleaning output are removed; a
 cleaning operation never changes its original source. Model Studio jobs also
 retain their API/GUI cancellation endpoint and persistent status history.
 
+## Training and dataset intelligence
+
+Create a deterministic split manifest without writing split files. Exact
+duplicate JSON rows stay together; non-null values in `--group-field` also
+stay together. Null group values are treated as unknown and do not combine
+unrelated rows. Optional label stratification rejects a leakage group that
+contains multiple labels.
+
+```bash
+kriya intelligence split-manifest \
+  --path data/train.jsonl --seed 42 \
+  --train-ratio 0.8 --validation-ratio 0.1 --test-ratio 0.1 \
+  --label-field category --group-field document_id
+```
+
+Tokenize a local JSONL file using an existing tokenizer directory under
+`models/`:
+
+```bash
+kriya intelligence tokenize \
+  --source data/train.jsonl \
+  --tokenizer models/local-model \
+  --output data/train.tokens.jsonl \
+  --text-field text --max-sequence-length 1024
+```
+
+The command uses local files only, disables remote tokenizer code, and writes a
+new token-only JSONL file atomically. It refuses an existing destination. It
+does not return source text or start training. Both dataset commands print
+versioned JSON manifests, with default input limits of 256 MiB, 100,000 rows,
+and 1 MiB per line.
+
+Adapter allocation, paired-score comparison, and ranking of measured trials
+take a workspace-contained JSON request file with `schema_version: 1`:
+
+```bash
+kriya intelligence adapter-plan --input-json data/adapter-plan.json
+kriya intelligence compare-scores --input-json data/paired-scores.json
+kriya intelligence rank-trials --input-json data/measured-trials.json
+```
+
+`rank-trials` only ranks metrics in that input; it launches no new benchmark or
+training run. The adapter estimate covers adapter state only, and paired score
+comparison needs one matching stable row ID for each score pair. See the
+[training and dataset intelligence guide](Training-Intelligence.md) for
+request shapes, estimator limits, privacy behavior, and API/MCP/SDK coverage.
+
 Local LoRA training jobs persist the states `queued`, `running`,
 `cancelling`, `finalizing`, `completed`, `cancelled`, and `failed`.
 Use `kriya train status JOB_ID --json` to inspect the current state and its

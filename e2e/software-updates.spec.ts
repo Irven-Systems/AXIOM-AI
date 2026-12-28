@@ -69,6 +69,7 @@ test("Software Updates detects the install source and applies a confirmed verifi
   await page.goto("/?page=updates");
   await expect(page.getByRole("heading", { name: "Software updates", exact: true })).toBeVisible();
   await expect(page.getByText("Linux standalone bundle", { exact: true })).toBeVisible();
+  await expect(page.getByText("v0.3.0-beta.8", { exact: true })).toHaveCount(1);
   await expect(page.getByText("v0.3.0-beta.8", { exact: true })).toBeVisible();
   await expect(page.getByText("v0.4.0-beta.1", { exact: true })).toBeVisible();
   await expect(page.getByLabel("KRIYA update channel")).toHaveValue("beta");
@@ -76,7 +77,7 @@ test("Software Updates detects the install source and applies a confirmed verifi
 
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toEqual({ method: "POST", body: { channel: "beta", confirm: true } });
-  await expect(page.getByRole("status").filter({ hasText: "KRIYA 0.4.0-beta.1 has been installed" })).toBeVisible();
+  await expect(page.locator("#main-content").getByRole("status").filter({ hasText: "KRIYA 0.4.0-beta.1 has been installed" })).toBeVisible();
   await expect(page.getByText("UP TO DATE", { exact: true })).toBeVisible();
   expect(requested.some((value) => value === "/api/diagnostics/update")).toBe(true);
 });
@@ -101,6 +102,7 @@ test("Software Updates keeps custom source checkouts on the manual update path",
 
   await page.goto("/?page=updates");
   await expect(page.getByText("Pinned or local source checkout", { exact: true })).toBeVisible();
+  await expect(page.getByText("implement/custom", { exact: true })).toBeVisible();
   await expect(page.getByText("MANUAL SOURCE UPDATE", { exact: true })).toBeVisible();
   await expect(page.getByText(/will not overwrite uncommitted source files/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Install v/ })).toHaveCount(0);

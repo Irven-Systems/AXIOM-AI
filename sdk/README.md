@@ -26,6 +26,9 @@ the KRIYA API contract v1.
   workspace knowledge bases, workspace diagnostics and roadmap audit,
   privacy-filtered runtime trace pages, security posture, SPDX SBOM inventory,
   plugin-manifest inventory, and local prediction job start/list/status/resume/cancel.
+- Typed intelligence methods for deterministic dataset split manifests,
+  explicit local tokenization to a new output path, adapter-rank budgeting,
+  paired-score bootstrap analysis, and ranking caller-supplied measured trials.
 
 The Python SDK uses the standard library. It provides both a bytes-returning
 backup convenience method and a chunked method that writes to a
@@ -86,3 +89,26 @@ resume calls consume local compute; list/status calls return bounded metadata
 only. Resume revalidates the dataset fingerprint, model/adapter, generation
 settings, and checkpoint identity and digest on the server. A stale or damaged
 checkpoint is rejected instead of being published or silently restarted.
+
+## Dataset and training intelligence
+
+The `dataset_split_manifest` / `datasetSplitManifest` methods create
+deterministic train, validation, and test row-index manifests. Exact duplicate
+rows remain together, optional group fields prevent related rows from crossing
+partitions, and the result contains hashes and aggregate counts rather than
+dataset values. This operation writes no file.
+
+The `tokenize_dataset` / `tokenizeDataset` methods require an explicit local
+source, tokenizer directory, and new JSONL output path. KRIYA loads only local
+tokenizers with remote code disabled and rejects an existing output file rather
+than overwriting it. Tokenized output contains token IDs and row metadata;
+source text is not returned. This operation writes the selected output file,
+but does not start training.
+
+`allocate_adapter` / `allocateAdapter` estimates adapter training-state memory
+from caller-supplied projection shapes and an optional budget. Its estimate
+excludes base-model weights, activations, and runtime overhead.
+`paired_scores` / `pairedScores` compares precomputed, row-aligned numeric
+scores with a seeded paired bootstrap and returns aggregate statistics only.
+`rank_measured_trials` / `rankMeasuredTrials` ranks metrics supplied by the
+caller; it does not start benchmarks, training, or inference.

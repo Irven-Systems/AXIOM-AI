@@ -1010,3 +1010,17 @@ def test_roadmap_audit_accepts_implemented_status_with_current_head_scanner_vali
     )
     markdown += "\n- [R140 · Implemented; current-head and controlled scanner validation pending] SBOM verification remains gated."
     assert release_smoke.roadmap_issues(markdown) == []
+
+
+def test_roadmap_audit_accepts_current_training_intelligence_statuses() -> None:
+    statuses = (
+        "Implemented; CUDA/ROCm/XPU physical validation pending",
+        "Implemented; local acceptance passed",
+        "In progress; downstream trainer integration pending",
+        "In progress; persistence pending",
+        "In progress; product integration pending",
+        "In progress; product search integration pending",
+    )
+    for status in statuses:
+        markdown = f"## Product roadmap — 1 scoped deliverable\n- [R001 · {status}] Current status.\n"
+        assert release_smoke.roadmap_issues(markdown) == []

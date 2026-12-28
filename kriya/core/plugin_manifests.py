@@ -11,6 +11,7 @@ import os
 import re
 import secrets
 import stat
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -36,6 +37,19 @@ _PLUGIN_VERSION = re.compile(
 _TOOL_NAME = re.compile(r"^[a-z][a-z0-9_.-]{0,63}$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
 _ALLOWED_SCOPES = frozenset({"read", "write", "execution", "network", "secrets"})
+_PROCESS_LOCKS_GUARD = threading.Lock()
+_PROCESS_DIRECTORY_LOCKS: dict[str, Any] = {}
+
+
+def _process_directory_lock(path: Path) -> Any:
+    """Return a process-local lock shared by store instances for one directory."""
+    key = os.path.normcase(str(path.absolute()))
+    with _PROCESS_LOCKS_GUARD:
+        lock = _PROCESS_DIRECTORY_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _PROCESS_DIRECTORY_LOCKS[key] = lock
+        return lock
 
 
 class PluginManifestError(ValueError):
@@ -233,7 +247,18 @@ class PluginManifestStore:
 
     @contextmanager
     def _locked_directory(self) -> Iterator[int | None]:
-        """Hold a no-follow lock and anchor registry writes to the opened directory."""
+        """Serialize threads locally, then hold a no-follow inter-process file lock."""
+        process_lock = _process_directory_lock(self.root)
+        process_lock.acquire()
+        try:
+            with self._locked_directory_with_file_lock() as directory_fd:
+                yield directory_fd
+        finally:
+            process_lock.release()
+
+    @contextmanager
+    def _locked_directory_with_file_lock(self) -> Iterator[int | None]:
+        """Hold a no-follow file lock and anchor registry writes to its directory."""
         if not self._supports_directory_descriptors():
             self._assert_safe_paths()
             self.root.mkdir(parents=True, exist_ok=True)

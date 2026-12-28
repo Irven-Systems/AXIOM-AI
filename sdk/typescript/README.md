@@ -158,3 +158,67 @@ Resume is accepted only after the server verifies the original dataset,
 model/adapter, generation configuration and committed checkpoint identity,
 size and SHA-256. The client cannot bypass those checks. Job summaries omit
 prompts, generated predictions and private filesystem paths.
+
+## Dataset and training intelligence
+
+Typed methods provide deterministic aggregate-only split manifests, explicit
+local tokenization, bounded adapter-rank estimates, paired bootstrap score
+comparisons, and ranking of caller-supplied measured trials. Split planning,
+adapter allocation, score comparison, and trial ranking do not write files or
+start model work. Tokenization is an explicit local write to a new output path;
+existing files are rejected.
+
+```ts
+const split = await kriya.datasetSplitManifest({
+  schema_version: 1,
+  path: "data/train.jsonl",
+  seed: 42,
+  group_field: "conversation_id",
+});
+console.log(split.manifest.splits.train.row_count);
+
+const allocation = await kriya.allocateAdapter({
+  schema_version: 1,
+  targets: [{ name: "q_proj", in_features: 4096, out_features: 4096 }],
+  remaining_memory_bytes: 2 * 1024 ** 3,
+});
+console.log(allocation.plan.selected_rank);
+```
+
+`tokenizeDataset()` requires explicit source, local tokenizer, and new output
+paths. It disables tokenizer network access and remote code, writes token IDs
+with row metadata, and does not start training. `pairedScores()` requires
+matching row IDs and returns aggregate statistics; `rankMeasuredTrials()` only
+uses the measurements supplied in its request.
+
+## Autonomous training experiments
+
+Autonomous experiments explicitly start local model work. Use workspace-relative
+model, dataset, and output paths. The server enforces the time, memory, trial,
+step, and sequence limits and returns filtered candidate summaries without raw
+dataset rows or worker reports.
+
+```ts
+const started = await kriya.startAutonomousExperiment({
+  model_path: "models/my-causal-model",
+  dataset_path: "data/train.jsonl",
+  output_dir: "outputs/kriya-auto/run-1",
+  objective: "balanced",
+  time_budget_seconds: 3600,
+  memory_budget_bytes: 12 * 1024 ** 3,
+  max_trials: 6,
+  max_steps: 12,
+  sequence_length: 128,
+  text_field: "text",
+  seed: 1729,
+});
+const experimentId = started.experiment.id;
+console.log((await kriya.autonomousExperiment(experimentId)).experiment.status);
+
+// Pause at a safe trial boundary, then resume from durable state.
+// await kriya.cancelAutonomousExperiment(experimentId);
+// await kriya.resumeAutonomousExperiment(experimentId);
+```
+
+The client does not poll in the background; call `autonomousExperiment()` when
+you want a fresh status.
