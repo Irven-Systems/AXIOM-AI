@@ -1,16 +1,14 @@
 (() => {
-  const root = document.documentElement;
-  const progress = document.createElement("div");
-  progress.className = "prog";
-  progress.setAttribute("aria-hidden", "true");
-  document.body.prepend(progress);
+  const size = document.querySelector("#plan-size");
+  const method = document.querySelector("#plan-method");
+  const command = document.querySelector("#plan-command");
+  const status = document.querySelector("#plan-status");
+  if (!size || !method || !command) return;
 
-  const updateProgress = () => {
-    const scrollable = root.scrollHeight - window.innerHeight;
-    progress.style.transform = `scaleX(${scrollable > 0 ? window.scrollY / scrollable : 0})`;
+  const updateCommand = () => {
+    command.textContent = "kriya train plan " + size.value + " --method " + method.value;
+    if (status) status.textContent = "Command updated. Run it locally to generate a plan; this control does not start training.";
   };
-
-  window.addEventListener("scroll", updateProgress, { passive: true });
-  window.addEventListener("resize", updateProgress);
-  updateProgress();
+  size.addEventListener("change", updateCommand);
+  method.addEventListener("change", updateCommand);
 })();

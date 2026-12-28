@@ -2,52 +2,67 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101010">
+<meta name="theme-color" content="#f4f3ed">
 <meta name="description" content="Kriya Native Engine: independent local model inference with PyTorch, trusted model files, streaming generation, memory planning and optional external runtimes.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kriya Engine — Native Local Inference">
+<meta property="og:description" content="Kriya Native Engine: independent local model inference with PyTorch, trusted model files, streaming generation, memory planning and optional external runtimes.">
+<meta property="og:url" content="https://irven-systems.github.io/Kriya-AI/engine.html">
+<meta property="og:image" content="https://irven-systems.github.io/Kriya-AI/assets/kriya-logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://irven-systems.github.io/Kriya-AI/engine.html">
 <title>Kriya Engine — Native Local Inference</title>
 <link rel="icon" href="./assets/kriya-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./kriya.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css?v=redesign-20261228"><link rel="stylesheet" href="./kriya.css?v=redesign-20261228-2">
 </head>
 <body class="kriya-site engine-page">
-<header class="pro-header"><div class="pro-header-inner">
-<a class="pro-brand" href="./index.html"><img class="brand-logo" src="./assets/kriya-logo.svg" alt="Kriya" width="148" height="41"></a>
-<button class="pro-menu" type="button" aria-expanded="false" aria-controls="pro-nav">Menu <span aria-hidden="true">☰</span></button>
-<nav id="pro-nav" class="pro-nav" aria-label="Main navigation">
-<a href="./platform.html">Platform</a><a href="./control-center.html">Control Center</a><a href="./engine.html" aria-current="page">Engine</a><a href="./integrations.html">Integrations</a><a href="./workflows.html">Workflows</a><a href="./cli.html">CLI</a><a href="./downloads.html">Downloads</a><a href="./docs.html">Docs</a><a href="./roadmap.html">Roadmap</a><a href="./security.html">Security</a><a href="./community.html">Community</a>
-</nav><a class="pro-header-cta" href="./downloads.html">Get Kriya <span>↗</span></a>
-</div></header>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="./index.html" aria-label="Kriya home"><span class="brand-wordmark" aria-hidden="true">Kriya.</span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span>Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i></span></button>
+    <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+      <details class="nav-product"><summary>Product</summary><div class="nav-product-menu"><a href="./platform.html">Platform</a><a href="./workflows.html">Workflows</a><a href="./engine.html">Kriya Engine</a><a href="./control-center.html">Control Center</a><a href="./integrations.html">Integrations</a><a href="./cli.html">Command line</a></div></details>
+      <a href="./docs.html">Docs</a><a href="./roadmap.html">Roadmap</a><a href="./community.html">Community</a>
+      <a href="https://github.com/Irven-Systems/Kriya-AI" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <a class="header-action" href="./downloads.html">Install beta</a>
+  </div>
+</header>
 <main class="engine-main">
 <section class="engine-hero">
 <div class="engine-kicker"><span></span> Kriya / NATIVE INFERENCE</div>
 <div class="engine-hero-grid">
 <div><h1>Inference that<br><em>belongs to Kriya.</em></h1>
 <p class="engine-lead">Run supported language models directly inside Kriya. The Native Engine owns the model execution path — not an Ollama wrapper, not a cloud proxy, and not a simulated response.</p>
-<div class="engine-actions"><a class="engine-button primary" href="#get-started">Run locally <span>↗</span></a><a class="engine-button secondary" href="https://github.com/Irven-Systems/Kriya-AI/blob/latest/development/docs/Local-Engine.md" target="_blank" rel="noopener">Read engine documentation ↗</a></div>
+<div class="engine-actions"><a class="engine-button primary" href="#get-started">Run locally <span>↗</span></a><a class="engine-button secondary" href="https://github.com/Irven-Systems/Kriya-AI/blob/main/docs/Local-Engine.md" target="_blank" rel="noopener">Read engine documentation ↗</a></div>
 <div class="engine-proof"><span>PYTORCH EXECUTION</span><span>LOCAL MODEL FILES</span><span>NO OLLAMA REQUIRED</span></div>
 </div>
-<div class="engine-terminal" aria-label="Example native engine commands">
-<div class="engine-terminal-top"><span>Kriya NATIVE ENGINE</span><b>LOCAL PROCESS</b></div>
+<div class="engine-terminal" aria-label="Commands available in the native engine">
+<div class="engine-terminal-top"><span>NATIVE ENGINE / COMMANDS</span><span>RUN ON YOUR MACHINE</span></div>
 <div class="engine-terminal-body">
-<p class="muted"># inspect native runtime readiness</p><p><i>$</i> kriya engine status</p><p class="good">✓ Native engine status reported</p>
-<p class="muted"># discover trusted local checkpoints</p><p><i>$</i> kriya engine discover</p><p class="good">✓ Local model inventory listed</p>
-<p class="muted"># generate with a selected model</p><p><i>$</i> kriya engine run --model-path ./models/my-model --prompt "Hello" --stream</p>
-<p class="good">↳ Tokens stream from the local engine</p>
-</div><div class="engine-terminal-foot">YOUR CHECKPOINT · YOUR HARDWARE · LOCAL EXECUTION</div>
+<div><span class="muted">Check installed dependencies and runtime readiness</span><code>kriya engine status</code></div>
+<div><span class="muted">Find checkpoints in trusted local model roots</span><code>kriya engine discover</code></div>
+<div><span class="muted">Generate from a supported local checkpoint</span><code>kriya engine run --model-path ./models/my-model --prompt "Hello" --stream</code></div>
+</div><div class="engine-terminal-foot">Commands act on your local installation.</div>
 </div>
 </div>
 </section>
 <section class="engine-section engine-two-paths">
 <div class="engine-section-heading"><div class="engine-kicker">01 / TWO DISTINCT CONNECTIONS</div><h2>Native engine first.<br><em>Other runtimes optional.</em></h2><p>Kriya can use its own inference implementation or connect to supported local services. These are separate backends with separate status checks.</p></div>
 <div class="engine-path-grid">
-<article class="engine-path native"><div class="engine-card-top"><span class="engine-icon">AX</span><span class="engine-status">Kriya-NATIVE</span></div><h3>Kriya Native Engine</h3><p>Independent model loading, tokenization, forward pass, attention, KV cache, sampling and decoding implemented in Kriya with PyTorch tensor kernels.</p><ul><li>Does not start or call Ollama</li><li>Runs supported checkpoints from trusted local roots</li><li>Supports CPU and detected accelerator backends</li><li>Streaming, batch generation, estimates and bounded benchmarks</li></ul><a href="https://github.com/Irven-Systems/Kriya-AI/blob/latest/development/docs/Local-Engine.md" target="_blank" rel="noopener">Native Engine technical guide ↗</a></article>
-<article class="engine-path optional"><div class="engine-card-top"><span class="engine-icon">OL</span><span class="engine-status muted-status">OPTIONAL CONNECTOR</span></div><h3>Ollama integration</h3><p>Use Ollama as a separate local service when you want its model catalogue, GGUF runtime support, managed pulls and loaded-model inventory.</p><ul><li>Uses the fixed loopback endpoint 127.0.0.1:11434</li><li>Requires Ollama to be installed for this backend</li><li>Model downloads happen only after an explicit pull action</li><li>Ollama status does not determine Native Engine readiness</li></ul><a href="https://github.com/Irven-Systems/Kriya-AI/blob/latest/development/docs/Local-Inference.md" target="_blank" rel="noopener">Ollama connector guide ↗</a></article>
+<article class="engine-path native"><div class="engine-card-top"><span class="engine-icon">AX</span><span class="engine-status">Kriya-NATIVE</span></div><h3>Kriya Native Engine</h3><p>Independent model loading, tokenization, forward pass, attention, KV cache, sampling and decoding implemented in Kriya with PyTorch tensor kernels.</p><ul><li>Does not start or call Ollama</li><li>Runs supported checkpoints from trusted local roots</li><li>Supports CPU and detected accelerator backends</li><li>Streaming, batch generation, estimates and bounded benchmarks</li></ul><a href="https://github.com/Irven-Systems/Kriya-AI/blob/main/docs/Local-Engine.md" target="_blank" rel="noopener">Native Engine technical guide ↗</a></article>
+<article class="engine-path optional"><div class="engine-card-top"><span class="engine-icon">OL</span><span class="engine-status muted-status">OPTIONAL CONNECTOR</span></div><h3>Ollama integration</h3><p>Use Ollama as a separate local service when you want its model catalogue, GGUF runtime support, managed pulls and loaded-model inventory.</p><ul><li>Uses the fixed loopback endpoint 127.0.0.1:11434</li><li>Requires Ollama to be installed for this backend</li><li>Model downloads happen only after an explicit pull action</li><li>Ollama status does not determine Native Engine readiness</li></ul><a href="https://github.com/Irven-Systems/Kriya-AI/blob/main/docs/Local-Inference.md" target="_blank" rel="noopener">Ollama connector guide ↗</a></article>
 </div>
 </section>
 <section class="engine-section engine-status-section">
-<div class="engine-status-copy"><div class="engine-kicker">02 / READ THE STATUS CORRECTLY</div><h2>Ollama offline?<br><em>Native inference can still be separate.</em></h2><p>If the Runtime panel says <strong>OLLAMA OFFLINE</strong> or “Ollama executable not detected”, that reports the optional Ollama connector. It is not a verdict on Kriya Native Engine.</p><p>Check the native engine independently with <code>kriya engine status</code>. It reports dependency readiness and native model/runtime information. A model and the required native inference dependencies must still be installed before generation can run.</p></div>
-<div class="engine-status-panel"><div class="engine-panel-head"><span>RUNTIME / CONNECTOR STATUS</span><span class="panel-dot"></span></div><div class="engine-status-row"><span>Kriya Native Engine</span><b class="status-independent">INDEPENDENT CHECK</b></div><p class="engine-status-note">Use <code>kriya engine status</code> or the Kriya Local Engine panel for the actual native readiness result. This page does not claim your local runtime is online.</p><div class="engine-separator"></div><div class="engine-status-row"><span>Ollama connector</span><b class="status-offline">OPTIONAL · MAY BE OFFLINE</b></div><div class="engine-alert"><strong>OLLAMA OFFLINE</strong><span>Runtime unavailable · Ollama executable not detected</span><small>This message applies to Ollama only. Install Ollama only if you want to use that connector.</small></div></div>
+<div class="engine-status-copy"><div class="engine-kicker">02 / READ THE STATUS CORRECTLY</div><h2>Two backends.<br><em>Two readiness checks.</em></h2><p>The Runtime panel reports the optional Ollama connector. A missing Ollama install does not determine whether the independent Native Engine is ready.</p><p>Run <code>kriya engine status</code> for native runtime readiness and <code>kriya infer status</code> for the Ollama service. Each backend needs its own dependencies and model setup.</p></div>
+<div class="engine-status-panel">
+<div class="engine-panel-head"><span>CHECK EACH BACKEND ON ITS OWN</span></div>
+<div class="engine-check"><div class="engine-status-row"><span>Kriya Native Engine</span><code>kriya engine status</code></div><p>Reports native dependencies and runtime readiness for this local installation.</p></div>
+<div class="engine-check"><div class="engine-status-row"><span>Ollama connector</span><code>kriya infer status</code></div><p>Reports the optional Ollama service. Its status does not determine Native Engine readiness.</p></div>
+</div>
 </section>
 <section class="engine-section engine-capabilities">
 <div class="engine-kicker">03 / WHAT RUNS LOCALLY</div><h2>Kriya owns the execution path.</h2>
@@ -62,10 +77,18 @@
 </section>
 <section class="engine-section engine-start" id="get-started">
 <div><div class="engine-kicker">04 / GET STARTED</div><h2>Bring your model.<br><em>Keep inference local.</em></h2><p>Install the native inference dependencies, add a supported checkpoint to a trusted model location, then inspect readiness before generating.</p></div>
-<div class="engine-commands"><div><span>01 / INSTALL NATIVE EXTRA</span><code>python -m pip install -e '.[native-inference]'</code></div><div><span>02 / CHECK NATIVE READINESS</span><code>kriya engine status</code></div><div><span>03 / INSTALL A PUBLIC CHECKPOINT (EXPLICIT DOWNLOAD)</span><code>kriya engine pull Qwen/Qwen2.5-0.5B-Instruct</code></div><div><span>04 / DISCOVER THE INSTALLED MODEL</span><code>kriya engine discover</code></div><div><span>05 / GENERATE IN Kriya — NO OLLAMA SERVICE</span><code>kriya engine run --model-path "$HOME/.local/share/kriya/models/qwen-qwen2.5-0.5b-instruct" --prompt "Hello" --max-new-tokens 64 --temperature 0 --stream</code></div><p>The pull command is an explicit download action and requires network access. After the checkpoint is installed, the native generation command runs locally inside Kriya. No Ollama executable, daemon, or loopback service is involved.</p><a href="https://github.com/Irven-Systems/Kriya-AI/blob/latest/development/docs/Local-Engine.md" target="_blank" rel="noopener">Full install, model format and safety requirements ↗</a></div>
+<div class="engine-commands"><div><span>01 / INSTALL NATIVE EXTRA</span><code>python -m pip install -e '.[native-inference]'</code></div><div><span>02 / CHECK NATIVE READINESS</span><code>kriya engine status</code></div><div><span>03 / INSTALL A PUBLIC CHECKPOINT (EXPLICIT DOWNLOAD)</span><code>kriya engine pull Qwen/Qwen2.5-0.5B-Instruct</code></div><div><span>04 / DISCOVER THE INSTALLED MODEL</span><code>kriya engine discover</code></div><div><span>05 / GENERATE IN Kriya — NO OLLAMA SERVICE</span><code>kriya engine run --model-path "$HOME/.local/share/kriya/models/qwen-qwen2.5-0.5b-instruct" --prompt "Hello" --max-new-tokens 64 --temperature 0 --stream</code></div><p>The pull command is an explicit download action and requires network access. After the checkpoint is installed, the native generation command runs locally inside Kriya. No Ollama executable, daemon, or loopback service is involved.</p><a href="https://github.com/Irven-Systems/Kriya-AI/blob/main/docs/Local-Engine.md" target="_blank" rel="noopener">Full install, model format and safety requirements ↗</a></div>
 </section>
 <section class="engine-caveat"><strong>Honest capability boundary</strong><p>Native support is not universal model compatibility. EXL2, GPTQ/AWQ low-bit kernels, arbitrary remote model code, unsupported architectures and multimodal model variants are not implied. GGUF native execution currently dequantizes supported tensors to floating point. See the technical guide and release notes for exact supported behavior.</p></section>
 </main>
-<footer class="pro-footer"><div class="pro-footer-inner"><a class="pro-brand" href="./index.html"><img class="brand-logo" src="./assets/kriya-logo.svg" alt="Kriya" width="122" height="34"></a><span>LOCAL-FIRST AI ENGINEERING · OPEN SOURCE</span><nav><a href="./docs.html">Documentation</a><a href="./security.html">Security</a><a href="./community.html">Community</a><a href="https://github.com/Irven-Systems/Kriya-AI" target="_blank" rel="noopener">GitHub ↗</a></nav></div></footer>
-<script src="./site.js" defer></script>
-<script src="./kriya.js" defer></script></body></html>
+<footer class="site-footer">
+  <div class="footer-main">
+    <div class="footer-brand"><a href="./index.html" aria-label="Kriya home"><span class="footer-brand-name" aria-hidden="true">Kriya.</span></a><p>Local tools for inspecting models, datasets and hardware before a run.</p></div>
+    <div class="footer-column"><h2>Product</h2><nav aria-label="Product links"><a href="./platform.html">Platform</a><a href="./workflows.html">Workflows</a><a href="./engine.html">Kriya Engine</a><a href="./integrations.html">Integrations</a></nav></div>
+    <div class="footer-column"><h2>Project</h2><nav aria-label="Project links"><a href="./downloads.html">Install</a><a href="./docs.html">Documentation</a><a href="./roadmap.html">Roadmap</a><a href="./security.html">Security</a><a href="./community.html">Community</a><a href="https://github.com/Irven-Systems/Kriya-AI" target="_blank" rel="noopener">GitHub</a></nav></div>
+  </div>
+  <div class="footer-art" aria-label="Kriya wordmark over a galaxy image"><img src="./assets/kriya-galaxy.png" alt="" loading="lazy"><span class="footer-wordmark">Kriya.</span></div>
+  <div class="footer-bottom"><span>MIT licensed · Kriya AI</span><a href="https://github.com/Irven-Systems/Kriya-AI/releases">Release notes</a></div>
+</footer>
+<script src="./site.js?v=redesign-20261228" defer></script>
+<script src="./kriya.js?v=redesign-20261228" defer></script></body></html>
